@@ -8,7 +8,9 @@ import Home from './Home'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Livepage from './Livepage'
 import Schedule from './Schedule'
-import Users from './Users'
+import Profile from './gamming-web-test-profile/App'
+import Loginpage from './loginpage'
+import Signinpage from './Signinpage'
 
 function App() {
 
@@ -21,7 +23,9 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/live" element={<Livepage />} />
             <Route path="/schedule" element={<Schedule />} />
-            <Route path="/users" element={<Users />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/login" element={<Loginpage />} />
+            <Route path="/signin" element={<Signinpage />} />
             <Route path="*" element={<Home />} /> {/* 404 Page */}
           </Routes>
         </main>
@@ -34,3 +38,5 @@ function App() {
 }
 
 export default App
+
+
