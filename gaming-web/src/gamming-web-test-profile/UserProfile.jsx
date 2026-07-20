@@ -1,21 +1,45 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import ProfileHeader from './components/ProfileHeader';
 import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
 import NotificationPanel from './components/NotificationPanel';
-import { normalUser, savedPosts, userNotifications } from './data/mockData';
+import {  savedPosts, userNotifications } from './data/mockData';
 
 const ACCENT = '#36E2C6';
 const TABS = ['Saved', 'Liked', 'Notifications'];
 
-export default function UserProfile() {
+export default function UserProfile(props) {
+  const navigate = useNavigate();
   const [active, setActive] = useState('Saved');
+  const data = props?.data ?? props ?? {};
+
+  useEffect(() => {
+    console.log('data user profile:', data);
+  }, [data]);
+
+  useEffect(() => {
+    if (!data?.username) {
+      navigate('/', { replace: true });
+      return;
+    }
+
+    console.log(`Welcome, ${data.username}!`);
+  }, [data, navigate]);
+
+  const user = {
+    username: data?.username || '',
+    profilePictureUrl: data?.profilePictureUrl || '',
+    bio: data?.userBio || '',
+    stats: data?.stats || {},
+    usertype: data?.usertype || 'user'
+  };
 
   return (
     <div className="min-h-screen bg-[#0B0E14] pb-16">
-      <ProfileHeader user={normalUser} accent={ACCENT} />
-      <StatStrip stats={normalUser.stats} accent={ACCENT} />
+      <ProfileHeader user={user} accent={ACCENT} />
+      <StatStrip stats={user.stats} accent={ACCENT} />
 
       <Tabs tabs={TABS} active={active} onChange={setActive} accent={ACCENT} />
 

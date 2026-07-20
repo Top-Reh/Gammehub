@@ -15,7 +15,7 @@ export default function ProfileHeader({ user, accent = '#FF4F1F' }) {
 
       <div className="flex items-end gap-4 px-6 -mt-10">
         <img
-          src={user.avatar}
+          src={user.profilePictureUrl}
           alt={user.username}
           className="h-20 w-20 rounded-md border-4 border-[#0B0E14] bg-[#141A24] object-cover"
         />

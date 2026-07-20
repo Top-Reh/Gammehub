@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AdminProfile from './AdminProfile';
 import UserProfile from './UserProfile';
+import { useLocation } from 'react-router-dom';
 
 export default function Profile() {
+  const location = useLocation();
+  const data = location.state || {};
   const [view, setView] = useState('admin');
+
+  useEffect(() => {
+    console.log('data in Profile component:', data);
+  }, [data]);
 
   return (
     <div>
@@ -25,7 +32,7 @@ export default function Profile() {
           User view
         </button>
       </div>
-      {view === 'admin' ? <AdminProfile /> : <UserProfile />}
+      {view === 'admin' ? <AdminProfile /> : <UserProfile data={data} />}
     </div>
   );
 }
