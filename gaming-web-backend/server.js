@@ -85,9 +85,9 @@ app.post('/signup', async (req, res) => {
   }
 });
 
-app.get('/profile/login', async (req, res) => {
+app.get('/login', async (req, res) => {
   try {
-    const { username,password } = req.params;
+    const { username,password } = req.query;
     const user = await Userdata.findOne({ username, password }).populate('savedPosts').populate('likedPosts').populate('following');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });

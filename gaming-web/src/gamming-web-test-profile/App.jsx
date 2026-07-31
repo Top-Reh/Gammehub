@@ -6,7 +6,13 @@ import { useLocation } from 'react-router-dom';
 export default function Profile() {
   const location = useLocation();
   const data = location.state || {};
-  const [view, setView] = useState('admin');
+  const [view, setView] = useState('user');
+
+  const userType = data.usertype || 'user'; // Default to 'user' if usertype is not provided
+
+  if (userType === 'admin') {
+    setView('admin');
+  }
 
   useEffect(() => {
     console.log('data in Profile component:', data);

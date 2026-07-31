@@ -16,12 +16,12 @@ function Loginpage() {
       return;
     }
     try {
-      const response = await axios.get('http://localhost:3000/profile/login', {
+      const response = await axios.get('http://localhost:3000/login', {
         params: { username, password }
       });
       const data = response.data;
       console.log('User logged in successfully:', data);
-      navigate('/profile', { state: { username: data.username, email: data.email, profilePictureUrl: data.profilePictureUrl, usertype: data.usertype } });
+      navigate('/user', { state: { username: data.username, email: data.email, profilePictureUrl: data.profilePictureUrl, usertype: data.usertype } });
     } catch (error) {
       console.error('Error during login:', error);
     }
@@ -39,6 +39,7 @@ function Loginpage() {
             <input
                 className='shadow appearance-none border rounded w-96 py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline'
                 id='username'
+                name='username'
                 type='text'
                 placeholder='Username'
             />
@@ -51,6 +52,7 @@ function Loginpage() {
                 className='shadow appearance-none border rounded w-96 py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline'
                 id='password'
                 type='password'
+                name='password'
                 placeholder='Password'
             />
             </div>

@@ -17,7 +17,7 @@ function Signinpage() {
                 const response = await axios.post('http://localhost:3000/signup', newUser);
                 const data = response.data;
                 console.log('User signed up successfully:', data);
-                navigate('/profile', { state: { username: data.username, email: data.email, profilePictureUrl: data.profilePictureUrl, usertype: data.usertype } });
+                navigate('/user', { state: { username: data.username, email: data.email, profilePictureUrl: data.profilePictureUrl, usertype: data.usertype } });
             } catch (error) {
                 console.error('Error fetching user data:', error);
             }

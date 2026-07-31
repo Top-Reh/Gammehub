@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import ProfileHeader from './components/ProfileHeader';
 import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
@@ -10,14 +10,16 @@ import {  savedPosts, userNotifications } from './data/mockData';
 const ACCENT = '#36E2C6';
 const TABS = ['Saved', 'Liked', 'Notifications'];
 
-export default function UserProfile(props) {
+const UserProfile = ( ) => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const data = location.state || {};
   const [active, setActive] = useState('Saved');
-  const data = props?.data ?? props ?? {};
 
   useEffect(() => {
     console.log('data user profile:', data);
   }, [data]);
+  
 
   useEffect(() => {
     if (!data?.username) {
@@ -73,4 +75,6 @@ export default function UserProfile(props) {
       )}
     </div>
   );
-}
+};
+
+export default UserProfile;
