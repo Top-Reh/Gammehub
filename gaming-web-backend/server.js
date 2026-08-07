@@ -11,14 +11,22 @@ import Post from './models/Post.js';
 import Userdata from './models/Userdata.js';
 
 dotenv.config();
-connectDB();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 const PORT = process.env.PORT || 3000;
 
-
+const startServer = async () => {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('Failed to start backend server:', error);
+  }
+};
 
 app.get('/', (req, res) => {
   res.send('Welcome to the Gaming Web Backend!');
@@ -99,6 +107,4 @@ app.get('/login', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+startServer();
