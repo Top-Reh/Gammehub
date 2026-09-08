@@ -1,10 +1,8 @@
 import express from 'express';
 import cors from 'cors';
-import users from './user.js';
 import liveStreams from './live.js';
 import upcomingStreams from './upcoming.js';
 import upcomingMatch from './upcomingmatch.js';
-import homePosts from './homepost.js';
 import dotenv from 'dotenv';
 import connectDB from './config/db.js';
 import Post from './models/Post.js';
@@ -47,10 +45,6 @@ app.get('/upcoming', (req, res) => {
 app.get('/home-posts', async(req, res) => {
   const posts = await Post.find().sort({ postedTime: -1 });
   res.json(posts);
-});
-
-app.get('/users', (req, res) => {
-  res.json(users);
 });
 
 app.post('/home-posts/:id/like', async (req, res) => {
