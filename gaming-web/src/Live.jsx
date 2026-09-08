@@ -1,15 +1,20 @@
 import React from 'react'
 import { useEffect } from 'react';
 import { useState } from 'react';
+import { apiUrl } from './api';
 
 const Live = ({ status }) => {
     
     const [liveStreams, setLiveStreams] = useState([]);
 
     useEffect(() => {
-        fetch("http://localhost:3000/live")
-            .then(res => res.json())
+        fetch(apiUrl('/live'))
+            .then(res => {
+                if (!res.ok) throw new Error('Unable to load live streams');
+                return res.json();
+            })
             .then(data => setLiveStreams(data))
+            .catch(error => console.error(error));
     }, [])
 
     const customClass = status === "Home" ? "flex justify-start gap-5" : "grid grid-cols-3 gap-6 justify-center";

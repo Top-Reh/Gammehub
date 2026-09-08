@@ -1,6 +1,6 @@
 import React from 'react';
-import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { api } from './api';
 
 function Signinpage() {
     const navigate = useNavigate();
@@ -14,7 +14,7 @@ function Signinpage() {
         const usertype = 'user'; // Set the usertype to 'user' for all signups
         const newUser = { username, email, password, profilePictureUrl, usertype };
         try {
-                const response = await axios.post('http://localhost:3000/signup', newUser);
+                const response = await api.post('/signup', newUser);
                 const data = response.data;
                 console.log('User signed up successfully:', data);
                 navigate('/user', { state: { username: data.username, email: data.email, profilePictureUrl: data.profilePictureUrl, usertype: data.usertype } });

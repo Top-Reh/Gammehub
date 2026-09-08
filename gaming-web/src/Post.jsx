@@ -1,14 +1,14 @@
 import React from 'react'
 import { useEffect } from 'react';
 import { useState } from 'react';
-import axios from 'axios';
+import { api } from './api';
 
 const Post = () => {
 
     const [posts, setPosts] = useState([]);
 
     const handleLike = async (postId) => {
-        const res = await axios.post(`http://localhost:3000/home-posts/${postId}/like`);
+        const res = await api.post(`/home-posts/${postId}/like`);
 
         setPosts(posts =>
             posts.map(post =>
@@ -22,13 +22,11 @@ const Post = () => {
 
     useEffect(() => {
         const getPosts = async () => {
-            const res = await axios.get(
-                'http://localhost:3000/home-posts'
-            );
+            const res = await api.get('/home-posts');
 
             setPosts(res.data);
             };
-        getPosts();
+        getPosts().catch(error => console.error('Unable to load posts:', error));
     }, []);
 
   return (

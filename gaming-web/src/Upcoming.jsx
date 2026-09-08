@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from './api';
 
 const VISIBLE_COUNT = 3; // how many matches show by default
 
@@ -9,8 +9,12 @@ const Upcoming = ({ title }) => {
 
   useEffect(() => {
     const fetchUpcomingMatches = async () => {
-      const res = await axios.get('http://localhost:3000/upcoming-matches');
-      setUpcomingMatches(res.data);
+      try {
+        const res = await api.get('/upcoming-matches');
+        setUpcomingMatches(res.data);
+      } catch (error) {
+        console.error('Unable to load upcoming matches:', error);
+      }
     };
     fetchUpcomingMatches();
   }, []);
@@ -101,35 +105,3 @@ const Upcoming = ({ title }) => {
 };
 
 export default Upcoming;
-
-// {
-          //   moreMatches ? (
-          //   upcomingMatches.map(match => (
-          //     <tr key={match.id} className='pt-4'>
-          //       <td className='pt-4'>{match.id}</td>
-          //       <td className='pt-4'>{new Date(match.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-          //       <td className='flex items-center justify-center gap-5 font-medium text-[17px] pt-4'>
-          //         <span className='flex items-center gap-3 font-medium text-[17px]'><img src={match.Ateamlogo} alt='Team Logo' className='w-8 h-8 rounded-full'></img> {match.Ateam}</span>
-          //         | VS |
-          //         <span className='flex items-center gap-3 font-medium text-[17px]'> {match.Bteam} <img src={match.Bteamlogo} alt='Team Logo' className='w-8 h-8 rounded-full'></img> </span>
-          //       </td>
-          //       <td className='pt-4'>{match.competation}</td>
-          //       <td className='text-green-200 pt-4'>{match.status}</td>
-          //     </tr>
-          //   ))
-          //    ) : (
-          //   upcomingMatches.slice(0, 5).map(match => (
-          //     <tr key={match.id} className='pt-4'>
-          //       <td className='pt-4'>{match.id}</td>
-          //       <td className='pt-4'>{new Date(match.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
-          //       <td className='flex items-center justify-center gap-5 font-medium text-[17px] pt-4'>
-          //         <span className='flex items-center gap-3 font-medium text-[17px]'><img src={match.Ateamlogo} alt='Team Logo' className='w-8 h-8 rounded-full'></img> {match.Ateam}</span>
-          //         | VS |
-          //         <span className='flex items-center gap-3 font-medium text-[17px]'> {match.Bteam} <img src={match.Bteamlogo} alt='Team Logo' className='w-8 h-8 rounded-full'></img> </span>
-          //       </td>
-          //       <td className='pt-4'>{match.competation}</td>
-          //       <td className='text-green-200 pt-4'>{match.status}</td>
-          //     </tr>
-          //   ))
-          //    )
-          // }

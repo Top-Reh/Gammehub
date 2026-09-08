@@ -2,7 +2,7 @@ import React from 'react'
 import Live from './Live'
 import Upcoming from './Upcoming'
 import UpcomingLive from './UpcomingLive'
-import Post from './post'
+import Post from './Post'
 
 const Home = () => {
   return (

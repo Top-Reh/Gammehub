@@ -1,15 +1,20 @@
 import React from 'react'
 import { useEffect } from 'react';
 import { useState } from 'react';
+import { apiUrl } from './api';
 
 const UpcomingLive = ({ status }) => {
     
     const [upcomingStreams, setUpcomingStreams] = useState([]);
 
     useEffect(() => {
-        fetch("http://localhost:3000/upcoming")
-            .then(res => res.json())
+        fetch(apiUrl('/upcoming'))
+            .then(res => {
+                if (!res.ok) throw new Error('Unable to load upcoming streams');
+                return res.json();
+            })
             .then(data => setUpcomingStreams(data))
+            .catch(error => console.error(error));
     }, []);
 
     const customClass = status === "Home" ? "flex justify-start gap-5" : "grid grid-cols-3 gap-6 justify-center";

@@ -1,6 +1,6 @@
-import axios from 'axios';
 import React from 'react'
 import { useNavigate } from 'react-router-dom';
+import { api } from './api';
 
 function Loginpage() {
 
@@ -16,7 +16,7 @@ function Loginpage() {
       return;
     }
     try {
-      const response = await axios.get('http://localhost:3000/login', {
+      const response = await api.get('/login', {
         params: { username, password }
       });
       const data = response.data;

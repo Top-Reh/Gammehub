@@ -1,14 +1,9 @@
 import './App.css'
 import Menu from './menu'
-import Live from './Live'
-import Upcoming from './Upcoming'
-import UpcomingLive from './UpcomingLive'
-import Post from './post'
 import Home from './Home'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Livepage from './Livepage'
 import Schedule from './Schedule'
-import Profile from './gamming-web-test-profile/App'
 import UserProfile from './gamming-web-test-profile/UserProfile'
 import AdminProfile from './gamming-web-test-profile/AdminProfile'
 import Loginpage from './loginpage'
@@ -41,5 +36,4 @@ function App() {
 }
 
 export default App
-
 
