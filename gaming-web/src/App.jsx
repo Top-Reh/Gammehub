@@ -8,11 +8,14 @@ import UserProfile from './gamming-web-test-profile/UserProfile'
 import AdminProfile from './gamming-web-test-profile/AdminProfile'
 import Loginpage from './loginpage'
 import Signinpage from './Signinpage'
+import { AuthProvider } from './auth/AuthProvider'
+import ProtectedRoute from './auth/ProtectedRoute'
 
 function App() {
 
   return (
     <BrowserRouter>
+      <AuthProvider>
       <div className="min-h-screen flex flex-col">
         <Menu />
         <main className="flex-1">
@@ -20,8 +23,8 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/live" element={<Livepage />} />
             <Route path="/schedule" element={<Schedule />} />
-            <Route path="/user" element={<UserProfile />} />
-            <Route path="/admin" element={<AdminProfile />} />
+            <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
             <Route path="/login" element={<Loginpage />} />
             <Route path="/signin" element={<Signinpage />} />
             <Route path="*" element={<Home />} /> {/* 404 Page */}
@@ -31,6 +34,7 @@ function App() {
           <p className='text-white'>© 2026 Top Reh. All rights reserved.</p>
         </footer>
       </div>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

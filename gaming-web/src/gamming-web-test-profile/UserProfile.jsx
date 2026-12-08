@@ -1,41 +1,30 @@
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import ProfileHeader from './components/ProfileHeader';
 import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
 import NotificationPanel from './components/NotificationPanel';
-import {  savedPosts, userNotifications } from './data/mockData';
+import { savedPosts, userNotifications } from './data/mockData';
+import { useAuth } from '../auth/useAuth';
 
 const ACCENT = '#36E2C6';
 const TABS = ['Saved', 'Liked', 'Notifications'];
 
-const UserProfile = ( ) => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const data = location.state || {};
+// Rendered inside <ProtectedRoute>, so a logged-in user is always present.
+const UserProfile = () => {
+  const { user: account } = useAuth();
   const [active, setActive] = useState('Saved');
 
-  useEffect(() => {
-    console.log('data user profile:', data);
-  }, [data]);
-  
-
-  useEffect(() => {
-    if (!data?.username) {
-      navigate('/', { replace: true });
-      return;
-    }
-
-    console.log(`Welcome, ${data.username}!`);
-  }, [data, navigate]);
-
   const user = {
-    username: data?.username || '',
-    profilePictureUrl: data?.profilePictureUrl || '',
-    bio: data?.userBio || '',
-    stats: data?.stats || {},
-    usertype: data?.usertype || 'user'
+    username: account.username,
+    profilePictureUrl: account.profilePictureUrl || '',
+    bio: account.userBio || '',
+    stats: {
+      saved: account.savedPosts?.length ?? 0,
+      liked: account.likedPosts?.length ?? 0,
+      following: account.following?.length ?? 0
+    },
+    usertype: account.usertype
   };
 
   return (

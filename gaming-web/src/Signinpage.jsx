@@ -1,32 +1,51 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { api } from './api';
+import React, { useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { errorMessage } from './api';
+import { useAuth } from './auth/useAuth';
 
 function Signinpage() {
     const navigate = useNavigate();
+    const { user, signup } = useAuth();
+    const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    if (user) {
+        return <Navigate to='/user' replace />;
+    }
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const username = e.target.username.value;
-        const email = e.target.email.value;
+        const username = e.target.username.value.trim();
+        const email = e.target.email.value.trim();
         const password = e.target.password.value;
-        const profilePictureUrl = e.target.profilePictureUrl.value;
-        const usertype = 'user'; // Set the usertype to 'user' for all signups
-        const newUser = { username, email, password, profilePictureUrl, usertype };
+        const profilePictureUrl = e.target.profilePictureUrl.value.trim();
+
+        if (!username || !email || !password) {
+            setError('Username, email and password are required.');
+            return;
+        }
+        if (password.length < 8) {
+            setError('Password must be at least 8 characters.');
+            return;
+        }
+
+        setError('');
+        setSubmitting(true);
         try {
-                const response = await api.post('/signup', newUser);
-                const data = response.data;
-                console.log('User signed up successfully:', data);
-                navigate('/user', { state: { username: data.username, email: data.email, profilePictureUrl: data.profilePictureUrl, usertype: data.usertype } });
-            } catch (error) {
-                console.error('Error fetching user data:', error);
-            }
+            await signup({ username, email, password, profilePictureUrl });
+            navigate('/user', { replace: true });
+        } catch (err) {
+            setError(errorMessage(err));
+        } finally {
+            setSubmitting(false);
+        }
     }
 
   return (
     <div className='siginpage w-full h-[83vh] flex flex-row justify-start items-start align-top'>
       <div className='flex-col items-center justify-center bg-black/30 p-8 shadow-md w-1/3 h-full'>
-        <h2 className='text-2xl font-bold mb-4'>Sign In</h2>
+        <h2 className='text-2xl font-bold mb-4'>Sign Up</h2>
+        {error && <p role='alert' className='mb-4 w-96 rounded bg-red-500/20 px-3 py-2 text-sm text-red-200'>{error}</p>}
         <form onSubmit={handleSubmit}>
             <div className='mb-4'>
             <label className='block text-white-700 text-sm font-bold mb-2' htmlFor='username'>
@@ -61,7 +80,8 @@ function Signinpage() {
                 id='password'
                 name='password'
                 type='password'
-                placeholder='Password'
+                placeholder='At least 8 characters'
+                minLength={8}
             />
             </div>
             <div className='mb-4'>
@@ -77,10 +97,11 @@ function Signinpage() {
             />
             </div>
             <button
-            className='bg-blue-500 hover:bg-blue-700 text-black font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'
+            className='bg-blue-500 hover:bg-blue-700 disabled:opacity-50 text-black font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'
             type='submit'
+            disabled={submitting}
             >
-            Sign In
+            {submitting ? 'Creating account…' : 'Sign Up'}
             </button>
         </form>
       </div>

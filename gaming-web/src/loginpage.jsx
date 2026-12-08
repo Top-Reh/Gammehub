@@ -1,29 +1,37 @@
-import React from 'react'
-import { useNavigate } from 'react-router-dom';
-import { api } from './api';
+import React, { useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { errorMessage } from './api';
+import { useAuth } from './auth/useAuth';
 
 function Loginpage() {
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user, login } = useAuth();
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  if (user) {
+    return <Navigate to={location.state?.from || '/user'} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const username = e.target.username.value;
+    const username = e.target.username.value.trim();
     const password = e.target.password.value;
-    console.log('Login submitted:', { username, password });
     if (!username || !password) {
-      alert('Please enter both username and password.');
+      setError('Please enter both username and password.');
       return;
     }
+    setError('');
+    setSubmitting(true);
     try {
-      const response = await api.get('/login', {
-        params: { username, password }
-      });
-      const data = response.data;
-      console.log('User logged in successfully:', data);
-      navigate('/user', { state: { username: data.username, email: data.email, profilePictureUrl: data.profilePictureUrl, usertype: data.usertype } });
-    } catch (error) {
-      console.error('Error during login:', error);
+      await login(username, password);
+      navigate(location.state?.from || '/user', { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -31,6 +39,7 @@ function Loginpage() {
     <div className='loginpage w-full h-[83vh] flex flex-row justify-start items-start align-top'>
       <div className='flex-col items-center justify-center bg-black/30 p-8 shadow-md w-1/3 h-full'>
         <h2 className='text-2xl font-bold mb-4'>Login</h2>
+        {error && <p role='alert' className='mb-4 w-96 rounded bg-red-500/20 px-3 py-2 text-sm text-red-200'>{error}</p>}
         <form onSubmit={handleSubmit}>
             <div className='mb-4'>
             <label className='block text-white-700 text-sm font-bold mb-2' htmlFor='username'>
@@ -57,10 +66,11 @@ function Loginpage() {
             />
             </div>
             <button
-            className='bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'
+            className='bg-blue-500 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'
             type='submit'
+            disabled={submitting}
             >
-            Login
+            {submitting ? 'Logging in…' : 'Login'}
             </button>
         </form>
       </div>

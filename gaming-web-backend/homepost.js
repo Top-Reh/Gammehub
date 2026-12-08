@@ -25,25 +25,12 @@ const homePosts = [
                 comment: 'ONIC will win for sure 💛',
                 postedTime: '2024-06-02T17:40:00Z',
                 thumbnail: 'https://i.pinimg.com/1200x/dc/09/8f/dc098f0532de3c000039bda2b1a4e546.jpg',
-            },{
-                id: 1,
-                username: 'esports_lover',
-                comment: 'This is going to be insane!',
-                postedTime: '2024-06-02T17:20:00Z',
-                thumbnail: 'https://i.pinimg.com/1200x/dc/09/8f/dc098f0532de3c000039bda2b1a4e546.jpg',
-            },
-            {
-                id: 2,
-                username: 'pro_gamer',
-                comment: 'ONIC will win for sure 💛',
-                postedTime: '2024-06-02T17:40:00Z',
-                thumbnail: 'https://i.pinimg.com/1200x/dc/09/8f/dc098f0532de3c000039bda2b1a4e546.jpg',
             }
         ],
         likes: 5,
-        likedpeople: ['esports_lover', 'pro_gamer', 'mlbb_king'],
+        likedPeople: ['esports_lover', 'pro_gamer', 'mlbb_king'],
         shares: 2,
-        sharedpeople: ['fan123', 'gamer_x']
+        sharedPeople: ['fan123', 'gamer_x']
     },
     {
         id: 2,
@@ -67,9 +54,9 @@ const homePosts = [
             }
         ],
         likes: 8,
-        likedpeople: ['rrq_fans', 'mlbb_fan', 'esports_lover'],
+        likedPeople: ['rrq_fans', 'mlbb_fan', 'esports_lover'],
         shares: 3,
-        sharedpeople: ['fan1', 'fan2', 'fan3']
+        sharedPeople: ['fan1', 'fan2', 'fan3']
     },
     {
         id: 3,
@@ -100,9 +87,9 @@ const homePosts = [
             }
         ],
         likes: 12,
-        likedpeople: ['champion_guess', 'onic_supporter', 'mlbb_fan'],
+        likedPeople: ['champion_guess', 'onic_supporter', 'mlbb_fan'],
         shares: 4,
-        sharedpeople: ['user1', 'user2']
+        sharedPeople: ['user1', 'user2']
     },
     
 ];
