@@ -8,6 +8,9 @@ export const TOKEN_KEY = 'gw_token';
 export const api = axios.create({ baseURL: API_URL });
 export const apiUrl = (path) => `${API_URL}${path}`;
 
+// Images uploaded to the backend are stored as "/uploads/..."; anything else is already a full URL.
+export const mediaUrl = (src) => (typeof src === 'string' && src.startsWith('/uploads/') ? apiUrl(src) : src || '');
+
 // Attach the login token (if any) to every request made through `api`.
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);

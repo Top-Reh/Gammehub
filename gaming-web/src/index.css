@@ -3,7 +3,8 @@
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
+  /* The site is designed dark-only; don't switch for light-mode users. */
+  color-scheme: dark;
   color: rgba(255, 255, 255, 0.87);
   background-color: #000000;
 
@@ -34,19 +35,14 @@ h1 {
   line-height: 1.1;
 }
 
+/* Buttons are styled with Tailwind classes where they are used. These unlayered
+   rules would override Tailwind's utilities, so keep them to a minimal reset. */
 button {
-  border-radius: 100px;
-  border: 1px solid transparent;
-  padding: 0.6em 2em;
-  font-size: 1em;
-  font-weight: 400;
   font-family: inherit;
-  background-color: #b3b3b3;
   cursor: pointer;
-  transition: border-color 0.25s;
 }
-button:hover {
-  border-color: #646cff;
+button:disabled {
+  cursor: not-allowed;
 }
 
 /* Hide scrollbar */
@@ -60,19 +56,6 @@ button:hover {
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
 }
 
 .App {

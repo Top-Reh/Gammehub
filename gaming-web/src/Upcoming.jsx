@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from './api';
+import Avatar from './Avatar';
 
 const VISIBLE_COUNT = 3; // how many matches show by default
 
@@ -10,7 +11,7 @@ const Upcoming = ({ title }) => {
   useEffect(() => {
     const fetchUpcomingMatches = async () => {
       try {
-        const res = await api.get('/upcoming-matches');
+        const res = await api.get('/matches');
         setUpcomingMatches(res.data);
       } catch (error) {
         console.error('Unable to load upcoming matches:', error);
@@ -26,22 +27,22 @@ const Upcoming = ({ title }) => {
   const visible = upcomingMatches.slice(0, VISIBLE_COUNT);
   const extra = upcomingMatches.slice(VISIBLE_COUNT);
 
-  const renderRow = (match) => (
-    <tr key={match.id} className='pt-4 w-full'>
-      <td className='pt-4 w-1/6'>{match.id}</td>
+  const renderRow = (match, index) => (
+    <tr key={match._id} className='pt-4 w-full'>
+      <td className='pt-4 w-1/6'>{index + 1}</td>
       <td className='pt-4 w-1/6 '>
-        {new Date(match.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        {new Date(match.startTime).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
       </td>
       <td className='flex w-full items-center justify-center gap-5 font-medium text-[12px] pt-4'>
         <span className='flex items-center gap-3 font-medium text-[17px]'>
-          <img src={match.Ateamlogo} alt='Team Logo' className='w-8 h-8 rounded-full' /> {match.Ateam}
+          <Avatar src={match.teamALogo} name={match.teamA} className='w-8 h-8 rounded-full text-sm' /> {match.teamA}
         </span>
         | VS |
-        <span className='flex items-center gap-3 font-medium text-[12px]'>
-          {match.Bteam} <img src={match.Bteamlogo} alt='Team Logo' className='w-8 h-8 rounded-full' />
+        <span className='flex items-center gap-3 font-medium text-[17px]'>
+          {match.teamB} <Avatar src={match.teamBLogo} name={match.teamB} className='w-8 h-8 rounded-full text-sm' />
         </span>
       </td>
-      <td className='pt-4 w-1/6'>{match.competation}</td>
+      <td className='pt-4 w-1/6'>{match.competition}</td>
       <td className='text-green-200 pt-4 w-1/6'>{match.status}</td>
     </tr>
   );
@@ -76,7 +77,7 @@ const Upcoming = ({ title }) => {
           <div className='overflow-hidden min-h-0'>
             <table className='w-full text-center gap-5 table-fixed'>
               <tbody>
-                {extra.map(renderRow)}
+                {extra.map((match, i) => renderRow(match, i + VISIBLE_COUNT))}
               </tbody>
             </table>
           </div>

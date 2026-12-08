@@ -1,101 +1,176 @@
-import React from 'react'
-import { useEffect } from 'react';
-import { useState } from 'react';
-import { api } from './api';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api, errorMessage, mediaUrl } from './api';
+import { useAuth } from './auth/useAuth';
+import Avatar from './Avatar';
 
-const Post = () => {
+const HeartIcon = ({ filled, onClick, label }) => (
+    <button type='button' onClick={onClick} aria-label={label} aria-pressed={filled} className='cursor-pointer'>
+        <svg xmlns="http://www.w3.org/2000/svg" fill={filled ? '#ef4444' : 'none'} viewBox="0 0 24 24" strokeWidth={1.5} stroke={filled ? '#ef4444' : 'currentColor'} className="size-7">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
+        </svg>
+    </button>
+);
 
-    const [posts, setPosts] = useState([]);
+const BookmarkIcon = ({ filled, onClick, label }) => (
+    <button type='button' onClick={onClick} aria-label={label} aria-pressed={filled} className='cursor-pointer'>
+        <svg xmlns="http://www.w3.org/2000/svg" fill={filled ? 'currentColor' : 'none'} viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
+        </svg>
+    </button>
+);
 
-    const handleLike = async (postId) => {
-        const res = await api.post(`/home-posts/${postId}/like`);
+// Big image on the left, up to two more stacked on the right; adapts to 0–4 images.
+const PostImages = ({ images, alt }) => {
+    if (images.length === 0) return null;
+    const [first, ...rest] = images.map(mediaUrl);
+    const side = rest.slice(0, 2);
+    return (
+        <div className='flex gap-3 w-2/3'>
+            <img className={`${side.length ? 'w-2/3' : 'w-full'} h-72 object-cover rounded-xs`} src={first} alt={alt} />
+            {side.length > 0 && (
+                <div className='flex flex-col gap-3 w-1/3'>
+                    {side.map((src) => (
+                        <img key={src} className={`w-full ${side.length === 1 ? 'h-72' : 'h-[138px]'} object-cover rounded-xs`} src={src} alt={alt} />
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
 
-        setPosts(posts =>
-            posts.map(post =>
-            post._id === postId
-                ? res.data
-                : post
-            )
-        );
+const PostItem = ({ post, onChange, requireLogin }) => {
+    const [comment, setComment] = useState('');
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState('');
 
+    const handleLike = async () => {
+        if (!requireLogin()) return;
+        try {
+            onChange((await api.post(`/posts/${post._id}/like`)).data);
+        } catch (err) {
+            setError(errorMessage(err));
+        }
     };
 
-    useEffect(() => {
-        const getPosts = async () => {
-            const res = await api.get('/home-posts');
+    const handleSave = async () => {
+        if (!requireLogin()) return;
+        try {
+            const { saved } = (await api.post(`/posts/${post._id}/save`)).data;
+            onChange({ ...post, savedByMe: saved });
+        } catch (err) {
+            setError(errorMessage(err));
+        }
+    };
 
-            setPosts(res.data);
-            };
-        getPosts().catch(error => console.error('Unable to load posts:', error));
-    }, []);
+    const handleComment = async (e) => {
+        e.preventDefault();
+        if (!requireLogin() || !comment.trim()) return;
+        setSending(true);
+        setError('');
+        try {
+            onChange((await api.post(`/posts/${post._id}/comments`, { comment })).data);
+            setComment('');
+        } catch (err) {
+            setError(errorMessage(err));
+        } finally {
+            setSending(false);
+        }
+    };
 
-  return (
-    <div className='flex flex-col gap-20 w-full'>
-        {
-            posts.map(post => (
-                <div key={post._id} className='flex flex-col gap-5 w-full'>
-                    <div className='flex items-center gap-5'>
-                        <img className='w-9 h-9 rounded-full' src={post.thumbnail} alt={post.username}></img>
-                        <div>
-                            <h2 className='text-[15px] font-semibold'>{post.username}</h2>
-                            <p className='text-[13px] font-light'>{new Date(post.postedTime).toLocaleDateString()}</p>
-                        </div>
+    return (
+        <div className='flex flex-col gap-5 w-full'>
+            <div className='flex items-center gap-5'>
+                <Avatar src={post.thumbnail} name={post.username} className='w-9 h-9 rounded-full text-sm' />
+                <div>
+                    <h2 className='text-[15px] font-semibold'>{post.username}</h2>
+                    <p className='text-[13px] font-light'>{new Date(post.postedTime).toLocaleDateString()}</p>
+                </div>
+            </div>
+            <div>
+                <p className='font-semibold'>{post.caption}</p>
+                {post.body && <p className='mt-1 whitespace-pre-line text-sm text-gray-300'>{post.body}</p>}
+            </div>
+            <div className='flex gap-10 items-stretch'>
+                <PostImages images={post.images ?? []} alt={post.caption || post.username} />
+                <span className='w-[1px] bg-white'></span>
+                <div className={`bg-gray-800 rounded-md ${post.images?.length ? 'w-1/3' : 'w-full'} p-5 flex flex-col gap-5`}>
+                    <h2 className='text-[15px] font-semibold'>Comments ({post.comments.length})</h2>
+                    <div className='flex flex-col gap-5 h-40 overflow-y-auto hide-scrollbar'>
+                        {post.comments.length === 0 && <p className='text-sm text-gray-400'>No comments yet. Be the first!</p>}
+                        {post.comments.map((c) => (
+                            <div key={c._id} className='flex items-center gap-4'>
+                                <Avatar src={c.thumbnail} name={c.username} className='w-7 h-7 rounded-full text-xs' />
+                                <div className='flex flex-col gap-1'>
+                                    <h2 className='text-white text-[9px] font-medium'>{c.username}</h2>
+                                    <div className='flex items-center gap-1 bg-white rounded-md rounded-tl-none px-2 py-1 w-max max-w-full relative'>
+                                        <span className='commentstyletip'></span>
+                                        <p className='text-[13px] text-black font-medium break-words'>{c.comment}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                    <p>{post.caption}</p>
-                    <div className='flex gap-10 items-center'>
-                        <div className='flex gap-3 w-2/3 '>
-                            <img className='w-full h-72 object-cover rounded-xs' src={post.images[0]} alt={post.username}></img>
-                            <div className='flex flex-col gap-3 w-1/3 '>
-                                <img className='w-full h-[138px] object-cover rounded-xs' src={post.images[1]} alt={post.username}></img>
-                                {post.images[2] && <img className='w-full h-[138px] object-cover rounded-xs' src={post.images[2]} alt={post.username}></img>}
-                            </div>
-                        </div>
-                        <span className='h-full w-[1px] bg-white'></span>
-                        <div className='bg-gray-800 rounded-md w-1/3 h-full p-5 flex flex-col gap-5'>
-                            <h2 className='text-[15px] font-semibold'>Comments</h2>
-                            <div className='flex flex-col gap-5 h-40 overflow-y-auto hide-scrollbar'>
-                                {
-                                    post.comments.map(comment => (
-                                        <div key={comment._id} className='flex items-center gap-4'>
-                                            <img className='w-7 h-7 rounded-full object-cover' src={comment.thumbnail} alt={comment.username}></img>
-                                            <div className='flex flex-col gap-1'>
-                                                <h2 className='text-white text-[9px] font-medium'>{comment.username}</h2>
-                                                <div className='flex items-center gap-1 bg-white rounded-md rounded-tl-none px-2 py-1 w-max relative'>
-                                                    <span className='commentstyletip'></span>
-                                                    <p className='text-[13px] text-black font-medium'>{comment.comment}</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))
-                                }
-                            </div>
-                            <div className='flex items-center gap-3'>
-                                <input className='w-full bg-gray-700 rounded-md px-3 py-2 text-sm focus:outline-none' placeholder='Add a comment...'></input>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-7 cursor-pointer">  
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
-                                </svg>
-                            </div>
-                        </div>
-                        
-                    </div>
-                    
+                    <form onSubmit={handleComment} className='flex items-center gap-3'>
+                        <input
+                            className='w-full bg-gray-700 rounded-md px-3 py-2 text-sm focus:outline-none'
+                            placeholder='Add a comment...'
+                            value={comment}
+                            maxLength={500}
+                            onChange={(e) => setComment(e.target.value)}
+                            onFocus={requireLogin}
+                        />
+                        <button type='submit' disabled={sending || !comment.trim()} aria-label='Send comment' className='cursor-pointer disabled:opacity-40'>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-7">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
             <div className='flex items-center gap-5'>
                 <div className='flex items-center gap-2'>
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-7  cursor-pointer" onClick={() => handleLike(post._id)}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
-                    </svg>
+                    <HeartIcon filled={post.likedByMe} onClick={handleLike} label={post.likedByMe ? 'Unlike' : 'Like'} />
                     <p className='text-[13px] font-semibold'>{post.likes}</p>
                 </div>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6  cursor-pointer">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" />
-                </svg>
+                <BookmarkIcon filled={post.savedByMe} onClick={handleSave} label={post.savedByMe ? 'Remove from saved' : 'Save post'} />
+                {error && <p role='alert' className='text-sm text-red-300'>{error}</p>}
             </div>
-                </div>
-            ))
+        </div>
+    );
+};
 
-        }
-    </div>
-  )
-}
+const Post = () => {
+    const [posts, setPosts] = useState([]);
+    const [loadError, setLoadError] = useState('');
+    const { user } = useAuth();
+    const navigate = useNavigate();
 
-export default Post
+    // Reload when the user logs in or out so likedByMe/savedByMe are right.
+    useEffect(() => {
+        api.get('/posts')
+            .then((res) => { setPosts(res.data); setLoadError(''); })
+            .catch((error) => setLoadError(errorMessage(error, 'Unable to load posts.')));
+    }, [user?._id]);
+
+    const requireLogin = () => {
+        if (user) return true;
+        navigate('/login', { state: { from: '/' } });
+        return false;
+    };
+
+    const replacePost = (updated) => setPosts((list) => list.map((p) => (p._id === updated._id ? updated : p)));
+
+    if (loadError) return <p className='text-red-300'>{loadError}</p>;
+
+    return (
+        <div className='flex flex-col gap-20 w-full'>
+            {posts.map((post) => (
+                <PostItem key={post._id} post={post} onChange={replacePost} requireLogin={requireLogin} />
+            ))}
+        </div>
+    );
+};
+
+export default Post;

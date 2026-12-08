@@ -38,9 +38,19 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  // Re-fetches the profile, e.g. after liking or saving posts elsewhere.
+  const refreshUser = useCallback(async () => {
+    if (!localStorage.getItem(TOKEN_KEY)) return;
+    try {
+      setUser((await api.get('/me')).data);
+    } catch (error) {
+      if (error.response?.status === 401) logout();
+    }
+  }, [logout]);
+
   const value = useMemo(
-    () => ({ user, loading, isAdmin: user?.usertype === 'admin', login, signup, logout }),
-    [user, loading, login, signup, logout]
+    () => ({ user, loading, isAdmin: user?.usertype === 'admin', login, signup, logout, refreshUser }),
+    [user, loading, login, signup, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

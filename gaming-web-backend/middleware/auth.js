@@ -8,26 +8,40 @@ export const signToken = (user) =>
     expiresIn: TOKEN_TTL
   });
 
-// Reads "Authorization: Bearer <token>", verifies it and loads the user into req.user.
-export const requireAuth = async (req, res, next) => {
-  const header = req.headers.authorization || '';
-  const [scheme, token] = header.split(' ');
+const bearerToken = (req) => {
+  const [scheme, token] = (req.headers.authorization || '').split(' ');
+  return scheme === 'Bearer' && token ? token : null;
+};
 
-  if (scheme !== 'Bearer' || !token) {
-    return res.status(401).json({ message: 'Not logged in' });
-  }
-
+// Returns the user for a valid token, or null for an invalid/expired one.
+const userFromToken = async (token) => {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await Userdata.findById(payload.id);
-    if (!user) {
-      return res.status(401).json({ message: 'Account no longer exists' });
-    }
-    req.user = user;
-    next();
+    return await Userdata.findById(payload.id);
   } catch {
+    return null;
+  }
+};
+
+// Reads "Authorization: Bearer <token>", verifies it and loads the user into req.user.
+export const requireAuth = async (req, res, next) => {
+  const token = bearerToken(req);
+  if (!token) {
+    return res.status(401).json({ message: 'Not logged in' });
+  }
+  const user = await userFromToken(token);
+  if (!user) {
     return res.status(401).json({ message: 'Session expired, please log in again' });
   }
+  req.user = user;
+  next();
+};
+
+// For public routes that show extra info to logged-in users. Never rejects the request.
+export const optionalAuth = async (req, res, next) => {
+  const token = bearerToken(req);
+  req.user = token ? await userFromToken(token) : null;
+  next();
 };
 
 // Use after requireAuth. Role comes from the database, not from the token or the request.

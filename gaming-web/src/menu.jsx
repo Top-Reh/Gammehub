@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { startTransition } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth/useAuth'
 
@@ -7,8 +7,13 @@ const Menu = () => {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    logout();
-    navigate('/');
+    // React Router applies navigation in a transition. Logging out in the same transition
+    // makes both happen in one render; otherwise a protected page sees "no user" first
+    // and redirects to /login instead of home.
+    startTransition(() => {
+      navigate('/');
+      logout();
+    });
   };
 
   return (

@@ -1,3 +1,5 @@
+import Avatar from '../../Avatar';
+
 export default function ProfileHeader({ user, accent = '#FF4F1F' }) {
   return (
     <div className="relative">
@@ -14,10 +16,10 @@ export default function ProfileHeader({ user, accent = '#FF4F1F' }) {
       />
 
       <div className="flex items-end gap-4 px-6 -mt-10">
-        <img
+        <Avatar
           src={user.profilePictureUrl}
-          alt={user.username}
-          className="h-20 w-20 rounded-md border-4 border-[#0B0E14] bg-[#141A24] object-cover"
+          name={user.username}
+          className="h-20 w-20 rounded-md border-4 border-[#0B0E14] bg-[#141A24] text-2xl"
         />
         <div className="pb-2">
           <div className="flex items-center gap-2">
