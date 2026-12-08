@@ -1,4 +1,4 @@
-import NotificationItem from '../NotificationItem';
+import NotificationItem from './NotificationItem';
 
 export default function NotificationPanel({ notifications, accent = '#FF4F1F' }) {
   return (

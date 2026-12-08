@@ -32,7 +32,7 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
 
 ## Accounts
 
-- Sign up at `/signin`. Every new account is a normal `user`.
+- Sign up at `/signup`. Every new account is a normal `user`.
 - To make an account an admin (needed for `/admin`):
 
   ```bash

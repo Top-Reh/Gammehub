@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { errorMessage } from './api';
 import { useAuth } from './auth/useAuth';
 
-function Signinpage() {
+function SignupPage() {
     const navigate = useNavigate();
     const { user, signup } = useAuth();
     const [error, setError] = useState('');
@@ -42,7 +42,7 @@ function Signinpage() {
     }
 
   return (
-    <div className='siginpage w-full h-[83vh] flex flex-row justify-start items-start align-top'>
+    <div className='signuppage w-full h-[83vh] flex flex-row justify-start items-start align-top'>
       <div className='flex-col items-center justify-center bg-black/30 p-8 shadow-md w-1/3 h-full'>
         <h2 className='text-2xl font-bold mb-4'>Sign Up</h2>
         {error && <p role='alert' className='mb-4 w-96 rounded bg-red-500/20 px-3 py-2 text-sm text-red-200'>{error}</p>}
@@ -109,4 +109,4 @@ function Signinpage() {
   )
 }
 
-export default Signinpage
+export default SignupPage

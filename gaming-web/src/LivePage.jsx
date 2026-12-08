@@ -1,14 +1,14 @@
 import React from 'react'
-import Live from './Live'
+import StreamList from './StreamList'
 
-const Livepage = () => {
+const LivePage = () => {
   return (
     <div className='App'>
       <div className='w-10/12 pt-10 pb-10 flex flex-col gap-14 justify-center items-center'>
-        <Live status="Live" />
+        <StreamList status="live" layout="grid" />
       </div>
     </div>
   )
 }
 
-export default Livepage
+export default LivePage

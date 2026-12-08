@@ -1,24 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { api } from './api';
+import React, { useState } from 'react';
 import Avatar from './Avatar';
+import useFetch from './useFetch';
+import SectionStatus from './SectionStatus';
 
 const VISIBLE_COUNT = 3; // how many matches show by default
 
-const Upcoming = ({ title }) => {
-  const [upcomingMatches, setUpcomingMatches] = useState([]);
+// Upcoming/live matches table with a "show more" toggle.
+const MatchList = ({ title = 'Upcoming Matches' }) => {
+  const { data: upcomingMatches, loading, error, reload } = useFetch('/matches');
   const [moreMatches, setMoreMatches] = useState(false);
-
-  useEffect(() => {
-    const fetchUpcomingMatches = async () => {
-      try {
-        const res = await api.get('/matches');
-        setUpcomingMatches(res.data);
-      } catch (error) {
-        console.error('Unable to load upcoming matches:', error);
-      }
-    };
-    fetchUpcomingMatches();
-  }, []);
 
   const moreMatchesHandler = () => {
     setMoreMatches(prev => !prev);
@@ -53,6 +43,16 @@ const Upcoming = ({ title }) => {
         {title}
       </h2>
 
+      <SectionStatus
+        loading={loading}
+        error={error}
+        isEmpty={upcomingMatches.length === 0}
+        emptyText='No matches scheduled yet.'
+        loadingText='Loading matches…'
+        onRetry={reload}
+      />
+
+      {upcomingMatches.length > 0 && (
       <table className='w-full text-center gap-5 table-fixed'>
         <thead className='h-16 text-white text-[17px]'>
           <tr>
@@ -67,6 +67,7 @@ const Upcoming = ({ title }) => {
           {visible.map(renderRow)}
         </tbody>
       </table>
+      )}
 
       {/* Animated extra-matches wrapper using grid-template-rows trick */}
       {extra.length > 0 && (
@@ -85,9 +86,12 @@ const Upcoming = ({ title }) => {
       )}
 
       {extra.length > 0 && (
-        <div
-          className='w-full flex justify-center items-center text-white text-[17px] cursor-pointer'
+        <button
+          type='button'
+          className='w-full flex justify-center items-center text-white text-[17px]'
           onClick={moreMatchesHandler}
+          aria-expanded={moreMatches}
+          aria-label={moreMatches ? 'Show fewer matches' : `Show ${extra.length} more matches`}
         >
           {moreMatches ? (
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6">
@@ -99,10 +103,10 @@ const Upcoming = ({ title }) => {
               <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 5.25 7.5 7.5 7.5-7.5m-15 6 7.5 7.5 7.5-7.5" />
             </svg>
           )}
-        </div>
+        </button>
       )}
     </div>
   );
 };
 
-export default Upcoming;
+export default MatchList;

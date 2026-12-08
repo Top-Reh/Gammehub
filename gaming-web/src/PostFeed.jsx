@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, errorMessage, mediaUrl } from './api';
 import { useAuth } from './auth/useAuth';
 import Avatar from './Avatar';
+import useFetch from './useFetch';
+import SectionStatus from './SectionStatus';
 
 const HeartIcon = ({ filled, onClick, label }) => (
     <button type='button' onClick={onClick} aria-label={label} aria-pressed={filled} className='cursor-pointer'>
@@ -141,18 +143,12 @@ const PostItem = ({ post, onChange, requireLogin }) => {
     );
 };
 
-const Post = () => {
-    const [posts, setPosts] = useState([]);
-    const [loadError, setLoadError] = useState('');
+// Home page feed of all posts.
+const PostFeed = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
-
     // Reload when the user logs in or out so likedByMe/savedByMe are right.
-    useEffect(() => {
-        api.get('/posts')
-            .then((res) => { setPosts(res.data); setLoadError(''); })
-            .catch((error) => setLoadError(errorMessage(error, 'Unable to load posts.')));
-    }, [user?._id]);
+    const { data: posts, loading, error, reload, setData: setPosts } = useFetch('/posts', { reloadKey: user?._id ?? null });
 
     const requireLogin = () => {
         if (user) return true;
@@ -162,10 +158,16 @@ const Post = () => {
 
     const replacePost = (updated) => setPosts((list) => list.map((p) => (p._id === updated._id ? updated : p)));
 
-    if (loadError) return <p className='text-red-300'>{loadError}</p>;
-
     return (
         <div className='flex flex-col gap-20 w-full'>
+            <SectionStatus
+                loading={loading}
+                error={error}
+                isEmpty={posts.length === 0}
+                emptyText='No posts yet.'
+                loadingText='Loading posts…'
+                onRetry={reload}
+            />
             {posts.map((post) => (
                 <PostItem key={post._id} post={post} onChange={replacePost} requireLogin={requireLogin} />
             ))}
@@ -173,4 +175,4 @@ const Post = () => {
     );
 };
 
-export default Post;
+export default PostFeed;

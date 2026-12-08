@@ -1,17 +1,16 @@
 import React from 'react'
-import Live from './Live'
-import Upcoming from './Upcoming'
-import UpcomingLive from './UpcomingLive'
-import Post from './Post'
+import StreamList from './StreamList'
+import MatchList from './MatchList'
+import PostFeed from './PostFeed'
 
 const Home = () => {
   return (
     <div className="App">
       <div className='w-10/12 pt-10 pb-10 flex flex-col gap-14 justify-center items-center'>
-        <Live status="Home"/>
-        <Upcoming title="Upcoming Matches" />
-        <UpcomingLive status="Home"/>
-        <Post />
+        <StreamList status="live" layout="row" />
+        <MatchList title="Upcoming Matches" />
+        <StreamList status="upcoming" layout="row" />
+        <PostFeed />
       </div>
     </div>
   )

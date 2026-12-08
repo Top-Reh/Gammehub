@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from './api';
 import { useAuth } from './auth/useAuth';
 
-function Loginpage() {
+function LoginPage() {
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -78,4 +78,4 @@ function Loginpage() {
   )
 }
 
-export default Loginpage
+export default LoginPage

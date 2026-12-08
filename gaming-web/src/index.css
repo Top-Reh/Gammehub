@@ -1,48 +1,46 @@
-:root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+/* Element defaults live in Tailwind's base layer so that utility classes
+   (text-black, bg-..., etc.) always win over them. Rules outside a layer
+   would override Tailwind instead. */
+@layer base {
+  :root {
+    font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    font-weight: 400;
 
-  /* The site is designed dark-only; don't switch for light-mode users. */
-  color-scheme: dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #000000;
+    /* The site is designed dark-only; don't switch for light-mode users. */
+    color-scheme: dark;
+    color: rgba(255, 255, 255, 0.87);
+    background-color: #000000;
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-a {
-  font-weight: 400;
-  color: #ffffff;
-  text-decoration: inherit;
-  font-size: 17px;
-}
-a:hover {
-  color: #5c5c5c;
-}
+  a {
+    font-weight: 400;
+    color: #ffffff;
+    text-decoration: inherit;
+    font-size: 17px;
+  }
+  a:hover {
+    color: #5c5c5c;
+  }
 
-body {
-  margin: 0;
-  padding: 0;
-  min-width: 320px;
-}
+  body {
+    margin: 0;
+    padding: 0;
+    min-width: 320px;
+  }
 
-h1 {
-  font-size: 1.5em;
-  line-height: 1.1;
-}
-
-/* Buttons are styled with Tailwind classes where they are used. These unlayered
-   rules would override Tailwind's utilities, so keep them to a minimal reset. */
-button {
-  font-family: inherit;
-  cursor: pointer;
-}
-button:disabled {
-  cursor: not-allowed;
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
 
 /* Hide scrollbar */
@@ -59,7 +57,8 @@ button:focus-visible {
 }
 
 .App {
-  width: 100vw;
+  /* 100% rather than 100vw: vw includes the scrollbar and caused sideways scrolling. */
+  width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: start;
@@ -97,7 +96,7 @@ button:focus-visible {
   background-position: center;
 }
 
-.siginpage {
+.signuppage {
   background-image: url('https://images.unsplash.com/photo-1725272413223-9eb0f5d7a6a4?q=80&w=1172&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
   background-size: cover;
   background-position: center;

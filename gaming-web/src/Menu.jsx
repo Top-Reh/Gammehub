@@ -1,6 +1,19 @@
 import React, { startTransition } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth/useAuth'
+
+// Menu link that is underlined while its page is open.
+const MenuLink = ({ to, children }) => (
+  <li className='text-[18px] font-semibold'>
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) => (isActive ? 'underline decoration-green-400 decoration-2 underline-offset-8' : '')}
+    >
+      {children}
+    </NavLink>
+  </li>
+);
 
 const Menu = () => {
   const { user, isAdmin, logout } = useAuth();
@@ -19,18 +32,20 @@ const Menu = () => {
   return (
     <div className='w-full h-16 p-5 pl-0 pr-0 bg-gray-500 flex items-center justify-center'>
         <div className='w-10/12 h-full flex items-center justify-between'>
-            <h4 className='text-2xl text-white'>Gaming Web</h4>
-            <ol className='flex gap-8'>
-                <li className='text-[18px] font-semibold'><Link to="/">Home</Link></li>
-                <li className='text-[18px] font-semibold'><Link to="/schedule">Schedule</Link></li>
-                <li className='text-[18px] font-semibold'><Link to="/live" >Live</Link></li>
-                {!user && (
-                  <>
-                    <li className='text-[18px] font-semibold'><Link to="/login" >Login</Link></li>
-                    <li className='text-[18px] font-semibold'><Link to="/signin" >Sign Up</Link></li>
-                  </>
-                )}
-            </ol>
+            <Link to='/' className='text-2xl text-white'>Gaming Web</Link>
+            <nav aria-label='Main'>
+              <ol className='flex gap-8'>
+                  <MenuLink to='/'>Home</MenuLink>
+                  <MenuLink to='/schedule'>Schedule</MenuLink>
+                  <MenuLink to='/live'>Live</MenuLink>
+                  {!user && (
+                    <>
+                      <MenuLink to='/login'>Login</MenuLink>
+                      <MenuLink to='/signup'>Sign Up</MenuLink>
+                    </>
+                  )}
+              </ol>
+            </nav>
             <div className='flex gap-4 items-center'>
               {user && (
                 <>
