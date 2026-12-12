@@ -10,10 +10,17 @@ import CreateScheduleModal from './components/CreateScheduleModal';
 import { adminNotifications } from './data/mockData';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth/useAuth';
+import { CalendarIcon, PlusIcon, TrashIcon } from '../ui/Icons';
+import { Link } from 'react-router-dom';
+import { profilePath } from '../paths';
 
-const ACCENT = '#FF4F1F';
 const TABS = ['Posts', 'Schedule', 'Notifications'];
-const SMALL_BUTTON = 'rounded px-2 py-1 text-[11px] font-medium text-[#E8ECF1] border border-[#1F2530] hover:border-[#2c3340]';
+
+const EmptyState = ({ children }) => (
+  <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted sm:col-span-2 lg:col-span-3">
+    {children}
+  </p>
+);
 
 // Rendered inside <ProtectedRoute adminOnly>, so the user is always an admin.
 export default function AdminProfile() {
@@ -70,7 +77,7 @@ export default function AdminProfile() {
     username: user.username,
     profilePictureUrl: user.profilePictureUrl || '',
     bio: user.userBio || '',
-    verified: true
+    isAdmin: true
   };
   const stats = {
     posts: posts.length,
@@ -83,67 +90,68 @@ export default function AdminProfile() {
     <>
       {stream.status === 'upcoming' && (
         <>
-          <button onClick={() => setStreamStatus(stream, 'live')} className={SMALL_BUTTON} style={{ borderColor: ACCENT }}>
+          <button onClick={() => setStreamStatus(stream, 'live')} className="btn btn-sm bg-live text-white hover:brightness-110">
             Go live
           </button>
-          <button onClick={() => setStreamStatus(stream, 'ended')} className={SMALL_BUTTON}>
+          <button onClick={() => setStreamStatus(stream, 'ended')} className="btn btn-ghost btn-sm">
             Cancel
           </button>
         </>
       )}
       {stream.status === 'live' && (
-        <button onClick={() => setStreamStatus(stream, 'ended')} className={SMALL_BUTTON}>
+        <button onClick={() => setStreamStatus(stream, 'ended')} className="btn btn-ghost btn-sm">
           End stream
         </button>
       )}
       {stream.status === 'ended' && (
-        <button onClick={() => deleteStream(stream)} className={SMALL_BUTTON}>
-          Delete
+        <button onClick={() => deleteStream(stream)} className="btn btn-ghost btn-sm hover:text-danger">
+          <TrashIcon className="size-4" /> Delete
         </button>
       )}
     </>
   );
 
   return (
-    <div className="min-h-screen bg-[#0B0E14] pb-16">
-      <ProfileHeader user={header} accent={ACCENT} />
-      <StatStrip stats={stats} accent={ACCENT} />
-
-      <div className="mx-6 mt-5 flex gap-3">
-        <button
-          onClick={() => setPostModalOpen(true)}
-          className="rounded-md px-4 py-2 text-sm font-medium text-[#0B0E14]"
-          style={{ background: ACCENT }}
-        >
-          New post
+    <div className="container-page py-6 sm:py-10">
+      <ProfileHeader user={header}>
+        <button onClick={() => setPostModalOpen(true)} className="btn btn-primary">
+          <PlusIcon className="size-4" /> New post
         </button>
-        <button
-          onClick={() => setScheduleModalOpen(true)}
-          className="rounded-md border border-[#1F2530] px-4 py-2 text-sm font-medium text-[#E8ECF1] hover:border-[#2c3340]"
-        >
-          Schedule stream
+        <button onClick={() => setScheduleModalOpen(true)} className="btn btn-ghost">
+          <CalendarIcon className="size-4" /> Schedule stream
         </button>
-      </div>
+        <Link to={profilePath(user.username)} className="btn btn-ghost">View public profile</Link>
+      </ProfileHeader>
+      <StatStrip stats={stats} />
 
       {error && (
-        <p role="alert" className="mx-6 mt-4 rounded bg-red-500/15 px-3 py-2 text-sm text-red-300">
+        <p role="alert" className="mt-4 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
 
-      <Tabs tabs={TABS} active={active} onChange={setActive} accent={ACCENT} />
+      <Tabs
+        tabs={TABS}
+        active={active}
+        onChange={setActive}
+        counts={{ Posts: posts.length, Schedule: streams.length }}
+      />
 
       {active === 'Posts' && (
-        <div className="mx-6 mt-5 grid gap-4 sm:grid-cols-2">
-          {posts.length === 0 && <p className="text-sm text-[#6B7480]">You haven't posted yet.</p>}
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {posts.length === 0 && <EmptyState>You haven't posted yet.</EmptyState>}
           {posts.map((p) => (
             <PostCard
               key={p._id}
               post={p}
-              accent={ACCENT}
               actions={
-                <button onClick={() => deletePost(p)} className="hover:text-red-400" aria-label="Delete post">
-                  🗑
+                <button
+                  onClick={() => deletePost(p)}
+                  className="rounded-lg p-1.5 hover:bg-surface-2 hover:text-danger"
+                  aria-label="Delete post"
+                  title="Delete post"
+                >
+                  <TrashIcon className="size-4" />
                 </button>
               }
             />
@@ -152,29 +160,25 @@ export default function AdminProfile() {
       )}
 
       {active === 'Schedule' && (
-        <div className="mx-6 mt-5 space-y-3">
-          {streams.length === 0 && <p className="text-sm text-[#6B7480]">No streams scheduled.</p>}
+        <div className="mt-5 space-y-3">
+          {streams.length === 0 && <EmptyState>No streams scheduled.</EmptyState>}
           {streams.map((s) => (
-            <ScheduleCard key={s._id} item={s} accent={ACCENT} actions={streamActions(s)} />
+            <ScheduleCard key={s._id} item={s} actions={streamActions(s)} />
           ))}
         </div>
       )}
 
-      {active === 'Notifications' && (
-        <NotificationPanel notifications={adminNotifications} accent={ACCENT} />
-      )}
+      {active === 'Notifications' && <NotificationPanel notifications={adminNotifications} />}
 
       <CreatePostModal
         open={postModalOpen}
         onClose={() => setPostModalOpen(false)}
         onCreated={(post) => setPosts((list) => [post, ...list])}
-        accent={ACCENT}
       />
       <CreateScheduleModal
         open={scheduleModalOpen}
         onClose={() => setScheduleModalOpen(false)}
         onCreated={(stream) => setStreams((list) => [stream, ...list])}
-        accent={ACCENT}
       />
     </div>
   );

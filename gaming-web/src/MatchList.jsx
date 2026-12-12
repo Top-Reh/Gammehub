@@ -1,111 +1,91 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { matchPath } from './paths';
 import Avatar from './Avatar';
 import useFetch from './useFetch';
 import SectionStatus from './SectionStatus';
+import SectionHeader from './ui/SectionHeader';
+import { formatDay, formatTime } from './format';
 
-const VISIBLE_COUNT = 3; // how many matches show by default
+const Team = ({ name, logo, align }) => (
+  <div className={`flex min-w-0 items-center gap-3 ${align === 'right' ? 'flex-row-reverse text-right' : ''}`}>
+    <Avatar src={logo} name={name} className="size-10 rounded-full bg-white/5 text-sm sm:size-11" />
+    <span className="truncate font-semibold sm:text-[15px]">{name}</span>
+  </div>
+);
 
-// Upcoming/live matches table with a "show more" toggle.
-const MatchList = ({ title = 'Upcoming Matches' }) => {
-  const { data: upcomingMatches, loading, error, reload } = useFetch('/matches');
-  const [moreMatches, setMoreMatches] = useState(false);
+function MatchCard({ match }) {
+  const live = match.status === 'live';
+  return (
+    <li>
+      <Link
+        to={matchPath(match._id)}
+        aria-label={`${match.teamA} vs ${match.teamB}, ${formatDay(match.startTime)} ${formatTime(match.startTime)}`}
+        className="card flex flex-col gap-4 p-4 transition-colors hover:border-brand/40 hover:bg-surface-2/40 sm:flex-row sm:items-center sm:gap-6 sm:px-5"
+      >
+        <div className="flex items-center justify-between sm:block sm:w-24 sm:shrink-0">
+          <p className="font-display text-lg font-semibold leading-none">{formatTime(match.startTime)}</p>
+          <p className="text-xs text-muted sm:mt-1.5">{formatDay(match.startTime)}</p>
+        </div>
 
-  const moreMatchesHandler = () => {
-    setMoreMatches(prev => !prev);
-  };
+        <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <Team name={match.teamA} logo={match.teamALogo} align="right" />
+          <span className="rounded-md bg-surface-2 px-2 py-1 font-display text-xs font-bold text-muted">VS</span>
+          <Team name={match.teamB} logo={match.teamBLogo} />
+        </div>
 
-  const visible = upcomingMatches.slice(0, VISIBLE_COUNT);
-  const extra = upcomingMatches.slice(VISIBLE_COUNT);
-
-  const renderRow = (match, index) => (
-    <tr key={match._id} className='pt-4 w-full'>
-      <td className='pt-4 w-1/6'>{index + 1}</td>
-      <td className='pt-4 w-1/6 '>
-        {new Date(match.startTime).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-      </td>
-      <td className='flex w-full items-center justify-center gap-5 font-medium text-[12px] pt-4'>
-        <span className='flex items-center gap-3 font-medium text-[17px]'>
-          <Avatar src={match.teamALogo} name={match.teamA} className='w-8 h-8 rounded-full text-sm' /> {match.teamA}
-        </span>
-        | VS |
-        <span className='flex items-center gap-3 font-medium text-[17px]'>
-          {match.teamB} <Avatar src={match.teamBLogo} name={match.teamB} className='w-8 h-8 rounded-full text-sm' />
-        </span>
-      </td>
-      <td className='pt-4 w-1/6'>{match.competition}</td>
-      <td className='text-green-200 pt-4 w-1/6'>{match.status}</td>
-    </tr>
+        <div className="flex items-center justify-between gap-2 sm:w-44 sm:flex-col sm:items-end">
+          {match.competition && <span className="chip">{match.competition}</span>}
+          {live ? (
+            <span className="badge-live">LIVE</span>
+          ) : (
+            <span className="text-xs font-medium capitalize text-brand">{match.status}</span>
+          )}
+        </div>
+      </Link>
+    </li>
   );
+}
+
+// Upcoming/live matches. Shows `initial` matches, then a "show more" button.
+const MatchList = ({ title = 'Upcoming matches', initial = 3, link, excludeId }) => {
+  const { data: all, loading, error, reload } = useFetch('/matches');
+  const matches = excludeId ? all.filter((m) => m._id !== excludeId) : all;
+  const [showAll, setShowAll] = useState(false);
+
+  const visible = showAll ? matches : matches.slice(0, initial);
+  const hidden = matches.length - initial;
 
   return (
-    <div className='w-full flex flex-col gap-5 items-start'>
-      <h2 className='text-[17px] font-semibold bg-white text-black pl-5 pr-5 pt-1 pb-1 rounded-full'>
-        {title}
-      </h2>
+    <section aria-label={title}>
+      <SectionHeader title={title} link={link} linkText="Full schedule" />
 
-      <SectionStatus
-        loading={loading}
-        error={error}
-        isEmpty={upcomingMatches.length === 0}
-        emptyText='No matches scheduled yet.'
-        loadingText='Loading matches…'
-        onRetry={reload}
-      />
-
-      {upcomingMatches.length > 0 && (
-      <table className='w-full text-center gap-5 table-fixed'>
-        <thead className='h-16 text-white text-[17px]'>
-          <tr>
-            <th className='font-medium w-1/6'></th>
-            <th className='font-medium w-1/6'>Time</th>
-            <th className='font-medium w-2/6'>Match</th>
-            <th className='font-medium w-1/6'>Competition</th>
-            <th className='font-medium w-1/6'>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visible.map(renderRow)}
-        </tbody>
-      </table>
+      {loading && matches.length === 0 ? (
+        <ul className="space-y-3">
+          {Array.from({ length: initial }, (_, i) => (
+            <li key={i} className="skeleton h-20" />
+          ))}
+        </ul>
+      ) : (
+        <SectionStatus error={error} isEmpty={!loading && matches.length === 0} emptyText="No matches scheduled yet." onRetry={reload} />
       )}
 
-      {/* Animated extra-matches wrapper using grid-template-rows trick */}
-      {extra.length > 0 && (
-        <div
-          className='w-full grid transition-all duration-500 ease-in-out'
-          style={{ gridTemplateRows: moreMatches ? '1fr' : '0fr' }}
-        >
-          <div className='overflow-hidden min-h-0'>
-            <table className='w-full text-center gap-5 table-fixed'>
-              <tbody>
-                {extra.map((match, i) => renderRow(match, i + VISIBLE_COUNT))}
-              </tbody>
-            </table>
-          </div>
+      {visible.length > 0 && (
+        <ul className="space-y-3">
+          {visible.map((match) => (
+            <MatchCard key={match._id} match={match} />
+          ))}
+        </ul>
+      )}
+
+      {hidden > 0 && (
+        <div className="mt-4 flex justify-center">
+          <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll} className="btn btn-ghost">
+            {showAll ? 'Show fewer matches' : `Show ${hidden} more matches`}
+          </button>
         </div>
       )}
-
-      {extra.length > 0 && (
-        <button
-          type='button'
-          className='w-full flex justify-center items-center text-white text-[17px]'
-          onClick={moreMatchesHandler}
-          aria-expanded={moreMatches}
-          aria-label={moreMatches ? 'Show fewer matches' : `Show ${extra.length} more matches`}
-        >
-          {moreMatches ? (
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6">
-              <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 18.75 7.5-7.5 7.5 7.5" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 7.5-7.5 7.5 7.5" />
-            </svg>
-          ) : (
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6">
-              <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 5.25 7.5 7.5 7.5-7.5m-15 6 7.5 7.5 7.5-7.5" />
-            </svg>
-          )}
-        </button>
-      )}
-    </div>
+    </section>
   );
 };
 

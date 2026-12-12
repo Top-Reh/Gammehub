@@ -1,5 +1,5 @@
 import './App.css'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import Menu from './Menu'
 import Home from './Home'
 import LivePage from './LivePage'
@@ -9,15 +9,35 @@ import SignupPage from './SignupPage'
 import NotFound from './NotFound'
 import UserProfile from './profile/UserProfile'
 import AdminProfile from './profile/AdminProfile'
+import PublicProfile from './profile/PublicProfile'
+import StreamPage from './StreamPage'
+import MatchPage from './MatchPage'
 import { AuthProvider } from './auth/AuthProvider'
 import ProtectedRoute from './auth/ProtectedRoute'
+import Logo from './ui/Logo'
+
+function Footer() {
+  return (
+    <footer className="mt-16 border-t border-line">
+      <div className="container-page flex flex-col items-center justify-between gap-4 py-8 text-sm text-muted sm:flex-row">
+        <Logo />
+        <nav aria-label="Footer" className="flex gap-5">
+          <Link to="/live" className="hover:text-ink">Live</Link>
+          <Link to="/schedule" className="hover:text-ink">Schedule</Link>
+          <Link to="/signup" className="hover:text-ink">Join</Link>
+        </nav>
+        <p>© 2026 Top Reh. All rights reserved.</p>
+      </div>
+    </footer>
+  )
+}
 
 function App() {
 
   return (
     <BrowserRouter>
       <AuthProvider>
-      <div className="min-h-screen flex flex-col">
+      <div className="flex min-h-screen flex-col">
         <Menu />
         <main className="flex-1">
           <Routes>
@@ -26,15 +46,16 @@ function App() {
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
+            <Route path="/streams/:id" element={<StreamPage />} />
+            <Route path="/matches/:id" element={<MatchPage />} />
+            <Route path="/u/:username" element={<PublicProfile />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/signin" element={<Navigate to="/signup" replace />} /> {/* old URL */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
-        <footer className='w-full h-14 bg-gray-900 flex items-center justify-center'>
-          <p className='text-white'>© 2026 Top Reh. All rights reserved.</p>
-        </footer>
+        <Footer />
       </div>
       </AuthProvider>
     </BrowserRouter>

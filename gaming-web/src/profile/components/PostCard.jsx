@@ -1,44 +1,42 @@
 import { mediaUrl } from '../../api';
-
-function timeAgo(iso) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const h = Math.floor(diff / 3600000);
-  if (h < 1) return 'just now';
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
-}
+import { timeAgo, compactNumber } from '../../format';
+import { CommentIcon, HeartIcon } from '../../ui/Icons';
 
 // Compact post tile for profile pages. `actions` renders extra buttons on the right.
-export default function PostCard({ post, accent = '#FF4F1F', actions }) {
-  const cover = post.images?.[0] || post.thumbnail;
+export default function PostCard({ post, actions }) {
+  // Only the post's own images; post.thumbnail is the author's avatar, not a cover.
+  const cover = post.images?.[0];
   const commentCount = Array.isArray(post.comments) ? post.comments.length : post.comments ?? 0;
 
   return (
-    <div className="overflow-hidden rounded-md border border-[#1F2530] bg-[#141A24]">
-      {cover && <img src={mediaUrl(cover)} alt="" className="h-48 w-full object-cover" />}
-      <div className="p-4">
-        <p className="text-sm text-[#E8ECF1]">{post.caption}</p>
-        <p className="mt-1 font-mono text-[11px] text-[#6B7480]">
+    <article className="card flex flex-col overflow-hidden">
+      {cover && (
+        <div className="aspect-video shrink-0 overflow-hidden bg-surface-2">
+          <img src={mediaUrl(cover)} alt="" loading="lazy" className="size-full object-cover" />
+        </div>
+      )}
+      <div className="flex flex-1 flex-col p-4">
+        <h3 className="line-clamp-2 font-medium text-ink">{post.caption}</h3>
+        <p className="mt-1 text-xs text-subtle">
           {post.username && `${post.username} · `}
           {timeAgo(post.postedTime)}
         </p>
+        {!cover && post.body && <p className="mt-3 line-clamp-5 whitespace-pre-line text-sm text-muted">{post.body}</p>}
 
-        <div className="mt-3 flex items-center gap-5 text-xs text-[#6B7480]">
-          <span className="flex items-center gap-1" style={{ color: post.likedByMe ? accent : undefined }}>
-            <span aria-hidden>♥</span>
-            <span className="font-mono">{post.likes ?? 0}</span>
+        <div className="mt-auto flex items-center gap-4 pt-4 text-sm text-muted">
+          <span className={`flex items-center gap-1.5 ${post.likedByMe ? 'text-live' : ''}`}>
+            <HeartIcon className="size-4" filled={post.likedByMe} />
+            {compactNumber(post.likes ?? 0)}
+            <span className="sr-only">likes</span>
           </span>
-          <span className="flex items-center gap-1">
-            <span aria-hidden>💬</span>
-            <span className="font-mono">{commentCount}</span>
+          <span className="flex items-center gap-1.5">
+            <CommentIcon className="size-4" />
+            {compactNumber(commentCount)}
+            <span className="sr-only">comments</span>
           </span>
-          <span className="flex items-center gap-1">
-            <span aria-hidden>↗</span>
-            <span className="font-mono">{post.shares ?? 0}</span>
-          </span>
-          {actions && <div className="ml-auto flex items-center gap-3">{actions}</div>}
+          {actions && <div className="ml-auto flex items-center gap-1">{actions}</div>}
         </div>
       </div>
-    </div>
+    </article>
   );
 }

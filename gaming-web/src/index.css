@@ -1,37 +1,27 @@
 /* Element defaults live in Tailwind's base layer so that utility classes
-   (text-black, bg-..., etc.) always win over them. Rules outside a layer
-   would override Tailwind instead. */
+   always win over them. Rules outside a layer would override Tailwind instead. */
 @layer base {
   :root {
-    font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-    line-height: 1.5;
-    font-weight: 400;
-
     /* The site is designed dark-only; don't switch for light-mode users. */
     color-scheme: dark;
-    color: rgba(255, 255, 255, 0.87);
-    background-color: #000000;
-
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  a {
-    font-weight: 400;
-    color: #ffffff;
-    text-decoration: inherit;
-    font-size: 17px;
-  }
-  a:hover {
-    color: #5c5c5c;
-  }
-
   body {
     margin: 0;
-    padding: 0;
     min-width: 320px;
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
   }
 
   button {
@@ -41,63 +31,22 @@
   button:disabled {
     cursor: not-allowed;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-brand) 35%, transparent);
+  }
 }
 
-/* Hide scrollbar */
+/* Hide scrollbar but keep scrolling */
 .hide-scrollbar {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 .hide-scrollbar::-webkit-scrollbar {
-  display: none;  /* Chrome, Safari and Opera */
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
-
-.App {
-  /* 100% rather than 100vw: vw includes the scrollbar and caused sideways scrolling. */
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: start;
-  align-items: center;
-}
-
-.commentstyletip {
-  position: absolute;
-  left: -7px;
-  top: 0;
-  width: 0;
-  height: 0;
-  border-top: 0px solid transparent;
-  border-bottom: 8px solid transparent;
-  border-right: 8px solid #ffffff;
-}
-
-.livereddot {
-  background-color: #ff0000;
-  animation: beat 1s infinite;
-}
-
-@keyframes beat {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.5);
-  }
-}
-
-.loginpage {
-  background-image: url('https://images.unsplash.com/photo-1732631486871-267980e49951?q=80&w=996&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
-  background-size: cover;
-  background-position: center;
-}
-
-.signuppage {
-  background-image: url('https://images.unsplash.com/photo-1725272413223-9eb0f5d7a6a4?q=80&w=1172&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
-  background-size: cover;
-  background-position: center;
+  display: none;
 }

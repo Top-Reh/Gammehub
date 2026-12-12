@@ -2,6 +2,9 @@ import React, { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from './api';
 import { useAuth } from './auth/useAuth';
+import AuthLayout, { AuthLink } from './ui/AuthLayout';
+
+const IMAGE = 'https://images.unsplash.com/photo-1732631486871-267980e49951?q=80&w=1200&auto=format&fit=crop';
 
 function LoginPage() {
 
@@ -36,45 +39,28 @@ function LoginPage() {
   }
 
   return (
-    <div className='loginpage w-full h-[83vh] flex flex-row justify-start items-start align-top'>
-      <div className='flex-col items-center justify-center bg-black/30 p-8 shadow-md w-1/3 h-full'>
-        <h2 className='text-2xl font-bold mb-4'>Login</h2>
-        {error && <p role='alert' className='mb-4 w-96 rounded bg-red-500/20 px-3 py-2 text-sm text-red-200'>{error}</p>}
-        <form onSubmit={handleSubmit}>
-            <div className='mb-4'>
-            <label className='block text-white-700 text-sm font-bold mb-2' htmlFor='username'>
-                Username
-            </label>
-            <input
-                className='shadow appearance-none border rounded w-96 py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline'
-                id='username'
-                name='username'
-                type='text'
-                placeholder='Username'
-            />
-            </div>
-            <div className='mb-4'>
-            <label className='block text-white-700 text-sm font-bold mb-2' htmlFor='password'>
-                Password
-            </label>
-            <input
-                className='shadow appearance-none border rounded w-96 py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline'
-                id='password'
-                type='password'
-                name='password'
-                placeholder='Password'
-            />
-            </div>
-            <button
-            className='bg-blue-500 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'
-            type='submit'
-            disabled={submitting}
-            >
-            {submitting ? 'Logging in…' : 'Login'}
-            </button>
-        </form>
-      </div>
-    </div>
+    <AuthLayout
+      image={IMAGE}
+      eyebrow='Welcome back'
+      title='Log in'
+      subtitle='Pick up where you left off.'
+      error={error}
+      footer={<>New here? <AuthLink to='/signup'>Create an account</AuthLink></>}
+    >
+      <form onSubmit={handleSubmit} className='space-y-4' noValidate>
+        <div>
+          <label className='label' htmlFor='username'>Username</label>
+          <input className='input' id='username' name='username' type='text' autoComplete='username' placeholder='Your username' />
+        </div>
+        <div>
+          <label className='label' htmlFor='password'>Password</label>
+          <input className='input' id='password' name='password' type='password' autoComplete='current-password' placeholder='Your password' />
+        </div>
+        <button className='btn btn-primary w-full' type='submit' disabled={submitting}>
+          {submitting ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+    </AuthLayout>
   )
 }
 

@@ -1,16 +1,101 @@
 import React from 'react'
-import StreamList from './StreamList'
+import { Link } from 'react-router-dom'
+import { streamPath } from './paths'
+import useFetch from './useFetch'
+import StreamList, { StreamSection } from './StreamList'
 import MatchList from './MatchList'
 import PostFeed from './PostFeed'
+import SectionHeader from './ui/SectionHeader'
+import { mediaUrl } from './api'
+import { compactNumber } from './format'
+import { CalendarIcon, EyeIcon } from './ui/Icons'
+import { useAuth } from './auth/useAuth'
+
+// Big intro with the most-watched live stream on the right.
+function Hero({ live }) {
+  const { user } = useAuth()
+  const featured = live.data[0]
+  const liveCount = live.data.length
+
+  return (
+    <section className="relative overflow-hidden rounded-3xl border border-line bg-surface">
+      {/* soft brand glow */}
+      <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-brand/10 blur-3xl" />
+      <div className="relative grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr]">
+        <div>
+          <span className="chip border-live/30 bg-live/10 text-live">
+            <span className="size-1.5 rounded-full bg-live" />
+            {live.loading && liveCount === 0 ? 'Checking who’s live…' : `${liveCount} ${liveCount === 1 ? 'channel' : 'channels'} live now`}
+          </span>
+          <h1 className="mt-5 font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
+            Every match.<br />Every stream.<br /><span className="text-brand">One place.</span>
+          </h1>
+          <p className="mt-4 max-w-md text-muted">
+            Follow live esports, see what’s scheduled next, and keep up with your teams — all in one feed.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link to="/live" className="btn btn-primary">Watch live</Link>
+            <Link to="/schedule" className="btn btn-ghost">
+              <CalendarIcon className="size-4" /> Schedule
+            </Link>
+            {!user && <Link to="/signup" className="btn btn-ghost">Create account</Link>}
+          </div>
+        </div>
+
+        {featured ? (
+          <Link to={streamPath(featured._id)} className="group relative block overflow-hidden rounded-2xl ring-1 ring-line">
+            <img
+              src={mediaUrl(featured.thumbnail)}
+              alt={featured.title}
+              className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+            <div className="absolute left-4 top-4 flex items-center gap-2">
+              <span className="badge-live">LIVE</span>
+              {featured.viewers > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-xs font-medium backdrop-blur">
+                  <EyeIcon className="size-3.5" /> {compactNumber(featured.viewers)}
+                </span>
+              )}
+            </div>
+            <div className="absolute inset-x-4 bottom-4">
+              <p className="text-xs font-medium uppercase tracking-wider text-brand">Featured · {featured.game}</p>
+              <p className="mt-1 font-display text-xl font-semibold sm:text-2xl">{featured.title}</p>
+              <p className="text-sm text-ink/70">{featured.username}</p>
+            </div>
+          </Link>
+        ) : (
+          <div className={`aspect-video rounded-2xl ${live.loading ? 'skeleton' : 'border border-dashed border-line'}`} />
+        )}
+      </div>
+    </section>
+  )
+}
 
 const Home = () => {
+  const { user } = useAuth()
+  const live = useFetch('/streams', { params: { status: 'live' } })
+
   return (
-    <div className="App">
-      <div className='w-10/12 pt-10 pb-10 flex flex-col gap-14 justify-center items-center'>
-        <StreamList status="live" layout="row" />
-        <MatchList title="Upcoming Matches" />
-        <StreamList status="upcoming" layout="row" />
+    <div className="container-page space-y-16 py-8 sm:py-10">
+      <Hero live={live} />
+
+      <StreamSection status="live" state={live} limit={4} link="/live" showCount />
+
+      <MatchList title="Upcoming matches" initial={3} link="/schedule" />
+
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <PostFeed />
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <StreamList status="upcoming" layout="list" limit={5} title="Coming up" link="/schedule" linkText="All" />
+          {!user && (
+            <div className="card p-5">
+              <SectionHeader title="Join the community" as="h3" />
+              <p className="-mt-2 text-sm text-muted">Like highlights, save posts for later and join the conversation.</p>
+              <Link to="/signup" className="btn btn-primary mt-4 w-full">Create free account</Link>
+            </div>
+          )}
+        </aside>
       </div>
     </div>
   )

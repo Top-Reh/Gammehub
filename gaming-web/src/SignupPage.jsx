@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { errorMessage } from './api';
 import { useAuth } from './auth/useAuth';
+import AuthLayout, { AuthLink } from './ui/AuthLayout';
+
+const IMAGE = 'https://images.unsplash.com/photo-1725272413223-9eb0f5d7a6a4?q=80&w=1200&auto=format&fit=crop';
 
 function SignupPage() {
     const navigate = useNavigate();
@@ -42,70 +45,38 @@ function SignupPage() {
     }
 
   return (
-    <div className='signuppage w-full h-[83vh] flex flex-row justify-start items-start align-top'>
-      <div className='flex-col items-center justify-center bg-black/30 p-8 shadow-md w-1/3 h-full'>
-        <h2 className='text-2xl font-bold mb-4'>Sign Up</h2>
-        {error && <p role='alert' className='mb-4 w-96 rounded bg-red-500/20 px-3 py-2 text-sm text-red-200'>{error}</p>}
-        <form onSubmit={handleSubmit}>
-            <div className='mb-4'>
-            <label className='block text-white-700 text-sm font-bold mb-2' htmlFor='username'>
-                Username
-            </label>
-            <input
-                className='shadow appearance-none border rounded w-96 py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline'
-                id='username'
-                name='username'
-                type='text'
-                placeholder='Username'
-            />
-            </div>
-            <div className='mb-4'>
-            <label className='block text-white-700 text-sm font-bold mb-2' htmlFor='email'>
-                Email
-            </label>
-            <input
-                className='shadow appearance-none border rounded w-96 py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline'
-                id='email'
-                name='email'
-                type='email'
-                placeholder='Email'
-            />
-            </div>
-            <div className='mb-4'>
-            <label className='block text-white-700 text-sm font-bold mb-2' htmlFor='password'>
-                Password
-            </label>
-            <input
-                className='shadow appearance-none border rounded w-96 py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline'
-                id='password'
-                name='password'
-                type='password'
-                placeholder='At least 8 characters'
-                minLength={8}
-            />
-            </div>
-            <div className='mb-4'>
-            <label className='block text-white-700 text-sm font-bold mb-2' htmlFor='profile-picture-url'>
-                Profile Picture URL
-            </label>
-            <input
-                className='shadow appearance-none border rounded w-96 py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline'
-                id='profile-picture-url'
-                name='profilePictureUrl'
-                type='text'
-                placeholder='Profile Picture URL'
-            />
-            </div>
-            <button
-            className='bg-blue-500 hover:bg-blue-700 disabled:opacity-50 text-black font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline'
-            type='submit'
-            disabled={submitting}
-            >
-            {submitting ? 'Creating account…' : 'Sign Up'}
-            </button>
-        </form>
-      </div>
-    </div>
+    <AuthLayout
+      image={IMAGE}
+      eyebrow='Join the community'
+      title='Create your account'
+      subtitle='Like, comment and save posts from players and teams.'
+      error={error}
+      footer={<>Already have an account? <AuthLink to='/login'>Log in</AuthLink></>}
+    >
+      <form onSubmit={handleSubmit} className='space-y-4' noValidate>
+        <div>
+          <label className='label' htmlFor='username'>Username</label>
+          <input className='input' id='username' name='username' type='text' autoComplete='username' placeholder='Pick a username' />
+        </div>
+        <div>
+          <label className='label' htmlFor='email'>Email</label>
+          <input className='input' id='email' name='email' type='email' autoComplete='email' placeholder='you@example.com' />
+        </div>
+        <div>
+          <label className='label' htmlFor='password'>Password</label>
+          <input className='input' id='password' name='password' type='password' autoComplete='new-password' placeholder='At least 8 characters' minLength={8} />
+        </div>
+        <div>
+          <label className='label' htmlFor='profile-picture-url'>
+            Profile picture URL <span className='font-normal text-subtle'>(optional)</span>
+          </label>
+          <input className='input' id='profile-picture-url' name='profilePictureUrl' type='url' placeholder='https://…' />
+        </div>
+        <button className='btn btn-primary w-full' type='submit' disabled={submitting}>
+          {submitting ? 'Creating account…' : 'Create account'}
+        </button>
+      </form>
+    </AuthLayout>
   )
 }
 

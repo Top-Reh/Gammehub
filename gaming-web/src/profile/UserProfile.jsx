@@ -7,11 +7,17 @@ import NotificationPanel from './components/NotificationPanel';
 import { userNotifications } from './data/mockData';
 import { useAuth } from '../auth/useAuth';
 import { api, errorMessage } from '../api';
+import { BookmarkIcon } from '../ui/Icons';
+import { Link } from 'react-router-dom';
+import { profilePath } from '../paths';
 
-const ACCENT = '#36E2C6';
 const TABS = ['Saved', 'Liked', 'Notifications'];
 
-const EmptyState = ({ children }) => <p className="text-sm text-[#6B7480]">{children}</p>;
+const EmptyState = ({ children }) => (
+  <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted sm:col-span-2 lg:col-span-3">
+    {children}
+  </p>
+);
 
 // Rendered inside <ProtectedRoute>, so a logged-in user is always present.
 const UserProfile = () => {
@@ -40,38 +46,49 @@ const UserProfile = () => {
     username: account.username,
     profilePictureUrl: account.profilePictureUrl || '',
     bio: account.userBio || '',
-    stats: {
-      saved: savedPosts.length,
-      liked: likedPosts.length,
-      following: account.following?.length ?? 0
-    },
-    usertype: account.usertype
+    isAdmin: account.usertype === 'admin'
+  };
+  const stats = {
+    saved: savedPosts.length,
+    liked: likedPosts.length,
+    following: account.following?.length ?? 0
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0E14] pb-16">
-      <ProfileHeader user={user} accent={ACCENT} />
-      <StatStrip stats={user.stats} accent={ACCENT} />
+    <div className="container-page py-6 sm:py-10">
+      <ProfileHeader user={user}>
+        <Link to={profilePath(user.username)} className="btn btn-ghost">View public profile</Link>
+      </ProfileHeader>
+      <StatStrip stats={stats} />
 
-      <Tabs tabs={TABS} active={active} onChange={setActive} accent={ACCENT} />
+      <Tabs
+        tabs={TABS}
+        active={active}
+        onChange={setActive}
+        counts={{ Saved: savedPosts.length, Liked: likedPosts.length }}
+      />
 
       {error && (
-        <p role="alert" className="mx-6 mt-4 rounded bg-red-500/15 px-3 py-2 text-sm text-red-300">
+        <p role="alert" className="mt-4 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
 
       {active === 'Saved' && (
-        <div className="mx-6 mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {savedPosts.length === 0 && <EmptyState>No saved posts yet. Tap the bookmark on a post to save it.</EmptyState>}
           {savedPosts.map((p) => (
             <PostCard
               key={p._id}
               post={p}
-              accent={ACCENT}
               actions={
-                <button onClick={() => unsave(p)} title="Remove from saved" className="hover:text-[#9aa3af]">
-                  🔖
+                <button
+                  onClick={() => unsave(p)}
+                  title="Remove from saved"
+                  aria-label="Remove from saved"
+                  className="rounded-lg p-1.5 text-brand hover:bg-surface-2"
+                >
+                  <BookmarkIcon className="size-4" filled />
                 </button>
               }
             />
@@ -80,17 +97,15 @@ const UserProfile = () => {
       )}
 
       {active === 'Liked' && (
-        <div className="mx-6 mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {likedPosts.length === 0 && <EmptyState>Posts you like will show up here.</EmptyState>}
           {likedPosts.map((p) => (
-            <PostCard key={p._id} post={{ ...p, likedByMe: true }} accent={ACCENT} />
+            <PostCard key={p._id} post={{ ...p, likedByMe: true }} />
           ))}
         </div>
       )}
 
-      {active === 'Notifications' && (
-        <NotificationPanel notifications={userNotifications} accent={ACCENT} />
-      )}
+      {active === 'Notifications' && <NotificationPanel notifications={userNotifications} />}
     </div>
   );
 };

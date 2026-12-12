@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { api, errorMessage } from '../../api';
+import Modal from '../../ui/Modal';
+import { CloseIcon, PlusIcon } from '../../ui/Icons';
 
 const MAX_IMAGES = 4;
 const MAX_SIZE = 5 * 1024 * 1024;
 const EMPTY_FORM = { caption: '', bodytext: '', image: [] };
 
-export default function CreatePostModal({ open, onClose, onCreated, accent = '#FF4F1F' }) {
+export default function CreatePostModal({ open, onClose, onCreated }) {
   const [formdata, setFormdata] = useState(EMPTY_FORM);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -58,85 +60,74 @@ export default function CreatePostModal({ open, onClose, onCreated, accent = '#F
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-      <div className="w-full max-w-md rounded-md border border-[#1F2530] bg-[#141A24] p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="font-[Chakra_Petch] text-base uppercase tracking-wider text-[#E8ECF1]">
-            New post
-          </h2>
-          <button onClick={close} aria-label="Close" className="text-[#6B7480] hover:text-[#E8ECF1]">
-            ✕
+    <Modal
+      title="New post"
+      onClose={close}
+      error={error}
+      footer={
+        <>
+          <button type="button" onClick={close} className="btn btn-ghost">Cancel</button>
+          <button type="button" onClick={handleSubmit} disabled={submitting} className="btn btn-primary">
+            {submitting ? 'Publishing…' : 'Publish'}
           </button>
-        </div>
-
-        {error && (
-          <p role="alert" className="mt-4 rounded bg-red-500/15 px-3 py-2 text-sm text-red-300">
-            {error}
-          </p>
-        )}
-
+        </>
+      }
+    >
+      <div>
+        <label className="label" htmlFor="post-caption">Title</label>
         <input
+          id="post-caption"
           value={formdata.caption}
           onChange={(e) => setFormdata({ ...formdata, caption: e.target.value })}
           placeholder="Title"
           maxLength={200}
-          className="mt-4 w-full rounded-md border border-[#1F2530] bg-[#0B0E14] p-3 text-sm text-[#E8ECF1] placeholder:text-[#6B7480] focus:outline-none focus:ring-1"
-          style={{ '--tw-ring-color': accent }}
+          className="input"
         />
+      </div>
 
+      <div>
+        <label className="label" htmlFor="post-body">Text</label>
         <textarea
+          id="post-body"
           value={formdata.bodytext}
           onChange={(e) => setFormdata({ ...formdata, bodytext: e.target.value })}
           placeholder="What's happening with the team?"
           rows={4}
           maxLength={2000}
-          className="mt-4 w-full resize-none rounded-md border border-[#1F2530] bg-[#0B0E14] p-3 text-sm text-[#E8ECF1] placeholder:text-[#6B7480] focus:outline-none focus:ring-1"
-          style={{ '--tw-ring-color': accent }}
+          className="input resize-none"
         />
-
-        <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-[#7d7e7f] py-4 text-xs text-[#6B7480] hover:border-[#2c3340]">
-          {formdata.image.length ? 'Change images' : `Add images (up to ${MAX_IMAGES})`}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/gif,image/webp"
-            multiple
-            className="hidden"
-            onChange={handleFiles}
-          />
-        </label>
-
-        {formdata.image.length > 0 && (
-          <ul className="mt-2 space-y-1 text-xs text-[#9aa3af]">
-            {formdata.image.map((file, i) => (
-              <li key={`${file.name}-${i}`} className="flex items-center justify-between">
-                <span className="truncate">{file.name}</span>
-                <button
-                  type="button"
-                  onClick={() => setFormdata((prev) => ({ ...prev, image: prev.image.filter((_, j) => j !== i) }))}
-                  className="ml-3 text-[#6B7480] hover:text-[#E8ECF1]"
-                  aria-label={`Remove ${file.name}`}
-                >
-                  ✕
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="mt-5 flex justify-end gap-3">
-          <button onClick={close} className="text-sm text-[#6B7480] hover:text-[#E8ECF1]">
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="rounded-md px-4 py-2 text-sm font-medium text-[#0B0E14] disabled:opacity-50"
-            style={{ background: accent }}
-          >
-            {submitting ? 'Publishing…' : 'Publish'}
-          </button>
-        </div>
       </div>
-    </div>
+
+      <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line py-6 text-sm text-muted transition-colors hover:border-brand/60 hover:text-ink">
+        <PlusIcon className="size-5" />
+        {formdata.image.length ? 'Change images' : `Add images (up to ${MAX_IMAGES})`}
+        <span className="text-xs text-subtle">JPG, PNG, GIF or WebP · 5 MB each</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/gif,image/webp"
+          multiple
+          className="hidden"
+          onChange={handleFiles}
+        />
+      </label>
+
+      {formdata.image.length > 0 && (
+        <ul className="space-y-1.5">
+          {formdata.image.map((file, i) => (
+            <li key={`${file.name}-${i}`} className="flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted">
+              <span className="truncate">{file.name}</span>
+              <button
+                type="button"
+                onClick={() => setFormdata((prev) => ({ ...prev, image: prev.image.filter((_, j) => j !== i) }))}
+                className="ml-3 rounded p-0.5 hover:text-ink"
+                aria-label={`Remove ${file.name}`}
+              >
+                <CloseIcon className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
   );
 }

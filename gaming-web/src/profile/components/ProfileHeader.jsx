@@ -1,43 +1,40 @@
 import Avatar from '../../Avatar';
+import { ShieldIcon } from '../../ui/Icons';
 
-export default function ProfileHeader({ user, accent = '#FF4F1F' }) {
+// Banner + avatar + name. `children` renders buttons on the right (e.g. admin actions).
+export default function ProfileHeader({ user, children }) {
   return (
-    <div className="relative">
-      {/* broadcast strip banner */}
+    <section className="card overflow-hidden">
       <div
-        className="h-28 w-full"
+        className="h-28 sm:h-36"
         style={{
-          background: `linear-gradient(110deg, #0B0E14 0%, #141A24 55%, ${accent}22 100%)`,
+          background:
+            'radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--color-brand) 28%, transparent) 0%, transparent 55%), linear-gradient(135deg, var(--color-surface-2), var(--color-surface))'
         }}
       />
-      <div
-        className="absolute left-6 top-6 h-1 w-20"
-        style={{ background: accent, clipPath: 'polygon(0 0, 100% 0, 85% 100%, 0% 100%)' }}
-      />
-
-      <div className="flex items-end gap-4 px-6 -mt-10">
-        <Avatar
-          src={user.profilePictureUrl}
-          name={user.username}
-          className="h-20 w-20 rounded-md border-4 border-[#0B0E14] bg-[#141A24] text-2xl"
-        />
-        <div className="pb-2">
-          <div className="flex items-center gap-2">
-            <h1 className="font-[Chakra_Petch] text-xl font-semibold text-[#E8ECF1] tracking-wide">
-              {user.username}
-            </h1>
-            {user.verified && (
-              <span
-                className="rounded-sm px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[#0B0E14]"
-                style={{ background: accent }}
-              >
-                Admin
-              </span>
-            )}
+      <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
+          <div className="-mt-10 w-fit shrink-0 rounded-2xl bg-surface p-1 sm:-mt-12">
+            <Avatar
+              src={user.profilePictureUrl}
+              name={user.username}
+              className="size-20 rounded-xl text-2xl sm:size-24"
+            />
           </div>
-          <p className="mt-1 max-w-md text-sm text-[#6B7480]">{user.bio}</p>
+          <div className="min-w-0 pb-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate font-display text-2xl font-semibold text-ink">{user.username}</h1>
+              {user.isAdmin && (
+                <span className="chip border-brand/40 text-brand">
+                  <ShieldIcon className="size-3.5" /> Admin
+                </span>
+              )}
+            </div>
+            <p className="mt-1 max-w-md text-sm text-muted">{user.bio || 'No bio yet.'}</p>
+          </div>
         </div>
+        {children && <div className="flex flex-wrap gap-2">{children}</div>}
       </div>
-    </div>
+    </section>
   );
 }

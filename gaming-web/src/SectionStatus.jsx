@@ -1,23 +1,23 @@
-// Shared "loading / failed / empty" line for sections that load data.
+// Shared "loading / failed / empty" message for sections that load data.
 // Renders nothing once there is data to show.
 export default function SectionStatus({ loading, error, isEmpty, emptyText, loadingText = 'Loading…', onRetry }) {
   if (error) {
     return (
-      <p role="alert" className="flex items-center gap-3 text-sm text-red-300">
-        {error}
+      <div role="alert" className="card flex flex-wrap items-center justify-between gap-3 border-danger/30 px-4 py-3 text-sm text-danger">
+        <span>{error}</span>
         {onRetry && (
-          <button onClick={onRetry} className="rounded border border-red-300/40 px-2 py-0.5 text-xs hover:bg-red-300/10">
+          <button onClick={onRetry} className="btn btn-ghost btn-sm">
             Try again
           </button>
         )}
-      </p>
+      </div>
     );
   }
   if (loading && isEmpty) {
-    return <p className="animate-pulse text-sm text-gray-400">{loadingText}</p>;
+    return <p className="animate-pulse text-sm text-muted">{loadingText}</p>;
   }
   if (isEmpty) {
-    return <p className="text-sm text-gray-400">{emptyText}</p>;
+    return <p className="card border-dashed px-4 py-8 text-center text-sm text-muted">{emptyText}</p>;
   }
   return null;
 }

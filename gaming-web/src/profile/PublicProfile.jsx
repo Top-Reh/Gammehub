@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import useFetch from '../useFetch';
+import { useAuth } from '../auth/useAuth';
+import SectionStatus from '../SectionStatus';
+import StreamList from '../StreamList';
+import ProfileHeader from './components/ProfileHeader';
+import StatStrip from './components/StatStrip';
+import Tabs from './components/Tabs';
+import PostCard from './components/PostCard';
+
+const monthYear = (iso) => new Date(iso).toLocaleDateString([], { month: 'short', year: 'numeric' });
+
+const EmptyState = ({ children }) => (
+  <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted sm:col-span-2 lg:col-span-3">
+    {children}
+  </p>
+);
+
+// An admin's posts, newest first.
+function PostsTab({ profile }) {
+  const { data: posts, loading, error, reload } = useFetch('/posts', { params: { author: profile._id } });
+  if (loading && posts.length === 0) {
+    return (
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => <div key={i} className="skeleton h-64" />)}
+      </div>
+    );
+  }
+  return (
+    <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <SectionStatus error={error} onRetry={reload} />
+      {!error && posts.length === 0 && <EmptyState>{profile.username} hasn't posted yet.</EmptyState>}
+      {posts.map((p) => (
+        <Link key={p._id} to={`/#post-${p._id}`} className="block rounded-2xl transition hover:-translate-y-0.5 hover:ring-1 hover:ring-brand/50">
+          <PostCard post={p} />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+// An admin's live and upcoming streams.
+function StreamsTab({ profile }) {
+  return (
+    <div className="mt-5 space-y-10">
+      <StreamList status="live" author={profile._id} layout="grid-3" title="Live now" />
+      <StreamList status="upcoming" author={profile._id} layout="grid-3" title="Coming up" />
+    </div>
+  );
+}
+
+function ProfileView({ profile }) {
+  const { user } = useAuth();
+  const isAdmin = profile.usertype === 'admin';
+  const isMe = user?._id === profile._id;
+  const [active, setActive] = useState('Posts');
+
+  const stats = isAdmin
+    ? { posts: profile.posts, followers: profile.followers, following: profile.following, joined: monthYear(profile.joined) }
+    : { followers: profile.followers, following: profile.following, joined: monthYear(profile.joined) };
+
+  return (
+    <>
+      <ProfileHeader
+        user={{
+          username: profile.username,
+          profilePictureUrl: profile.profilePictureUrl,
+          bio: profile.userBio,
+          isAdmin
+        }}
+      >
+        {isMe && (
+          <Link to={user.usertype === 'admin' ? '/admin' : '/user'} className="btn btn-ghost">
+            Open my dashboard
+          </Link>
+        )}
+      </ProfileHeader>
+      <StatStrip stats={stats} />
+
+      {isAdmin ? (
+        <>
+          <Tabs tabs={['Posts', 'Streams']} active={active} onChange={setActive} counts={{ Posts: profile.posts }} />
+          {active === 'Posts' ? <PostsTab profile={profile} /> : <StreamsTab profile={profile} />}
+        </>
+      ) : (
+        <div className="mt-8">
+          <EmptyState>
+            {profile.username} is part of the community: they follow channels, like and comment, but only admins post.
+          </EmptyState>
+        </div>
+      )}
+    </>
+  );
+}
+
+// /u/:username — anyone's public profile.
+export default function PublicProfile() {
+  const { username } = useParams();
+  const { data: profile, loading, error, reload } = useFetch(`/users/${encodeURIComponent(username)}`, { initial: null });
+
+  return (
+    <div className="container-page py-6 sm:py-10">
+      {error === 'User not found' ? (
+        <div className="card px-6 py-16 text-center">
+          <h1 className="font-display text-2xl font-semibold">User not found</h1>
+          <p className="mt-2 text-sm text-muted">There is no one called “{username}” here.</p>
+          <Link to="/" className="btn btn-primary mt-6">Back to home</Link>
+        </div>
+      ) : error ? (
+        <SectionStatus error={error} onRetry={reload} />
+      ) : loading || !profile ? (
+        <div role="status" aria-label="Loading profile">
+          <div className="skeleton h-48" />
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-20" />)}
+          </div>
+        </div>
+      ) : (
+        <ProfileView key={profile._id} profile={profile} />
+      )}
+    </div>
+  );
+}

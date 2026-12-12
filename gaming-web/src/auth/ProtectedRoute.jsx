@@ -7,7 +7,14 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
   const location = useLocation();
 
   if (loading) {
-    return <p className="p-10 text-center text-[#6B7480]">Loading…</p>;
+    return (
+      <div className="container-page py-10" role="status" aria-label="Loading">
+        <div className="skeleton h-36" />
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-20" />)}
+        </div>
+      </div>
+    );
   }
   if (!user) {
     // Remember where they were going so login can send them back there.

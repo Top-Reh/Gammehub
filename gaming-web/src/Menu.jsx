@@ -1,25 +1,29 @@
-import React, { startTransition } from 'react'
+import React, { startTransition, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth/useAuth'
+import Avatar from './Avatar'
+import Logo from './ui/Logo'
+import { CloseIcon, LogoutIcon, MenuIcon, ShieldIcon } from './ui/Icons'
 
-// Menu link that is underlined while its page is open.
-const MenuLink = ({ to, children }) => (
-  <li className='text-[18px] font-semibold'>
-    <NavLink
-      to={to}
-      end={to === '/'}
-      className={({ isActive }) => (isActive ? 'underline decoration-green-400 decoration-2 underline-offset-8' : '')}
-    >
-      {children}
-    </NavLink>
-  </li>
-);
+const NAV = [
+  { to: '/', label: 'Home' },
+  { to: '/live', label: 'Live' },
+  { to: '/schedule', label: 'Schedule' }
+];
+
+const navClass = ({ isActive }) =>
+  `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    isActive ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'
+  }`;
 
 const Menu = () => {
   const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
   const handleLogout = () => {
+    close();
     // React Router applies navigation in a transition. Logging out in the same transition
     // makes both happen in one render; otherwise a protected page sees "no user" first
     // and redirects to /login instead of home.
@@ -30,43 +34,94 @@ const Menu = () => {
   };
 
   return (
-    <div className='w-full h-16 p-5 pl-0 pr-0 bg-gray-500 flex items-center justify-center'>
-        <div className='w-10/12 h-full flex items-center justify-between'>
-            <Link to='/' className='text-2xl text-white'>Gaming Web</Link>
-            <nav aria-label='Main'>
-              <ol className='flex gap-8'>
-                  <MenuLink to='/'>Home</MenuLink>
-                  <MenuLink to='/schedule'>Schedule</MenuLink>
-                  <MenuLink to='/live'>Live</MenuLink>
-                  {!user && (
-                    <>
-                      <MenuLink to='/login'>Login</MenuLink>
-                      <MenuLink to='/signup'>Sign Up</MenuLink>
-                    </>
-                  )}
-              </ol>
-            </nav>
-            <div className='flex gap-4 items-center'>
-              {user && (
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-lg">
+      <div className="container-page flex h-16 items-center gap-6">
+        <Logo onClick={close} />
+
+        <nav aria-label="Main" className="hidden md:block">
+          <ul className="flex items-center gap-1">
+            {NAV.map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} end={item.to === '/'} className={navClass}>
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="ml-auto hidden items-center gap-2 md:flex">
+          {user ? (
+            <>
+              {isAdmin && (
+                <Link to="/admin" title="Admin" className="btn btn-ghost btn-sm">
+                  <ShieldIcon className="size-4" />
+                  Dashboard
+                </Link>
+              )}
+              <Link to="/user" title={user.username} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-surface-2">
+                <Avatar src={user.profilePictureUrl} name={user.username} className="size-8 rounded-full text-sm" />
+                <span className="max-w-32 truncate text-sm font-medium">{user.username}</span>
+              </Link>
+              <button onClick={handleLogout} className="btn btn-ghost btn-sm" aria-label="Logout">
+                <LogoutIcon className="size-4" />
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className="btn btn-ghost btn-sm">Log in</NavLink>
+              <NavLink to="/signup" className="btn btn-primary btn-sm">Sign up</NavLink>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          className="ml-auto rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink md:hidden"
+        >
+          {open ? <CloseIcon className="size-6" /> : <MenuIcon className="size-6" />}
+        </button>
+      </div>
+
+      {open && (
+        <div id="mobile-menu" className="border-t border-line bg-bg md:hidden">
+          <nav aria-label="Mobile" className="container-page flex flex-col gap-1 py-3">
+            {NAV.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.to === '/'} className={navClass} onClick={close}>
+                {item.label}
+              </NavLink>
+            ))}
+            <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
+              {user ? (
                 <>
-                  <Link to="/user" className='text-[18px] font-semibold' title={user.username}>
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6 cursor-pointer">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-                    </svg>
+                  <Link to="/user" onClick={close} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface-2">
+                    <Avatar src={user.profilePictureUrl} name={user.username} className="size-8 rounded-full text-sm" />
+                    <span className="text-sm font-medium">{user.username}</span>
                   </Link>
                   {isAdmin && (
-                    <Link to="/admin" className='text-[18px] font-semibold' title='Admin'>
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="size-6 cursor-pointer">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                      </svg>
+                    <Link to="/admin" onClick={close} className="btn btn-ghost justify-start">
+                      <ShieldIcon className="size-4" /> Dashboard
                     </Link>
                   )}
-                  <button onClick={handleLogout} className='text-[16px] font-semibold cursor-pointer'>Logout</button>
+                  <button onClick={handleLogout} className="btn btn-ghost justify-start">
+                    <LogoutIcon className="size-4" /> Log out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" onClick={close} className="btn btn-ghost">Log in</Link>
+                  <Link to="/signup" onClick={close} className="btn btn-primary">Sign up</Link>
                 </>
               )}
             </div>
+          </nav>
         </div>
-    </div>
+      )}
+    </header>
   )
 }
 

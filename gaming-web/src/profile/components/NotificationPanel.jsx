@@ -1,15 +1,16 @@
 import NotificationItem from './NotificationItem';
 
-export default function NotificationPanel({ notifications, accent = '#FF4F1F' }) {
+export default function NotificationPanel({ notifications }) {
+  if (notifications.length === 0) {
+    return (
+      <p className="mt-5 rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
+        Nothing here yet — you'll see updates as they happen.
+      </p>
+    );
+  }
   return (
-    <div className="mx-6 mt-4 overflow-hidden rounded-md border border-[#1F2530] bg-[#141A24]">
-      {notifications.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-[#6B7480]">
-          Nothing here yet — you'll see updates as they happen.
-        </p>
-      ) : (
-        notifications.map((n) => <NotificationItem key={n.id} notif={n} accent={accent} />)
-      )}
-    </div>
+    <ul className="card mt-5 divide-y divide-line overflow-hidden">
+      {notifications.map((n) => <NotificationItem key={n.id} notif={n} />)}
+    </ul>
   );
 }
