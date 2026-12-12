@@ -16,8 +16,16 @@ cd gaming-web-backend
 npm install
 cp .env.example .env   # then fill in MONGO_URI and JWT_SECRET
 npm run seed           # load sample posts, streams and matches (keeps anything admins created)
+npm run seed:demo      # optional: demo accounts, posts, comments and streams (dev databases only)
 npm run dev            # http://localhost:3000
+npm test               # API tests (in-memory MongoDB, no .env needed)
 ```
+
+`npm run seed:demo` creates 2 admins (`arena_admin`, `caster_nova`) and 6 fans (e.g. `mlbb_maniac`),
+all with the password `demo-password` (or `DEMO_PASSWORD` from `.env`). Running it again replaces
+only the demo content. Run it after `npm run seed`, which clears matches.
+
+The first `npm test` downloads a MongoDB binary (a few hundred MB) for the in-memory database.
 
 ### Frontend
 
@@ -42,8 +50,20 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
 
   The user must log out and back in afterwards.
 
+Usernames are 3–30 letters, numbers, `.`, `_` or `-`; passwords are 8 characters to 72 bytes.
 Passwords are stored as bcrypt hashes. Login returns a JWT (valid 7 days) that the frontend
 keeps in `localStorage` and sends as `Authorization: Bearer <token>`.
+
+## Security
+
+- **Headers:** `helmet` sets standard security headers.
+- **CORS:** only the sites in `CORS_ORIGINS` can call the API from a browser (any localhost port when unset).
+- **Rate limits per IP:** 300 requests/minute overall, 10 failed logins per 15 minutes,
+  5 signups per hour. Limits are set in `DEFAULT_LIMITS` in `gaming-web-backend/app.js`.
+  Behind a proxy, set `TRUST_PROXY=1` or every visitor shares one limit.
+- **Validation:** every request body and query is checked with zod schemas
+  (`gaming-web-backend/validation/schemas.js`). Errors are returned as
+  `{ message, errors: [{ field, message }] }` with status 400.
 
 ## API
 
@@ -52,17 +72,21 @@ keeps in `localStorage` and sends as `Authorization: Bearer <token>`.
 | POST | `/signup` | – | `{ username, email, password, profilePictureUrl? }` → `{ token, user }` |
 | POST | `/login` | – | `{ username, password }` → `{ token, user }` |
 | GET | `/me` | Bearer | Current user with saved/liked posts and following |
+| GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts |
 | GET | `/posts?author=<id>` | optional | Posts, newest first. With a token, each has `likedByMe` / `savedByMe` |
 | POST | `/posts` | Admin | Multipart: `caption`, `body?`, up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |
 | POST | `/posts/:id/like` | Bearer | Toggle like |
 | POST | `/posts/:id/save` | Bearer | Toggle saved → `{ saved }` |
+| POST | `/posts/:id/share` | – | Count a share → `{ shares }` |
 | POST | `/posts/:id/comments` | Bearer | `{ comment }` (max 500 chars) |
 | DELETE | `/posts/:id` | Admin | Delete post and its uploaded images |
 | GET | `/streams?status=live\|upcoming\|ended&author=<id>` | – | Streams |
+| GET | `/streams/:id` | – | One stream |
 | POST | `/streams` | Admin | `{ title, startTime, game?, platform?, thumbnail? }` |
 | PATCH | `/streams/:id` | Admin | `{ status }`: upcoming → live → ended (or upcoming → ended) |
 | DELETE | `/streams/:id` | Admin | Delete stream |
 | GET | `/matches` | – | Upcoming and live matches, soonest first |
+| GET | `/matches/:id` | – | One match |
 | POST | `/matches` | Admin | `{ teamA, teamB, startTime, teamALogo?, teamBLogo?, game?, competition?, thumbnail? }` |
 
 Uploaded images are saved in `gaming-web-backend/uploads/` (not committed). That folder is

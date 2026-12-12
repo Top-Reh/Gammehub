@@ -2,11 +2,11 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import Stream from '../models/Stream.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
-import { isNonEmptyString, isOptionalUrl, isValidDate } from '../utils/validate.js';
+import { validate } from '../middleware/validate.js';
+import { createStreamSchema, streamQuerySchema, streamStatusSchema } from '../validation/schemas.js';
 
 const router = Router();
 
-const STATUSES = ['upcoming', 'live', 'ended'];
 // Which status changes are allowed from each status.
 const NEXT_STATUS = { upcoming: ['live', 'ended'], live: ['ended'], ended: [] };
 
@@ -18,53 +18,41 @@ router.param('id', (req, res, next, id) => {
 });
 
 // GET /streams?status=live|upcoming|ended&author=<userId>
-router.get('/', async (req, res) => {
-  const { status, author } = req.query;
+router.get('/', validate({ query: streamQuerySchema }), async (req, res) => {
+  const { status, author } = req.valid.query;
   const filter = {};
-
-  if (status !== undefined) {
-    if (!STATUSES.includes(status)) return res.status(400).json({ message: 'Invalid status' });
-    filter.status = status;
-  }
-  if (author !== undefined) {
-    if (!mongoose.isValidObjectId(author)) return res.status(400).json({ message: 'Invalid author id' });
-    filter.author = author;
-  }
+  if (status) filter.status = status;
+  if (author) filter.author = author;
 
   // Live: most watched first. Upcoming: soonest first. Anything else: newest first.
   const sort = status === 'live' ? { viewers: -1 } : status === 'upcoming' ? { startTime: 1 } : { startTime: -1 };
   res.json(await Stream.find(filter).sort(sort).limit(50));
 });
 
-// POST /streams { title, game?, platform?, startTime, thumbnail? } — admins only.
-router.post('/', requireAuth, requireAdmin, async (req, res) => {
-  const { title, game = '', platform = '', startTime, thumbnail = '' } = req.body ?? {};
-
-  if (!isNonEmptyString(title)) return res.status(400).json({ message: 'A title is required' });
-  if (typeof game !== 'string' || typeof platform !== 'string') {
-    return res.status(400).json({ message: 'Invalid game or platform' });
+// GET /streams/:id — one stream, for its detail page.
+router.get('/:id', async (req, res) => {
+  const stream = await Stream.findById(req.params.id);
+  if (!stream) {
+    return res.status(404).json({ message: 'Stream not found' });
   }
-  if (!isValidDate(startTime)) return res.status(400).json({ message: 'A valid start time is required' });
-  if (!isOptionalUrl(thumbnail)) return res.status(400).json({ message: 'Thumbnail must be an http(s) URL' });
+  res.json(stream);
+});
 
+// POST /streams { title, game?, platform?, startTime, thumbnail? } — admins only.
+router.post('/', requireAuth, requireAdmin, validate({ body: createStreamSchema }), async (req, res) => {
+  const { thumbnail, ...fields } = req.valid.body;
   const stream = await Stream.create({
+    ...fields,
     author: req.user._id,
     username: req.user.username,
-    title: title.trim(),
-    game: game.trim(),
-    platform: platform.trim(),
-    startTime: new Date(startTime),
     thumbnail: thumbnail || req.user.profilePictureUrl || ''
   });
   res.status(201).json(stream);
 });
 
 // PATCH /streams/:id { status } — go live, end, or cancel. Admins only.
-router.patch('/:id', requireAuth, requireAdmin, async (req, res) => {
-  const { status } = req.body ?? {};
-  if (!STATUSES.includes(status)) {
-    return res.status(400).json({ message: 'Invalid status' });
-  }
+router.patch('/:id', requireAuth, requireAdmin, validate({ body: streamStatusSchema }), async (req, res) => {
+  const { status } = req.valid.body;
 
   const stream = await Stream.findById(req.params.id);
   if (!stream) return res.status(404).json({ message: 'Stream not found' });

@@ -4,7 +4,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import multer from 'multer';
 
-export const UPLOAD_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'uploads');
+// UPLOAD_DIR env var lets tests (or a mounted disk) use another folder.
+export const UPLOAD_DIR =
+  process.env.UPLOAD_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 export const MAX_IMAGES = 4;
