@@ -10,7 +10,7 @@ import CreateScheduleModal from './components/CreateScheduleModal';
 import { adminNotifications } from './data/mockData';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth/useAuth';
-import { CalendarIcon, PlusIcon, TrashIcon } from '../ui/Icons';
+import { CalendarIcon, PencilIcon, PlusIcon, TrashIcon } from '../ui/Icons';
 import { Link } from 'react-router-dom';
 import { profilePath } from '../paths';
 
@@ -27,7 +27,8 @@ export default function AdminProfile() {
   const { user } = useAuth();
   const [active, setActive] = useState('Posts');
   const [postModalOpen, setPostModalOpen] = useState(false);
-  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+  // null = closed, 'new' = schedule a stream, or the stream being edited.
+  const [scheduleModal, setScheduleModal] = useState(null);
   const [posts, setPosts] = useState([]);
   const [streams, setStreams] = useState([]);
   const [error, setError] = useState('');
@@ -86,8 +87,14 @@ export default function AdminProfile() {
     live: streams.filter((s) => s.status === 'live').length
   };
 
+  const saveStream = (saved) =>
+    setStreams((list) => (list.some((s) => s._id === saved._id) ? list.map((s) => (s._id === saved._id ? saved : s)) : [saved, ...list]));
+
   const streamActions = (stream) => (
     <>
+      <button onClick={() => setScheduleModal(stream)} className="btn btn-ghost btn-sm" aria-label={`Edit ${stream.title}`}>
+        <PencilIcon className="size-4" /> Edit
+      </button>
       {stream.status === 'upcoming' && (
         <>
           <button onClick={() => setStreamStatus(stream, 'live')} className="btn btn-sm bg-live text-white hover:brightness-110">
@@ -117,7 +124,7 @@ export default function AdminProfile() {
         <button onClick={() => setPostModalOpen(true)} className="btn btn-primary">
           <PlusIcon className="size-4" /> New post
         </button>
-        <button onClick={() => setScheduleModalOpen(true)} className="btn btn-ghost">
+        <button onClick={() => setScheduleModal('new')} className="btn btn-ghost">
           <CalendarIcon className="size-4" /> Schedule stream
         </button>
         <Link to={profilePath(user.username)} className="btn btn-ghost">View public profile</Link>
@@ -176,9 +183,10 @@ export default function AdminProfile() {
         onCreated={(post) => setPosts((list) => [post, ...list])}
       />
       <CreateScheduleModal
-        open={scheduleModalOpen}
-        onClose={() => setScheduleModalOpen(false)}
-        onCreated={(stream) => setStreams((list) => [stream, ...list])}
+        open={scheduleModal !== null}
+        stream={scheduleModal === 'new' ? null : scheduleModal}
+        onClose={() => setScheduleModal(null)}
+        onSaved={saveStream}
       />
     </div>
   );

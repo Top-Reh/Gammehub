@@ -4,6 +4,7 @@ import { streamPath } from './paths'
 import useFetch from './useFetch'
 import StreamList, { StreamSection } from './StreamList'
 import MatchList from './MatchList'
+import LatestResults from './match/LatestResults'
 import PostFeed from './PostFeed'
 import SectionHeader from './ui/SectionHeader'
 import { mediaUrl } from './api'
@@ -21,7 +22,7 @@ function Hero({ live }) {
     <section className="relative overflow-hidden rounded-3xl border border-line bg-surface">
       {/* soft brand glow */}
       <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-brand/10 blur-3xl" />
-      <div className="relative grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative grid grid-cols-1 items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr]">
         <div>
           <span className="chip border-live/30 bg-live/10 text-live">
             <span className="size-1.5 rounded-full bg-live" />
@@ -82,9 +83,12 @@ const Home = () => {
 
       <StreamSection status="live" state={live} limit={4} link="/live" showCount />
 
-      <MatchList title="Upcoming matches" initial={3} link="/schedule" />
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+        <MatchList title="Upcoming matches" initial={4} link="/schedule" />
+        <LatestResults perGame={2} />
+      </div>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <PostFeed />
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <StreamList status="upcoming" layout="list" limit={5} title="Coming up" link="/schedule" linkText="All" />

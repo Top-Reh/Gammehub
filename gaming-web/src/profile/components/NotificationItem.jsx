@@ -1,7 +1,7 @@
-import { BellIcon, CalendarIcon, CommentIcon, HeartIcon } from '../../ui/Icons';
+import { BellIcon, BoltIcon, CalendarIcon, CommentIcon } from '../../ui/Icons';
 
 const ICONS = {
-  like: HeartIcon,
+  like: BoltIcon,
   comment: CommentIcon,
   reply: CommentIcon,
   deadline: CalendarIcon,

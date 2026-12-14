@@ -8,7 +8,8 @@ import { CloseIcon, LogoutIcon, MenuIcon, ShieldIcon } from './ui/Icons'
 const NAV = [
   { to: '/', label: 'Home' },
   { to: '/live', label: 'Live' },
-  { to: '/schedule', label: 'Schedule' }
+  { to: '/schedule', label: 'Schedule' },
+  { to: '/results', label: 'Results' }
 ];
 
 const navClass = ({ isActive }) =>

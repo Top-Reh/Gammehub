@@ -12,9 +12,12 @@ import AdminProfile from './profile/AdminProfile'
 import PublicProfile from './profile/PublicProfile'
 import StreamPage from './StreamPage'
 import MatchPage from './MatchPage'
+import PostPage from './PostPage'
+import ResultsPage from './ResultsPage'
 import { AuthProvider } from './auth/AuthProvider'
 import ProtectedRoute from './auth/ProtectedRoute'
 import Logo from './ui/Logo'
+import ScrollToTop from './ui/ScrollToTop'
 
 function Footer() {
   return (
@@ -24,6 +27,7 @@ function Footer() {
         <nav aria-label="Footer" className="flex gap-5">
           <Link to="/live" className="hover:text-ink">Live</Link>
           <Link to="/schedule" className="hover:text-ink">Schedule</Link>
+          <Link to="/results" className="hover:text-ink">Results</Link>
           <Link to="/signup" className="hover:text-ink">Join</Link>
         </nav>
         <p>© 2026 Top Reh. All rights reserved.</p>
@@ -36,6 +40,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
       <div className="flex min-h-screen flex-col">
         <Menu />
@@ -44,9 +49,11 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/live" element={<LivePage />} />
             <Route path="/schedule" element={<Schedule />} />
+            <Route path="/results" element={<ResultsPage />} />
             <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
             <Route path="/streams/:id" element={<StreamPage />} />
+            <Route path="/posts/:id" element={<PostPage />} />
             <Route path="/matches/:id" element={<MatchPage />} />
             <Route path="/u/:username" element={<PublicProfile />} />
             <Route path="/login" element={<LoginPage />} />

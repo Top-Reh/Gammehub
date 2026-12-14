@@ -6,6 +6,7 @@ import Avatar from '../Avatar';
 import { compactNumber, formatWhen } from '../format';
 import { EyeIcon } from './Icons';
 import UserLink from './UserLink';
+import PlatformBadge from './PlatformBadge';
 
 // 16:9 thumbnail, or a quiet placeholder if there is none / it fails to load.
 function Thumbnail({ src, alt, className = '' }) {
@@ -81,6 +82,7 @@ export default function StreamCard({ stream, variant = 'card' }) {
             {compactNumber(stream.viewers)}
           </span>
         )}
+        <PlatformBadge stream={stream} className="absolute bottom-3 right-3" />
       </div>
       <div className="mt-3 flex gap-3">
         <UserLink username={stream.username} author={stream.author} className="relative z-10 shrink-0" aria-label={`${stream.username}'s profile`}>

@@ -21,7 +21,10 @@ export default function ScheduleCard({ item, actions }) {
           </span>
           <Link to={streamPath(item._id)} className="truncate font-medium text-ink hover:text-brand">{item.title}</Link>
         </div>
-        <p className="mt-1 text-xs text-muted">{details.join(' · ')}</p>
+        <p className="mt-1 text-xs text-muted">
+          {details.join(' · ')}
+          {!item.url && item.status !== 'ended' && <span className="ml-2 text-danger">· No stream link yet</span>}
+        </p>
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
     </div>

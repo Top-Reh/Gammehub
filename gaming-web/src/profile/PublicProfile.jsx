@@ -8,6 +8,7 @@ import ProfileHeader from './components/ProfileHeader';
 import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
+import { postPath } from '../paths';
 
 const monthYear = (iso) => new Date(iso).toLocaleDateString([], { month: 'short', year: 'numeric' });
 
@@ -32,7 +33,7 @@ function PostsTab({ profile }) {
       <SectionStatus error={error} onRetry={reload} />
       {!error && posts.length === 0 && <EmptyState>{profile.username} hasn't posted yet.</EmptyState>}
       {posts.map((p) => (
-        <Link key={p._id} to={`/#post-${p._id}`} className="block rounded-2xl transition hover:-translate-y-0.5 hover:ring-1 hover:ring-brand/50">
+        <Link key={p._id} to={postPath(p._id)} aria-label={`${p.caption} by ${p.username}`} className="block rounded-2xl transition hover:-translate-y-0.5 hover:ring-1 hover:ring-brand/50">
           <PostCard post={p} />
         </Link>
       ))}

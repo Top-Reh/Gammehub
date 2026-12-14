@@ -4,8 +4,9 @@ import Modal from '../../ui/Modal';
 import { CloseIcon, PlusIcon } from '../../ui/Icons';
 
 const MAX_IMAGES = 4;
+const GAME_OPTIONS = ['Mobile Legends', 'PUBG Mobile', 'Valorant', 'Free Fire', 'Call of Duty', 'League of Legends'];
 const MAX_SIZE = 5 * 1024 * 1024;
-const EMPTY_FORM = { caption: '', bodytext: '', image: [] };
+const EMPTY_FORM = { caption: '', bodytext: '', game: '', image: [] };
 
 export default function CreatePostModal({ open, onClose, onCreated }) {
   const [formdata, setFormdata] = useState(EMPTY_FORM);
@@ -42,6 +43,7 @@ export default function CreatePostModal({ open, onClose, onCreated }) {
     const body = new FormData();
     body.append('caption', formdata.caption);
     body.append('body', formdata.bodytext);
+    body.append('game', formdata.game);
     formdata.image.forEach((file) => body.append('images', file));
 
     setSubmitting(true);
@@ -83,6 +85,22 @@ export default function CreatePostModal({ open, onClose, onCreated }) {
           maxLength={200}
           className="input"
         />
+      </div>
+
+      <div>
+        <label className="label" htmlFor="post-game">Game <span className="text-subtle">(optional)</span></label>
+        <input
+          id="post-game"
+          value={formdata.game}
+          onChange={(e) => setFormdata({ ...formdata, game: e.target.value })}
+          placeholder="e.g. Valorant"
+          maxLength={100}
+          list="post-game-options"
+          className="input"
+        />
+        <datalist id="post-game-options">
+          {GAME_OPTIONS.map((g) => <option key={g} value={g} />)}
+        </datalist>
       </div>
 
       <div>
