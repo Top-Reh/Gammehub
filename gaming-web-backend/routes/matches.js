@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import Match from '../models/Match.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { createMatchSchema } from '../validation/schemas.js';
+import { createMatchSchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
 
 const router = Router();
 
@@ -19,6 +19,14 @@ router.get('/', async (req, res) => {
   res.json(await Match.find({ status: { $ne: 'finished' } }).sort({ startTime: 1 }).limit(50));
 });
 
+// GET /matches/results?game=&limit= — finished matches, most recent first.
+router.get('/results', validate({ query: resultsQuerySchema }), async (req, res) => {
+  const { game, limit } = req.valid.query;
+  const filter = { status: 'finished' };
+  if (game) filter.game = game;
+  res.json(await Match.find(filter).sort({ startTime: -1 }).limit(limit));
+});
+
 // GET /matches/:id — one match (finished ones too), for its detail page.
 router.get('/:id', async (req, res) => {
   const match = await Match.findById(req.params.id);
@@ -28,9 +36,21 @@ router.get('/:id', async (req, res) => {
   res.json(match);
 });
 
-// POST /matches — admins only. No UI yet; use it from an API client.
+// POST /matches — admins only.
 router.post('/', requireAuth, requireAdmin, validate({ body: createMatchSchema }), async (req, res) => {
   res.status(201).json(await Match.create(req.valid.body));
+});
+
+// PATCH /matches/:id — admins enter the score, change the status or fix details.
+router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateMatchSchema }), async (req, res) => {
+  const match = await Match.findById(req.params.id);
+  if (!match) {
+    return res.status(404).json({ message: 'Match not found' });
+  }
+  for (const [key, value] of Object.entries(req.valid.body)) {
+    if (value !== undefined) match[key] = value;
+  }
+  res.json(await match.save());
 });
 
 export default router;

@@ -8,6 +8,8 @@ const streamSchema = new mongoose.Schema({
   game: { type: String, default: '' },
   platform: { type: String, default: '' },
   thumbnail: { type: String, default: '' },
+  url: { type: String, default: '' }, // where the stream really happens (YouTube, Twitch, ...)
+  description: { type: String, default: '', maxlength: 2000 },
   status: {
     type: String,
     enum: ['upcoming', 'live', 'ended'],

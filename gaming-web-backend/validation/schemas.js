@@ -32,6 +32,16 @@ const optionalUrl = (label) =>
     .optional()
     .default('');
 
+// For edits: like the helpers above but without defaults, so fields that are
+// left out stay untouched instead of being reset to ''.
+const editText = (label, max) => str(label).trim().max(max, `${label} must be ${max} characters or fewer`).optional();
+const editUrl = (label) =>
+  str(label)
+    .trim()
+    .max(2000, `${label} is too long`)
+    .refine((v) => v === '' || isHttpUrl(v), `${label} must be an http(s) URL`)
+    .optional();
+
 const dateString = (label) =>
   str(label)
     .refine((v) => !Number.isNaN(Date.parse(v)), `${label} must be a valid date`)
@@ -67,7 +77,8 @@ export const postQuerySchema = z.object({
 
 export const createPostSchema = z.object({
   caption: requiredText('Title', 200),
-  body: optionalText('Post text', 2000)
+  body: optionalText('Post text', 2000),
+  game: optionalText('Game', 100)
 });
 
 export const commentSchema = z.object({
@@ -87,14 +98,38 @@ export const createStreamSchema = z.object({
   game: optionalText('Game', 100),
   platform: optionalText('Platform', 100),
   startTime: dateString('Start time'),
-  thumbnail: optionalUrl('Thumbnail')
+  thumbnail: optionalUrl('Thumbnail'),
+  url: optionalUrl('Stream link'),
+  description: optionalText('Description', 2000)
 });
 
-export const streamStatusSchema = z.object({
-  status: z.enum(STREAM_STATUSES, { error: 'Invalid status' })
-});
+// PATCH /streams/:id — change the status and/or edit details. At least one field.
+export const updateStreamSchema = z
+  .object({
+    status: z.enum(STREAM_STATUSES, { error: 'Invalid status' }).optional(),
+    title: editText('Title', 200).refine((v) => v === undefined || v.length > 0, 'Title is required'),
+    game: editText('Game', 100),
+    platform: editText('Platform', 100),
+    startTime: dateString('Start time').optional(),
+    thumbnail: editUrl('Thumbnail'),
+    url: editUrl('Stream link'),
+    description: editText('Description', 2000)
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), 'Nothing to update');
 
 // --- matches
+const MATCH_STATUSES = ['upcoming', 'live', 'finished'];
+
+// A series score: whole number 0-99, or null to clear it.
+const score = (label) =>
+  z
+    .number({ error: `${label} must be a number` })
+    .int(`${label} must be a whole number`)
+    .min(0, `${label} can't be negative`)
+    .max(99, `${label} is too high`)
+    .nullable()
+    .optional();
+
 export const createMatchSchema = z.object({
   teamA: requiredText('Team A', 100),
   teamB: requiredText('Team B', 100),
@@ -103,5 +138,31 @@ export const createMatchSchema = z.object({
   game: optionalText('Game', 100),
   competition: optionalText('Competition', 100),
   thumbnail: optionalUrl('Thumbnail'),
-  startTime: dateString('Start time')
+  startTime: dateString('Start time'),
+  status: z.enum(MATCH_STATUSES, { error: 'Invalid status' }).optional(),
+  scoreA: score('Team A score'),
+  scoreB: score('Team B score')
+});
+
+// PATCH /matches/:id — enter a score, change the status or fix details. At least one field.
+export const updateMatchSchema = z
+  .object({
+    teamA: editText('Team A', 100).refine((v) => v === undefined || v.length > 0, 'Team A is required'),
+    teamB: editText('Team B', 100).refine((v) => v === undefined || v.length > 0, 'Team B is required'),
+    teamALogo: editUrl('Team A logo'),
+    teamBLogo: editUrl('Team B logo'),
+    game: editText('Game', 100),
+    competition: editText('Competition', 100),
+    thumbnail: editUrl('Thumbnail'),
+    startTime: dateString('Start time').optional(),
+    status: z.enum(MATCH_STATUSES, { error: 'Invalid status' }).optional(),
+    scoreA: score('Team A score'),
+    scoreB: score('Team B score')
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), 'Nothing to update');
+
+// GET /matches/results
+export const resultsQuerySchema = z.object({
+  game: editText('Game', 100),
+  limit: z.coerce.number({ error: 'Limit must be a number' }).int().min(1).max(100).optional().default(60)
 });

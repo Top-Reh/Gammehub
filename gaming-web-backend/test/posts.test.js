@@ -116,6 +116,35 @@ describe('comments', () => {
   });
 });
 
+describe('single post and deleting comments', () => {
+  it('gets one post with viewer flags', async () => {
+    const res = await request(app).get(`/posts/${samplePost._id}`).set(bearer(fan.token));
+    assert.equal(res.status, 200);
+    assert.equal(res.body.caption, 'Sample post');
+    assert.equal(typeof res.body.likedByMe, 'boolean');
+    assert.equal(res.body.likedBy, undefined);
+    assert.equal((await request(app).get(`/posts/${new mongoose.Types.ObjectId()}`)).status, 404);
+  });
+
+  it('lets the author or an admin delete a comment, nobody else', async () => {
+    const add = async (token, text) =>
+      (await request(app).post(`/posts/${samplePost._id}/comments`).set(bearer(token)).send({ comment: text })).body.comments.at(-1);
+    const del = (token, id) => request(app).delete(`/posts/${samplePost._id}/comments/${id}`).set(bearer(token));
+
+    const mine = await add(fan.token, 'delete me');
+    assert.equal((await del(other.token, mine._id)).status, 403);
+    assert.equal((await request(app).delete(`/posts/${samplePost._id}/comments/${mine._id}`)).status, 401);
+    const res = await del(fan.token, mine._id);
+    assert.equal(res.status, 200);
+    assert.ok(!res.body.comments.some((c) => c._id === mine._id));
+    assert.equal((await del(fan.token, mine._id)).status, 404);
+
+    const theirs = await add(other.token, 'admin removes this');
+    assert.equal((await del(admin.token, theirs._id)).status, 200);
+    assert.equal((await del(fan.token, 'nope')).status, 400);
+  });
+});
+
 describe('shares', () => {
   it('counts shares without login', async () => {
     const before = (await request(app).get('/posts')).body.find((p) => p._id === String(samplePost._id)).shares;
@@ -152,12 +181,13 @@ describe('creating and deleting posts', () => {
   });
 
   it('creates a post with images, serves them, and deletes everything', async () => {
-    const res = await createPost(admin.token, { caption: ' Match day ', body: 'Lineup' }, [
+    const res = await createPost(admin.token, { caption: ' Match day ', body: 'Lineup', game: ' Valorant ' }, [
       ['a.png', 'image/png', PNG],
       ['b.png', 'image/png', PNG]
     ]);
     assert.equal(res.status, 201);
     assert.equal(res.body.caption, 'Match day');
+    assert.equal(res.body.game, 'Valorant');
     assert.equal(res.body.username, 'boss');
     assert.equal(res.body.images.length, 2);
     assert.ok(res.body.images.every((p) => p.startsWith('/uploads/') && uploadedFileExists(p)));

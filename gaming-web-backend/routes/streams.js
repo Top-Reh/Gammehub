@@ -3,7 +3,8 @@ import mongoose from 'mongoose';
 import Stream from '../models/Stream.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { createStreamSchema, streamQuerySchema, streamStatusSchema } from '../validation/schemas.js';
+import { createStreamSchema, streamQuerySchema, updateStreamSchema } from '../validation/schemas.js';
+import { detectPlatform } from '../validation/platform.js';
 
 const router = Router();
 
@@ -38,11 +39,13 @@ router.get('/:id', async (req, res) => {
   res.json(stream);
 });
 
-// POST /streams { title, game?, platform?, startTime, thumbnail? } — admins only.
+// POST /streams { title, startTime, game?, platform?, thumbnail?, url?, description? } — admins only.
+// The platform is filled in from the link when it's left empty.
 router.post('/', requireAuth, requireAdmin, validate({ body: createStreamSchema }), async (req, res) => {
   const { thumbnail, ...fields } = req.valid.body;
   const stream = await Stream.create({
     ...fields,
+    platform: fields.platform || detectPlatform(fields.url),
     author: req.user._id,
     username: req.user.username,
     thumbnail: thumbnail || req.user.profilePictureUrl || ''
@@ -50,18 +53,25 @@ router.post('/', requireAuth, requireAdmin, validate({ body: createStreamSchema 
   res.status(201).json(stream);
 });
 
-// PATCH /streams/:id { status } — go live, end, or cancel. Admins only.
-router.patch('/:id', requireAuth, requireAdmin, validate({ body: streamStatusSchema }), async (req, res) => {
-  const { status } = req.valid.body;
+// PATCH /streams/:id { status?, title?, game?, platform?, startTime?, thumbnail?, url?, description? }
+// Go live / end / cancel, and/or edit the details. Admins only.
+router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateStreamSchema }), async (req, res) => {
+  const { status, ...details } = req.valid.body;
 
   const stream = await Stream.findById(req.params.id);
   if (!stream) return res.status(404).json({ message: 'Stream not found' });
-  if (!NEXT_STATUS[stream.status].includes(status)) {
+  if (status && status !== stream.status && !NEXT_STATUS[stream.status].includes(status)) {
     return res.status(409).json({ message: `A ${stream.status} stream cannot become ${status}` });
   }
 
-  stream.status = status;
-  if (status === 'live') stream.startTime = new Date();
+  for (const [key, value] of Object.entries(details)) {
+    if (value !== undefined) stream[key] = value;
+  }
+  if (details.url && !details.platform && !stream.platform) stream.platform = detectPlatform(details.url);
+  if (status && status !== stream.status) {
+    stream.status = status;
+    if (status === 'live') stream.startTime = new Date();
+  }
   await stream.save();
   res.json(stream);
 });

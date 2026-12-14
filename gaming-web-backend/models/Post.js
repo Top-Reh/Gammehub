@@ -16,6 +16,7 @@ const postSchema = new mongoose.Schema({
   email: String,
   caption: String,
   body: String,
+  game: { type: String, default: '' }, // optional game tag, e.g. "Valorant"
 
   thumbnail: String, // author's avatar
 

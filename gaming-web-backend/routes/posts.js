@@ -32,7 +32,16 @@ router.get('/', validate({ query: postQuerySchema }), optionalAuth, async (req, 
   res.json(posts.map((post) => serializePost(post, req.user)));
 });
 
-// POST /posts (multipart: caption, body, images[]) — admins only.
+// GET /posts/:id — one post, for its own page.
+router.get('/:id', optionalAuth, async (req, res) => {
+  const post = await Post.findById(req.params.id);
+  if (!post) {
+    return res.status(404).json({ message: 'Post not found' });
+  }
+  res.json(serializePost(post, req.user));
+});
+
+// POST /posts (multipart: caption, body, game, images[]) — admins only.
 // requireAdmin runs before the upload so other users can't put files on the server.
 router.post('/', requireAuth, requireAdmin, uploadImages, async (req, res) => {
   const files = req.files ?? [];
@@ -51,6 +60,7 @@ router.post('/', requireAuth, requireAdmin, uploadImages, async (req, res) => {
     thumbnail: req.user.profilePictureUrl,
     caption: data.caption,
     body: data.body,
+    game: data.game,
     images: files.map(uploadPath)
   });
 
@@ -136,6 +146,25 @@ router.post('/:id/comments', requireAuth, validate({ body: commentSchema }), asy
     return res.status(404).json({ message: 'Post not found' });
   }
   res.status(201).json(serializePost(post, req.user));
+});
+
+// DELETE /posts/:id/comments/:commentId — the comment's author, or an admin.
+router.delete('/:id/comments/:commentId', requireAuth, async (req, res) => {
+  const { commentId } = req.params;
+  if (!mongoose.isValidObjectId(commentId)) {
+    return res.status(400).json({ message: 'Invalid comment id' });
+  }
+  const post = await Post.findById(req.params.id);
+  const comment = post?.comments.id(commentId);
+  if (!comment) {
+    return res.status(404).json({ message: 'Comment not found' });
+  }
+  const isOwner = comment.author?.equals(req.user._id);
+  if (!isOwner && req.user.usertype !== 'admin') {
+    return res.status(403).json({ message: 'You can only delete your own comments' });
+  }
+  const updated = await Post.findByIdAndUpdate(post._id, { $pull: { comments: { _id: comment._id } } }, AFTER);
+  res.json(serializePost(updated, req.user));
 });
 
 // DELETE /posts/:id — admins only.

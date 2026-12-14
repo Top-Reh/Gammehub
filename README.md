@@ -22,6 +22,7 @@ npm test               # API tests (in-memory MongoDB, no .env needed)
 ```
 
 `npm run seed:demo` creates 2 admins (`arena_admin`, `caster_nova`) and 6 fans (e.g. `mlbb_maniac`),
+plus posts tagged by game, streams with source links, and matches with results in four games,
 all with the password `demo-password` (or `DEMO_PASSWORD` from `.env`). Running it again replaces
 only the demo content. Run it after `npm run seed`, which clears matches.
 
@@ -74,20 +75,24 @@ keeps in `localStorage` and sends as `Authorization: Bearer <token>`.
 | GET | `/me` | Bearer | Current user with saved/liked posts and following |
 | GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts |
 | GET | `/posts?author=<id>` | optional | Posts, newest first. With a token, each has `likedByMe` / `savedByMe` |
-| POST | `/posts` | Admin | Multipart: `caption`, `body?`, up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |
+| GET | `/posts/:id` | optional | One post |
+| POST | `/posts` | Admin | Multipart: `caption`, `body?`, `game?`, up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |
 | POST | `/posts/:id/like` | Bearer | Toggle like |
 | POST | `/posts/:id/save` | Bearer | Toggle saved → `{ saved }` |
 | POST | `/posts/:id/share` | – | Count a share → `{ shares }` |
 | POST | `/posts/:id/comments` | Bearer | `{ comment }` (max 500 chars) |
+| DELETE | `/posts/:id/comments/:commentId` | Bearer | Delete a comment (its author or an admin) |
 | DELETE | `/posts/:id` | Admin | Delete post and its uploaded images |
 | GET | `/streams?status=live\|upcoming\|ended&author=<id>` | – | Streams |
 | GET | `/streams/:id` | – | One stream |
-| POST | `/streams` | Admin | `{ title, startTime, game?, platform?, thumbnail? }` |
-| PATCH | `/streams/:id` | Admin | `{ status }`: upcoming → live → ended (or upcoming → ended) |
+| POST | `/streams` | Admin | `{ title, startTime, game?, platform?, thumbnail?, url?, description? }`. `url` is where the stream really runs (YouTube, Twitch, X…); the platform is detected from it when left empty |
+| PATCH | `/streams/:id` | Admin | Edit any of the fields above, and/or `status`: upcoming → live → ended (or upcoming → ended) |
 | DELETE | `/streams/:id` | Admin | Delete stream |
 | GET | `/matches` | – | Upcoming and live matches, soonest first |
+| GET | `/matches/results?game=&limit=` | – | Finished matches with scores, most recent first (limit 1–100, default 60) |
 | GET | `/matches/:id` | – | One match |
-| POST | `/matches` | Admin | `{ teamA, teamB, startTime, teamALogo?, teamBLogo?, game?, competition?, thumbnail? }` |
+| POST | `/matches` | Admin | `{ teamA, teamB, startTime, teamALogo?, teamBLogo?, game?, competition?, thumbnail?, status?, scoreA?, scoreB? }` |
+| PATCH | `/matches/:id` | Admin | Enter the score (`scoreA`, `scoreB`: 0–99 or `null`), set `status`, or fix any detail. Admins can also do this on the match page |
 
 Uploaded images are saved in `gaming-web-backend/uploads/` (not committed). That folder is
 lost on hosts with temporary disks, so switch to cloud storage (e.g. Cloudinary or S3) before deploying.
