@@ -10,3 +10,5 @@ build
 
 # logs
 npm-debug.log*
+# uploaded images (backend)
+gaming-web-backend/uploads

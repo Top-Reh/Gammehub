@@ -1,0 +1,129 @@
+import React, { startTransition, useState } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from './auth/useAuth'
+import Avatar from './Avatar'
+import Logo from './ui/Logo'
+import { CloseIcon, LogoutIcon, MenuIcon, ShieldIcon } from './ui/Icons'
+
+const NAV = [
+  { to: '/', label: 'Home' },
+  { to: '/live', label: 'Live' },
+  { to: '/schedule', label: 'Schedule' },
+  { to: '/results', label: 'Results' }
+];
+
+const navClass = ({ isActive }) =>
+  `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    isActive ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'
+  }`;
+
+const Menu = () => {
+  const { user, isAdmin, logout } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  const handleLogout = () => {
+    close();
+    // React Router applies navigation in a transition. Logging out in the same transition
+    // makes both happen in one render; otherwise a protected page sees "no user" first
+    // and redirects to /login instead of home.
+    startTransition(() => {
+      navigate('/');
+      logout();
+    });
+  };
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-lg">
+      <div className="container-page flex h-16 items-center gap-6">
+        <Logo onClick={close} />
+
+        <nav aria-label="Main" className="hidden md:block">
+          <ul className="flex items-center gap-1">
+            {NAV.map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} end={item.to === '/'} className={navClass}>
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="ml-auto hidden items-center gap-2 md:flex">
+          {user ? (
+            <>
+              {isAdmin && (
+                <Link to="/admin" title="Admin" className="btn btn-ghost btn-sm">
+                  <ShieldIcon className="size-4" />
+                  Dashboard
+                </Link>
+              )}
+              <Link to="/user" title={user.username} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-surface-2">
+                <Avatar src={user.profilePictureUrl} name={user.username} className="size-8 rounded-full text-sm" />
+                <span className="max-w-32 truncate text-sm font-medium">{user.username}</span>
+              </Link>
+              <button onClick={handleLogout} className="btn btn-ghost btn-sm" aria-label="Logout">
+                <LogoutIcon className="size-4" />
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" className="btn btn-ghost btn-sm">Log in</NavLink>
+              <NavLink to="/signup" className="btn btn-primary btn-sm">Sign up</NavLink>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          className="ml-auto rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink md:hidden"
+        >
+          {open ? <CloseIcon className="size-6" /> : <MenuIcon className="size-6" />}
+        </button>
+      </div>
+
+      {open && (
+        <div id="mobile-menu" className="border-t border-line bg-bg md:hidden">
+          <nav aria-label="Mobile" className="container-page flex flex-col gap-1 py-3">
+            {NAV.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.to === '/'} className={navClass} onClick={close}>
+                {item.label}
+              </NavLink>
+            ))}
+            <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
+              {user ? (
+                <>
+                  <Link to="/user" onClick={close} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface-2">
+                    <Avatar src={user.profilePictureUrl} name={user.username} className="size-8 rounded-full text-sm" />
+                    <span className="text-sm font-medium">{user.username}</span>
+                  </Link>
+                  {isAdmin && (
+                    <Link to="/admin" onClick={close} className="btn btn-ghost justify-start">
+                      <ShieldIcon className="size-4" /> Dashboard
+                    </Link>
+                  )}
+                  <button onClick={handleLogout} className="btn btn-ghost justify-start">
+                    <LogoutIcon className="size-4" /> Log out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" onClick={close} className="btn btn-ghost">Log in</Link>
+                  <Link to="/signup" onClick={close} className="btn btn-primary">Sign up</Link>
+                </>
+              )}
+            </div>
+          </nav>
+        </div>
+      )}
+    </header>
+  )
+}
+
+export default Menu

@@ -1,0 +1,40 @@
+import React, { useState } from 'react';
+import useFetch from './useFetch';
+import SectionStatus from './SectionStatus';
+import SectionHeader from './ui/SectionHeader';
+import GameGroups, { GroupSkeleton } from './match/GameGroups';
+
+// Upcoming and live matches, grouped under their game. Shows `initial` matches,
+// then a "show more" button.
+const MatchList = ({ title = 'Upcoming matches', initial = 3, link, linkText = 'Full schedule', excludeId }) => {
+  const { data: all, loading, error, reload } = useFetch('/matches');
+  const matches = excludeId ? all.filter((m) => m._id !== excludeId) : all;
+  const [showAll, setShowAll] = useState(false);
+
+  const visible = showAll ? matches : matches.slice(0, initial);
+  const hidden = matches.length - initial;
+
+  return (
+    <section aria-label={title}>
+      <SectionHeader title={title} link={link} linkText={linkText} />
+
+      {loading && matches.length === 0 ? (
+        <GroupSkeleton rows={initial} />
+      ) : (
+        <SectionStatus error={error} isEmpty={!loading && matches.length === 0} emptyText="No matches scheduled yet." onRetry={reload} />
+      )}
+
+      {visible.length > 0 && <GameGroups matches={visible} />}
+
+      {hidden > 0 && (
+        <div className="mt-4 flex justify-center">
+          <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll} className="btn btn-ghost">
+            {showAll ? 'Show fewer matches' : `Show ${hidden} more matches`}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+};
+
+export default MatchList;

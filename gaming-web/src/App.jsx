@@ -1,39 +1,72 @@
 import './App.css'
-import Menu from './menu'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import Menu from './Menu'
 import Home from './Home'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import Livepage from './Livepage'
+import LivePage from './LivePage'
 import Schedule from './Schedule'
-import UserProfile from './gamming-web-test-profile/UserProfile'
-import AdminProfile from './gamming-web-test-profile/AdminProfile'
-import Loginpage from './loginpage'
-import Signinpage from './Signinpage'
+import LoginPage from './LoginPage'
+import SignupPage from './SignupPage'
+import NotFound from './NotFound'
+import UserProfile from './profile/UserProfile'
+import AdminProfile from './profile/AdminProfile'
+import PublicProfile from './profile/PublicProfile'
+import StreamPage from './StreamPage'
+import MatchPage from './MatchPage'
+import PostPage from './PostPage'
+import ResultsPage from './ResultsPage'
+import { AuthProvider } from './auth/AuthProvider'
+import ProtectedRoute from './auth/ProtectedRoute'
+import Logo from './ui/Logo'
+import ScrollToTop from './ui/ScrollToTop'
+
+function Footer() {
+  return (
+    <footer className="mt-16 border-t border-line">
+      <div className="container-page flex flex-col items-center justify-between gap-4 py-8 text-sm text-muted sm:flex-row">
+        <Logo />
+        <nav aria-label="Footer" className="flex gap-5">
+          <Link to="/live" className="hover:text-ink">Live</Link>
+          <Link to="/schedule" className="hover:text-ink">Schedule</Link>
+          <Link to="/results" className="hover:text-ink">Results</Link>
+          <Link to="/signup" className="hover:text-ink">Join</Link>
+        </nav>
+        <p>© 2026 Top Reh. All rights reserved.</p>
+      </div>
+    </footer>
+  )
+}
 
 function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen flex flex-col">
+      <ScrollToTop />
+      <AuthProvider>
+      <div className="flex min-h-screen flex-col">
         <Menu />
         <main className="flex-1">
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/live" element={<Livepage />} />
+            <Route path="/live" element={<LivePage />} />
             <Route path="/schedule" element={<Schedule />} />
-            <Route path="/user" element={<UserProfile />} />
-            <Route path="/admin" element={<AdminProfile />} />
-            <Route path="/login" element={<Loginpage />} />
-            <Route path="/signin" element={<Signinpage />} />
-            <Route path="*" element={<Home />} /> {/* 404 Page */}
+            <Route path="/results" element={<ResultsPage />} />
+            <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
+            <Route path="/streams/:id" element={<StreamPage />} />
+            <Route path="/posts/:id" element={<PostPage />} />
+            <Route path="/matches/:id" element={<MatchPage />} />
+            <Route path="/u/:username" element={<PublicProfile />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/signin" element={<Navigate to="/signup" replace />} /> {/* old URL */}
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
-        <footer className='w-full h-14 bg-gray-900 flex items-center justify-center'>
-          <p className='text-white'>© 2026 Top Reh. All rights reserved.</p>
-        </footer>
+        <Footer />
       </div>
+      </AuthProvider>
     </BrowserRouter>
   )
 }
 
 export default App
-
