@@ -69,11 +69,9 @@ keeps in `localStorage` and sends as `Authorization: Bearer <token>`.
 ## Deployment
 
 **Frontend: GitHub Pages.** Every push to `main` runs `.github/workflows/deploy-pages.yml`, which
-publishes `gaming-web` to https://top-reh.github.io/Gammehub/. Set up once in the repository settings:
-
-1. **Pages** → Source: **GitHub Actions**.
-2. **Secrets and variables → Actions → Variables** → add `VITE_API_URL` with the backend's https address.
-   Run the workflow again after changing it.
+publishes `gaming-web` to https://top-reh.github.io/Gammehub/ (repository settings → Pages → Source:
+**GitHub Actions**). The backend address is set in that file; a repository variable named `VITE_API_URL`
+overrides it.
 
 **Backend: a Node host** (Render, Railway...), because Pages only serves static files. Root directory
 `gaming-web-backend`, build `npm install`, start `npm start`, and these environment variables:
