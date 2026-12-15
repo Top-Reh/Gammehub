@@ -66,6 +66,20 @@ keeps in `localStorage` and sends as `Authorization: Bearer <token>`.
   (`gaming-web-backend/validation/schemas.js`). Errors are returned as
   `{ message, errors: [{ field, message }] }` with status 400.
 
+## Deployment
+
+**Frontend: GitHub Pages.** Every push to `main` runs `.github/workflows/deploy-pages.yml`, which
+publishes `gaming-web` to https://top-reh.github.io/Gammehub/. Set up once in the repository settings:
+
+1. **Pages** → Source: **GitHub Actions**.
+2. **Secrets and variables → Actions → Variables** → add `VITE_API_URL` with the backend's https address.
+   Run the workflow again after changing it.
+
+**Backend: a Node host** (Render, Railway...), because Pages only serves static files. Root directory
+`gaming-web-backend`, build `npm install`, start `npm start`, and these environment variables:
+`MONGO_URI`, `JWT_SECRET`, `CORS_ORIGINS=https://top-reh.github.io`, `TRUST_PROXY=1`.
+Don't load demo data into a database used by a public site: the demo password is in this file.
+
 ## API
 
 | Method | Path | Auth | Description |

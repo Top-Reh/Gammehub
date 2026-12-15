@@ -5,3 +5,9 @@ export const profilePath = (username) => `/u/${encodeURIComponent(username)}`;
 export const streamPath = (id) => `/streams/${id}`;
 export const matchPath = (id) => `/matches/${id}`;
 export const postPath = (id) => `/posts/${id}`;
+
+// Folder the site is served from: '' at a domain root, '/Gammehub' on GitHub Pages.
+export const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// Full address of a page, for sharing.
+export const absoluteUrl = (path) => `${window.location.origin}${BASE_PATH}${path}`;

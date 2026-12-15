@@ -12,7 +12,7 @@ import { ExternalIcon, PlayIcon, ShareIcon } from './ui/Icons';
 import { ExpandableText } from './post/PostParts';
 import { compactNumber, formatLongDate, formatTime, formatWhen, timeAgo } from './format';
 import { hostOf, platformOf, safeUrl } from './platforms';
-import { streamPath } from './paths';
+import { absoluteUrl, streamPath } from './paths';
 
 const NotFound = () => (
   <div className="card px-6 py-16 text-center">
@@ -108,7 +108,7 @@ function HostRow({ stream, profile }) {
 function ShareButton({ stream }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const url = `${window.location.origin}${streamPath(stream._id)}`;
+    const url = absoluteUrl(streamPath(stream._id));
     try {
       if (navigator.share) return await navigator.share({ title: stream.title, url });
       await navigator.clipboard.writeText(url);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth/useAuth';
-import { postPath } from '../paths';
+import { absoluteUrl, postPath } from '../paths';
 
 // Everything you can do to a post, shared by the feed and the post page.
 // `onChange(updatedPost)` receives the post as the server returns it.
@@ -56,7 +56,7 @@ export default function usePostActions(post, onChange) {
   // Phone share sheet when there is one, otherwise copy the link.
   // Counted only when the share really happened (not when the sheet is dismissed).
   const share = async () => {
-    const url = `${window.location.origin}${postPath(post._id)}`;
+    const url = absoluteUrl(postPath(post._id));
     try {
       if (navigator.share) {
         await navigator.share({ title: post.caption, url });

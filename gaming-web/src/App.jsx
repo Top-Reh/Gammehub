@@ -18,6 +18,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import ProtectedRoute from './auth/ProtectedRoute'
 import Logo from './ui/Logo'
 import ScrollToTop from './ui/ScrollToTop'
+import { BASE_PATH } from './paths'
 
 function Footer() {
   return (
@@ -39,7 +40,7 @@ function Footer() {
 function App() {
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={BASE_PATH || '/'}>
       <ScrollToTop />
       <AuthProvider>
       <div className="flex min-h-screen flex-col">
