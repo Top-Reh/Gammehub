@@ -19,11 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     defaults:
       run:
         working-directory: gaming-web
@@ -46,5 +43,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: gaming-web/dist
+
+  # A separate job: straight after the upload, GitHub sometimes can't find the files yet.
+  # It can also be re-run on its own.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
