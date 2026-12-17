@@ -98,6 +98,8 @@ Don't load demo data into a database used by a public site: the demo password is
 | DELETE | `/admin/users/:id` | Admin | Delete a member's account |
 | GET | `/admin/comments` | Admin | Newest 50 comments on any post |
 | GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts |
+| PUT | `/users/:id/follow` | Bearer | Follow an admin (members can't be followed) → `{ following, followers }` |
+| DELETE | `/users/:id/follow` | Bearer | Unfollow → `{ following, followers }` |
 | GET | `/posts?author=<id>` | optional | Posts, newest first. With a token, each has `likedByMe` / `savedByMe` |
 | GET | `/posts/:id` | optional | One post |
 | POST | `/posts` | Admin | Multipart: `caption`, `body?`, `game?`, up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |

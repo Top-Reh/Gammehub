@@ -8,6 +8,7 @@ import ProfileHeader from './components/ProfileHeader';
 import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
+import FollowButton from '../ui/FollowButton';
 import { postPath } from '../paths';
 
 const monthYear = (iso) => new Date(iso).toLocaleDateString([], { month: 'short', year: 'numeric' });
@@ -51,7 +52,7 @@ function StreamsTab({ profile }) {
   );
 }
 
-function ProfileView({ profile }) {
+function ProfileView({ profile, onFollowers }) {
   const { user } = useAuth();
   const isAdmin = profile.usertype === 'admin';
   const isMe = user?._id === profile._id;
@@ -73,6 +74,7 @@ function ProfileView({ profile }) {
           isAdmin
         }}
       >
+        <FollowButton profile={profile} onFollowers={onFollowers} />
         {isMe && (
           <>
             <Link to="/settings" className="btn btn-primary">Edit profile</Link>
@@ -90,7 +92,7 @@ function ProfileView({ profile }) {
       ) : (
         <div className="mt-8">
           <EmptyState>
-            {profile.username} is part of the community: they follow channels, like and comment, but only admins post.
+            {profile.username} is part of the community: they follow admins, like and comment, but only admins post.
           </EmptyState>
         </div>
       )}
@@ -101,7 +103,7 @@ function ProfileView({ profile }) {
 // /u/:username — anyone's public profile.
 export default function PublicProfile() {
   const { username } = useParams();
-  const { data: profile, loading, error, reload } = useFetch(`/users/${encodeURIComponent(username)}`, { initial: null });
+  const { data: profile, loading, error, reload, setData } = useFetch(`/users/${encodeURIComponent(username)}`, { initial: null });
 
   return (
     <div className="container-page py-6 sm:py-10">
@@ -121,7 +123,7 @@ export default function PublicProfile() {
           </div>
         </div>
       ) : (
-        <ProfileView key={profile._id} profile={profile} />
+        <ProfileView key={profile._id} profile={profile} onFollowers={(followers) => setData((p) => ({ ...p, followers }))} />
       )}
     </div>
   );

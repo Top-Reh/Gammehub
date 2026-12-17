@@ -1,6 +1,8 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import Userdata from '../models/Userdata.js';
 import Post from '../models/Post.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -38,6 +40,37 @@ router.get('/:username', async (req, res) => {
     following: user.following.length,
     posts
   });
+});
+
+const validId = (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid user id' });
+  }
+  next();
+};
+
+const followState = async (id, following) => ({ following, followers: await Userdata.countDocuments({ following: id }) });
+
+// PUT /users/:id/follow — only admins post and stream, so only they can be followed.
+router.put('/:id/follow', requireAuth, validId, async (req, res) => {
+  const { id } = req.params;
+  if (req.user._id.equals(id)) {
+    return res.status(400).json({ message: "You can't follow yourself" });
+  }
+  const target = await Userdata.findById(id, 'usertype');
+  if (!target) return res.status(404).json({ message: 'User not found' });
+  if (target.usertype !== 'admin') {
+    return res.status(403).json({ message: 'Only admins can be followed' });
+  }
+  await Userdata.updateOne({ _id: req.user._id }, { $addToSet: { following: target._id } });
+  res.json(await followState(target._id, true));
+});
+
+// DELETE /users/:id/follow — always allowed, also when that person is no longer an admin.
+router.delete('/:id/follow', requireAuth, validId, async (req, res) => {
+  const { id } = req.params;
+  await Userdata.updateOne({ _id: req.user._id }, { $pull: { following: id } });
+  res.json(await followState(id, false));
 });
 
 export default router;

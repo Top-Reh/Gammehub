@@ -6,6 +6,7 @@ import Avatar from './Avatar';
 import SectionStatus from './SectionStatus';
 import StreamList from './StreamList';
 import Countdown from './ui/Countdown';
+import FollowButton from './ui/FollowButton';
 import UserLink from './ui/UserLink';
 import PlatformBadge from './ui/PlatformBadge';
 import { ExternalIcon, PlayIcon, ShareIcon } from './ui/Icons';
@@ -78,18 +79,18 @@ function Player({ stream }) {
   );
 }
 
-// Host avatar, name and follower count. Old sample streams have no account behind
+// Host avatar, name, follower count and Follow button. Old sample streams have no account behind
 // them (no author), so there is nothing to look up.
 function Host({ stream }) {
   return stream.author ? <HostWithProfile stream={stream} /> : <HostRow stream={stream} profile={null} />;
 }
 
 function HostWithProfile({ stream }) {
-  const { data: profile } = useFetch(`/users/${encodeURIComponent(stream.username)}`, { initial: null });
-  return <HostRow stream={stream} profile={profile} />;
+  const { data: profile, setData } = useFetch(`/users/${encodeURIComponent(stream.username)}`, { initial: null });
+  return <HostRow stream={stream} profile={profile} onFollowers={(followers) => setData((p) => ({ ...p, followers }))} />;
 }
 
-function HostRow({ stream, profile }) {
+function HostRow({ stream, profile, onFollowers }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <UserLink username={stream.username} author={stream.author} className="shrink-0" aria-label={`${stream.username}'s profile`}>
@@ -101,6 +102,7 @@ function HostRow({ stream, profile }) {
           <p className="text-xs text-muted">{compactNumber(profile.followers)} {profile.followers === 1 ? 'follower' : 'followers'}</p>
         )}
       </div>
+      {profile && <FollowButton profile={profile} onFollowers={onFollowers} className="ml-2" />}
     </div>
   );
 }

@@ -9,9 +9,12 @@ import { useAuth } from '../auth/useAuth';
 import { api, errorMessage } from '../api';
 import { BookmarkIcon } from '../ui/Icons';
 import { Link } from 'react-router-dom';
+import Avatar from '../Avatar';
+import FollowButton from '../ui/FollowButton';
+import UserLink from '../ui/UserLink';
 import { profilePath } from '../paths';
 
-const TABS = ['Saved', 'Liked', 'Notifications'];
+const TABS = ['Saved', 'Liked', 'Following', 'Notifications'];
 
 const EmptyState = ({ children }) => (
   <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted sm:col-span-2 lg:col-span-3">
@@ -41,6 +44,7 @@ const UserProfile = () => {
 
   const savedPosts = account.savedPosts ?? [];
   const likedPosts = account.likedPosts ?? [];
+  const following = account.following ?? [];
 
   const user = {
     username: account.username,
@@ -53,7 +57,7 @@ const UserProfile = () => {
   const stats = {
     saved: savedPosts.length,
     liked: likedPosts.length,
-    following: account.following?.length ?? 0
+    following: following.length
   };
 
   return (
@@ -68,7 +72,7 @@ const UserProfile = () => {
         tabs={TABS}
         active={active}
         onChange={setActive}
-        counts={{ Saved: savedPosts.length, Liked: likedPosts.length }}
+        counts={{ Saved: savedPosts.length, Liked: likedPosts.length, Following: following.length }}
       />
 
       {error && (
@@ -104,6 +108,21 @@ const UserProfile = () => {
           {likedPosts.length === 0 && <EmptyState>Posts you like will show up here.</EmptyState>}
           {likedPosts.map((p) => (
             <PostCard key={p._id} post={{ ...p, likedByMe: true }} />
+          ))}
+        </div>
+      )}
+
+      {active === 'Following' && (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {following.length === 0 && <EmptyState>You're not following anyone yet. Open an admin's profile and tap Follow.</EmptyState>}
+          {following.map((f) => (
+            <div key={f._id} className="card flex items-center gap-3 p-4">
+              <UserLink username={f.username} author={f._id} className="flex min-w-0 flex-1 items-center gap-3 font-semibold">
+                <Avatar src={f.profilePictureUrl} name={f.username} className="size-10 shrink-0 rounded-full text-sm" />
+                <span className="truncate">{f.username}</span>
+              </UserLink>
+              <FollowButton profile={f} />
+            </div>
           ))}
         </div>
       )}
