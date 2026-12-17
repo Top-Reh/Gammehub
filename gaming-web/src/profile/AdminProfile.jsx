@@ -4,14 +4,14 @@ import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
 import ScheduleCard from './components/ScheduleCard';
-import NotificationPanel from './components/NotificationPanel';
+import NotificationPanel from '../notifications/NotificationPanel';
+import { useNotifications } from '../notifications/useNotifications';
 import CreatePostModal from './components/CreatePostModal';
 import CreateScheduleModal from './components/CreateScheduleModal';
 import MatchesTab from './admin/MatchesTab';
 import MembersTab from './admin/MembersTab';
 import CommentsTab from './admin/CommentsTab';
 import useFetch from '../useFetch';
-import { adminNotifications } from './data/mockData';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth/useAuth';
 import { CalendarIcon, PencilIcon, PlusIcon, TrashIcon } from '../ui/Icons';
@@ -46,6 +46,7 @@ const ScopeToggle = ({ everyone, onChange }) => (
 // Rendered inside <ProtectedRoute adminOnly>, so the user is always an admin.
 export default function AdminProfile() {
   const { user } = useAuth();
+  const { unread } = useNotifications();
   const [active, setActive] = useState('Posts');
   const [everyone, setEveryone] = useState(false);
   const { data: site, reload: reloadSite } = useFetch('/admin/stats', { initial: null });
@@ -184,7 +185,7 @@ export default function AdminProfile() {
         tabs={TABS}
         active={active}
         onChange={setActive}
-        counts={{ Posts: posts.length, Schedule: streams.length }}
+        counts={{ Posts: posts.length, Schedule: streams.length, Notifications: unread || null }}
       />
 
       {(active === 'Posts' || active === 'Schedule') && <ScopeToggle everyone={everyone} onChange={setEveryone} />}
@@ -223,7 +224,7 @@ export default function AdminProfile() {
       {active === 'Matches' && <MatchesTab onChange={reloadSite} />}
       {active === 'Members' && <MembersTab onChange={reloadSite} />}
       {active === 'Comments' && <CommentsTab onChange={reloadSite} />}
-      {active === 'Notifications' && <NotificationPanel notifications={adminNotifications} />}
+      {active === 'Notifications' && <NotificationPanel />}
 
       <CreatePostModal
         open={postModal !== null}

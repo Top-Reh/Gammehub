@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Userdata from '../models/Userdata.js';
 import Post from '../models/Post.js';
 import { requireAuth } from '../middleware/auth.js';
+import { notifyFollow, removeNotifications } from '../services/notifications.js';
 
 const router = Router();
 
@@ -62,7 +63,8 @@ router.put('/:id/follow', requireAuth, validId, async (req, res) => {
   if (target.usertype !== 'admin') {
     return res.status(403).json({ message: 'Only admins can be followed' });
   }
-  await Userdata.updateOne({ _id: req.user._id }, { $addToSet: { following: target._id } });
+  const { modifiedCount } = await Userdata.updateOne({ _id: req.user._id }, { $addToSet: { following: target._id } });
+  if (modifiedCount) await notifyFollow(target._id, req.user._id);
   res.json(await followState(target._id, true));
 });
 
@@ -70,6 +72,7 @@ router.put('/:id/follow', requireAuth, validId, async (req, res) => {
 router.delete('/:id/follow', requireAuth, validId, async (req, res) => {
   const { id } = req.params;
   await Userdata.updateOne({ _id: req.user._id }, { $pull: { following: id } });
+  await removeNotifications({ recipient: id, key: `follow:${req.user._id}` });
   res.json(await followState(id, false));
 });
 

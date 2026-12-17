@@ -60,9 +60,6 @@ const userSchema = new mongoose.Schema({
   following: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Userdata'
-  }],
-  notifications: [{
-    type: String
   }]
 }, {
   timestamps: true,

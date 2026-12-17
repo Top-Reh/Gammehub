@@ -15,6 +15,8 @@ import MatchPage from './MatchPage'
 import PostPage from './PostPage'
 import ResultsPage from './ResultsPage'
 import SettingsPage from './settings/SettingsPage'
+import NotificationsPage from './notifications/NotificationsPage'
+import NotificationsProvider from './notifications/NotificationsProvider'
 import { AuthProvider } from './auth/AuthProvider'
 import ProtectedRoute from './auth/ProtectedRoute'
 import Logo from './ui/Logo'
@@ -44,6 +46,7 @@ function App() {
     <BrowserRouter basename={BASE_PATH || '/'}>
       <ScrollToTop />
       <AuthProvider>
+      <NotificationsProvider>
       <div className="flex min-h-screen flex-col">
         <Menu />
         <main className="flex-1">
@@ -54,6 +57,7 @@ function App() {
             <Route path="/results" element={<ResultsPage />} />
             <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
+            <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/settings/:section?" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="/streams/:id" element={<StreamPage />} />
             <Route path="/posts/:id" element={<PostPage />} />
@@ -67,6 +71,7 @@ function App() {
         </main>
         <Footer />
       </div>
+      </NotificationsProvider>
       </AuthProvider>
     </BrowserRouter>
   )

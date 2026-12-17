@@ -3,8 +3,8 @@ import ProfileHeader from './components/ProfileHeader';
 import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
-import NotificationPanel from './components/NotificationPanel';
-import { userNotifications } from './data/mockData';
+import NotificationPanel from '../notifications/NotificationPanel';
+import { useNotifications } from '../notifications/useNotifications';
 import { useAuth } from '../auth/useAuth';
 import { api, errorMessage } from '../api';
 import { BookmarkIcon } from '../ui/Icons';
@@ -25,6 +25,7 @@ const EmptyState = ({ children }) => (
 // Rendered inside <ProtectedRoute>, so a logged-in user is always present.
 const UserProfile = () => {
   const { user: account, refreshUser } = useAuth();
+  const { unread } = useNotifications();
   const [active, setActive] = useState('Saved');
   const [error, setError] = useState('');
 
@@ -72,7 +73,7 @@ const UserProfile = () => {
         tabs={TABS}
         active={active}
         onChange={setActive}
-        counts={{ Saved: savedPosts.length, Liked: likedPosts.length, Following: following.length }}
+        counts={{ Saved: savedPosts.length, Liked: likedPosts.length, Following: following.length, Notifications: unread || null }}
       />
 
       {error && (
@@ -127,7 +128,7 @@ const UserProfile = () => {
         </div>
       )}
 
-      {active === 'Notifications' && <NotificationPanel notifications={userNotifications} />}
+      {active === 'Notifications' && <NotificationPanel />}
     </div>
   );
 };

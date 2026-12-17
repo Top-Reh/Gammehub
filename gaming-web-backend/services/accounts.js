@@ -2,6 +2,7 @@ import Post from '../models/Post.js';
 import Stream from '../models/Stream.js';
 import Userdata from '../models/Userdata.js';
 import { releaseUploads } from '../middleware/upload.js';
+import { removeNotifications } from './notifications.js';
 
 // Loads the user with the relations the profile page needs.
 export const loadProfile = (id) =>
@@ -41,7 +42,8 @@ export const deleteAccount = async (user) => {
     Post.updateMany({ 'comments.author': _id }, { $pull: { comments: { author: _id } } }),
     Post.updateMany({ author: _id }, { $unset: { author: 1 }, $set: { thumbnail: '' } }),
     Stream.updateMany({ author: _id }, { $unset: { author: 1 } }),
-    Userdata.updateMany({ following: _id }, { $pull: { following: _id } })
+    Userdata.updateMany({ following: _id }, { $pull: { following: _id } }),
+    removeNotifications({ $or: [{ recipient: _id }, { actor: _id }] })
   ]);
   await releaseUploads(pictures);
 };

@@ -9,6 +9,7 @@ import matchRoutes from './routes/matches.js';
 import userRoutes from './routes/users.js';
 import meRoutes from './routes/me.js';
 import adminRoutes from './routes/admin.js';
+import notificationRoutes from './routes/notifications.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 import { saveUploads, serveUpload, uploadImage, UPLOAD_DIR } from './middleware/upload.js';
 
@@ -96,6 +97,7 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
     })
   );
   app.use('/admin', adminRoutes);
+  app.use('/notifications', notificationRoutes);
 
   // POST /uploads (multipart: image) — stores one image for a thumbnail or logo. Admins only;
   // everyone else's pictures go through PATCH /me, which also cleans up the old ones.

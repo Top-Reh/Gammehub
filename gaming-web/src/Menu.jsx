@@ -2,6 +2,7 @@ import React, { startTransition, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth/useAuth'
 import Avatar from './Avatar'
+import BellLink from './notifications/BellLink'
 import Logo from './ui/Logo'
 import { CloseIcon, LogoutIcon, MenuIcon, SettingsIcon, ShieldIcon } from './ui/Icons'
 
@@ -64,6 +65,7 @@ const Menu = () => {
                 <Avatar src={user.profilePictureUrl} name={user.username} className="size-8 rounded-full text-sm" />
                 <span className="max-w-32 truncate text-sm font-medium">{user.username}</span>
               </Link>
+              <BellLink />
               <Link to="/settings" aria-label="Settings" title="Settings" className="btn btn-ghost btn-sm">
                 <SettingsIcon className="size-4" />
               </Link>
@@ -79,13 +81,14 @@ const Menu = () => {
           )}
         </div>
 
+        {user && <BellLink onClick={close} className="ml-auto md:hidden" />}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? 'Close menu' : 'Open menu'}
-          className="ml-auto rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink md:hidden"
+          className={`${user ? '-ml-3' : 'ml-auto'} rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink md:hidden`}
         >
           {open ? <CloseIcon className="size-6" /> : <MenuIcon className="size-6" />}
         </button>

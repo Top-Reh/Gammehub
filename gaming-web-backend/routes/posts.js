@@ -5,6 +5,7 @@ import Userdata from '../models/Userdata.js';
 import { optionalAuth, requireAuth, requireAdmin } from '../middleware/auth.js';
 import { MAX_IMAGES, releaseUploads, saveUploads, uploadImages } from '../middleware/upload.js';
 import { check, validate } from '../middleware/validate.js';
+import { notifyComment, notifyLike, notifyPost, removeNotifications } from '../services/notifications.js';
 import { commentSchema, createPostSchema, postQuerySchema, updatePostSchema } from '../validation/schemas.js';
 
 const router = Router();
@@ -58,6 +59,7 @@ router.post('/', requireAuth, requireAdmin, uploadImages, async (req, res) => {
     images: await saveUploads(req.files ?? [], req.user._id)
   });
 
+  await notifyPost(post);
   res.status(201).json(serializePost(post, req.user));
 });
 
@@ -115,6 +117,7 @@ router.post('/:id/like', requireAuth, async (req, res) => {
   }
 
   await Userdata.updateOne({ _id: uid }, liked ? { $addToSet: { likedPosts: post._id } } : { $pull: { likedPosts: post._id } });
+  await notifyLike(post, uid, liked);
   res.json(serializePost(post, req.user));
 });
 
@@ -147,25 +150,19 @@ router.post('/:id/share', async (req, res) => {
 
 // POST /posts/:id/comments { comment }
 router.post('/:id/comments', requireAuth, validate({ body: commentSchema }), async (req, res) => {
-  const { comment } = req.valid.body;
+  const comment = {
+    _id: new mongoose.Types.ObjectId(),
+    author: req.user._id,
+    username: req.user.username,
+    thumbnail: req.user.profilePictureUrl,
+    comment: req.valid.body.comment
+  };
 
-  const post = await Post.findByIdAndUpdate(
-    req.params.id,
-    {
-      $push: {
-        comments: {
-          author: req.user._id,
-          username: req.user.username,
-          thumbnail: req.user.profilePictureUrl,
-          comment
-        }
-      }
-    },
-    AFTER
-  );
+  const post = await Post.findByIdAndUpdate(req.params.id, { $push: { comments: comment } }, AFTER);
   if (!post) {
     return res.status(404).json({ message: 'Post not found' });
   }
+  await notifyComment(post, comment);
   res.status(201).json(serializePost(post, req.user));
 });
 
@@ -185,6 +182,7 @@ router.delete('/:id/comments/:commentId', requireAuth, async (req, res) => {
     return res.status(403).json({ message: 'You can only delete your own comments' });
   }
   const updated = await Post.findByIdAndUpdate(post._id, { $pull: { comments: { _id: comment._id } } }, AFTER);
+  await removeNotifications({ post: post._id, key: `comment:${comment._id}` });
   res.json(serializePost(updated, req.user));
 });
 
@@ -196,6 +194,7 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
   }
   await releaseUploads(post.images);
   await Userdata.updateMany({}, { $pull: { savedPosts: post._id, likedPosts: post._id } });
+  await removeNotifications({ post: post._id });
   res.status(204).end();
 });
 

@@ -147,6 +147,9 @@ export const commentSchema = z.object({
   comment: requiredText('Comment', 500)
 });
 
+// --- notifications
+export const readNotificationsSchema = z.object({ upTo: dateString('upTo') });
+
 // --- streams
 export const STREAM_STATUSES = ['upcoming', 'live', 'ended'];
 

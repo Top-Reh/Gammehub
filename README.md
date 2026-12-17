@@ -100,6 +100,9 @@ Don't load demo data into a database used by a public site: the demo password is
 | GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts |
 | PUT | `/users/:id/follow` | Bearer | Follow an admin (members can't be followed) → `{ following, followers }` |
 | DELETE | `/users/:id/follow` | Bearer | Unfollow → `{ following, followers }` |
+| GET | `/notifications` | Bearer | Your newest 50 → `{ items, unread, newest }`. Followers hear about new posts, scheduled streams and going live; authors about comments, likes and new followers. Kept for 30 days |
+| GET | `/notifications/unread` | Bearer | `{ unread }`, for the bell (the site asks once a minute) |
+| POST | `/notifications/read` | Bearer | `{ upTo }` (`newest` from the list) marks them read → `{ unread }` |
 | GET | `/posts?author=<id>` | optional | Posts, newest first. With a token, each has `likedByMe` / `savedByMe` |
 | GET | `/posts/:id` | optional | One post |
 | POST | `/posts` | Admin | Multipart: `caption`, `body?`, `game?`, up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |

@@ -4,6 +4,7 @@ import Stream from '../models/Stream.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { releaseUploads } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
+import { notifyScheduled, notifyStreamStatus, removeNotifications } from '../services/notifications.js';
 import { createStreamSchema, streamQuerySchema, updateStreamSchema } from '../validation/schemas.js';
 import { detectPlatform } from '../validation/platform.js';
 
@@ -51,6 +52,7 @@ router.post('/', requireAuth, requireAdmin, validate({ body: createStreamSchema 
     username: req.user.username,
     thumbnail: thumbnail || req.user.profilePictureUrl || ''
   });
+  await notifyScheduled(stream);
   res.status(201).json(stream);
 });
 
@@ -70,12 +72,14 @@ router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateStreamSch
     if (value !== undefined) stream[key] = value;
   }
   if (details.url && !details.platform && !stream.platform) stream.platform = detectPlatform(details.url);
-  if (status && status !== stream.status) {
+  const statusChanged = Boolean(status) && status !== stream.status;
+  if (statusChanged) {
     stream.status = status;
     if (status === 'live') stream.startTime = new Date();
   }
   await stream.save();
   if (stream.thumbnail !== oldThumbnail) await releaseUploads([oldThumbnail]);
+  if (statusChanged) await notifyStreamStatus(stream);
   res.json(stream);
 });
 
@@ -84,6 +88,7 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
   const stream = await Stream.findByIdAndDelete(req.params.id);
   if (!stream) return res.status(404).json({ message: 'Stream not found' });
   await releaseUploads([stream.thumbnail]);
+  await removeNotifications({ stream: stream._id });
   res.status(204).end();
 });
 
