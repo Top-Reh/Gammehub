@@ -24,6 +24,16 @@ const isHttpUrl = (value) => {
   }
 };
 
+// An image is either a link or a file uploaded to this server.
+const UPLOAD_RE = /^\/uploads\/[a-f0-9]{32}\.(jpg|png|gif|webp)$/;
+const editImage = (label) =>
+  str(label)
+    .trim()
+    .max(2000, `${label} is too long`)
+    .refine((v) => v === '' || UPLOAD_RE.test(v) || isHttpUrl(v), `${label} must be an uploaded image or an http(s) URL`)
+    .optional();
+const optionalImage = (label) => editImage(label).default('');
+
 const optionalUrl = (label) =>
   str(label)
     .trim()
@@ -51,17 +61,22 @@ export const objectId = (label) =>
   str(label).refine((v) => mongoose.isValidObjectId(v), `Invalid ${label.toLowerCase()}`);
 
 // --- auth
+const username = str('Username')
+  .trim()
+  .min(3, 'Username must be at least 3 characters')
+  .max(30, 'Username must be 30 characters or fewer')
+  .regex(/^[A-Za-z0-9_.-]+$/, 'Username can only use letters, numbers, dots, dashes and underscores');
+const email = str('Email').trim().toLowerCase().max(254, 'Email is too long').regex(EMAIL_RE, 'Please enter a valid email address');
+const newPassword = str('Password')
+  .min(8, 'Password must be at least 8 characters')
+  // bcrypt ignores everything after 72 bytes, so longer passwords would not be fully checked.
+  .refine((v) => Buffer.byteLength(v) <= 72, 'Password must be 72 bytes or fewer');
+const currentPassword = str('Current password').min(1, 'Current password is required').max(200, 'Password is too long');
+
 export const signupSchema = z.object({
-  username: str('Username')
-    .trim()
-    .min(3, 'Username must be at least 3 characters')
-    .max(30, 'Username must be 30 characters or fewer')
-    .regex(/^[A-Za-z0-9_.-]+$/, 'Username can only use letters, numbers, dots, dashes and underscores'),
-  email: str('Email').trim().toLowerCase().max(254, 'Email is too long').regex(EMAIL_RE, 'Please enter a valid email address'),
-  password: str('Password')
-    .min(8, 'Password must be at least 8 characters')
-    // bcrypt ignores everything after 72 bytes, so longer passwords would not be fully checked.
-    .refine((v) => Buffer.byteLength(v) <= 72, 'Password must be 72 bytes or fewer'),
+  username,
+  email,
+  password: newPassword,
   profilePictureUrl: optionalUrl('Profile picture URL')
 });
 
@@ -69,6 +84,45 @@ export const loginSchema = z.object({
   username: requiredText('Username', 100),
   password: str('Password').min(1, 'Password is required').max(200, 'Password is too long')
 });
+
+// --- your own account
+// Multipart fields are always text, so lists arrive as JSON.
+const jsonList = (label, item, max) =>
+  str(label)
+    .transform((v, ctx) => {
+      try {
+        return JSON.parse(v);
+      } catch {
+        ctx.addIssue({ code: 'custom', message: `${label} must be a list` });
+        return z.NEVER;
+      }
+    })
+    .pipe(z.array(item, { error: `${label} must be a list` }).max(max, `Choose up to ${max} ${label.toLowerCase()}`));
+
+// PATCH /me — new pictures arrive as files; avatarUrl / coverUrl take a link, or '' to remove.
+export const updateProfileSchema = z.object({
+  username: username.optional(),
+  userBio: editText('Bio', 300),
+  favoriteGames: jsonList('Favourite games', requiredText('Game', 50), 6).optional(),
+  avatarUrl: editUrl('Profile picture'),
+  coverUrl: editUrl('Cover photo')
+});
+export const changeEmailSchema = z.object({ email, currentPassword });
+export const changePasswordSchema = z.object({ currentPassword, newPassword });
+export const deleteAccountSchema = z.object({ currentPassword });
+
+// --- admin
+export const adminUsersQuerySchema = z.object({
+  q: editText('Search', 30),
+  filter: z.enum(['all', 'admins', 'suspended'], { error: 'Invalid filter' }).optional().default('all'),
+  page: z.coerce.number({ error: 'Page must be a number' }).int().min(1).max(10000).optional().default(1)
+});
+export const adminUpdateUserSchema = z
+  .object({
+    usertype: z.enum(['user', 'admin'], { error: 'Invalid role' }).optional(),
+    banned: z.boolean({ error: 'Suspended must be true or false' }).optional()
+  })
+  .refine((v) => v.usertype !== undefined || v.banned !== undefined, 'Nothing to update');
 
 // --- posts
 export const postQuerySchema = z.object({
@@ -79,6 +133,14 @@ export const createPostSchema = z.object({
   caption: requiredText('Title', 200),
   body: optionalText('Post text', 2000),
   game: optionalText('Game', 100)
+});
+
+// PATCH /posts/:id — keepImages lists the current photos to keep, in order; new files go after them.
+export const updatePostSchema = z.object({
+  caption: editText('Title', 200).refine((v) => v === undefined || v.length > 0, 'Title is required'),
+  body: editText('Post text', 2000),
+  game: editText('Game', 100),
+  keepImages: jsonList('Images', z.string(), 4).optional()
 });
 
 export const commentSchema = z.object({
@@ -98,7 +160,7 @@ export const createStreamSchema = z.object({
   game: optionalText('Game', 100),
   platform: optionalText('Platform', 100),
   startTime: dateString('Start time'),
-  thumbnail: optionalUrl('Thumbnail'),
+  thumbnail: optionalImage('Thumbnail'),
   url: optionalUrl('Stream link'),
   description: optionalText('Description', 2000)
 });
@@ -111,7 +173,7 @@ export const updateStreamSchema = z
     game: editText('Game', 100),
     platform: editText('Platform', 100),
     startTime: dateString('Start time').optional(),
-    thumbnail: editUrl('Thumbnail'),
+    thumbnail: editImage('Thumbnail'),
     url: editUrl('Stream link'),
     description: editText('Description', 2000)
   })
@@ -133,11 +195,11 @@ const score = (label) =>
 export const createMatchSchema = z.object({
   teamA: requiredText('Team A', 100),
   teamB: requiredText('Team B', 100),
-  teamALogo: optionalUrl('Team A logo'),
-  teamBLogo: optionalUrl('Team B logo'),
+  teamALogo: optionalImage('Team A logo'),
+  teamBLogo: optionalImage('Team B logo'),
   game: optionalText('Game', 100),
   competition: optionalText('Competition', 100),
-  thumbnail: optionalUrl('Thumbnail'),
+  thumbnail: optionalImage('Thumbnail'),
   startTime: dateString('Start time'),
   status: z.enum(MATCH_STATUSES, { error: 'Invalid status' }).optional(),
   scoreA: score('Team A score'),
@@ -149,11 +211,11 @@ export const updateMatchSchema = z
   .object({
     teamA: editText('Team A', 100).refine((v) => v === undefined || v.length > 0, 'Team A is required'),
     teamB: editText('Team B', 100).refine((v) => v === undefined || v.length > 0, 'Team B is required'),
-    teamALogo: editUrl('Team A logo'),
-    teamBLogo: editUrl('Team B logo'),
+    teamALogo: editImage('Team A logo'),
+    teamBLogo: editImage('Team B logo'),
     game: editText('Game', 100),
     competition: editText('Competition', 100),
-    thumbnail: editUrl('Thumbnail'),
+    thumbnail: editImage('Thumbnail'),
     startTime: dateString('Start time').optional(),
     status: z.enum(MATCH_STATUSES, { error: 'Invalid status' }).optional(),
     scoreA: score('Team A score'),

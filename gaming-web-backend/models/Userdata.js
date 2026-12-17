@@ -29,8 +29,25 @@ const userSchema = new mongoose.Schema({
   profilePictureUrl: {
     type: String
   },
+  // Wide banner on the profile page
+  coverPictureUrl: {
+    type: String
+  },
   userBio: {
     type: String
+  },
+  favoriteGames: [{
+    type: String
+  }],
+  // Suspended by an admin: can't log in, and existing logins stop working.
+  banned: {
+    type: Boolean,
+    default: false
+  },
+  // Goes up when the password changes or on "log out everywhere"; older tokens stop working.
+  tokenVersion: {
+    type: Number,
+    default: 0
   },
   savedPosts: [{
     type: mongoose.Schema.Types.ObjectId,
@@ -53,6 +70,7 @@ const userSchema = new mongoose.Schema({
     // Never send the password hash to a client, even if it was selected.
     transform: (doc, ret) => {
       delete ret.password;
+      delete ret.tokenVersion;
       delete ret.__v;
       return ret;
     }

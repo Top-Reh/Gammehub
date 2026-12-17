@@ -1,0 +1,112 @@
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import Userdata from '../models/Userdata.js';
+import { requireAuth, signToken } from '../middleware/auth.js';
+import { releaseUploads, saveUploads, uploadProfileImages } from '../middleware/upload.js';
+import { check, validate } from '../middleware/validate.js';
+import { deleteAccount, duplicateField, loadProfile, syncAuthor } from '../services/accounts.js';
+import {
+  changeEmailSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
+  updateProfileSchema
+} from '../validation/schemas.js';
+
+// Everything a logged-in person can do to their own account.
+// limiters: { upload, password } rate-limit middleware, supplied by app.js.
+export default function meRoutes({ upload: uploadLimiter, password: passwordLimiter }) {
+  const router = Router();
+  router.use(requireAuth);
+
+  // Sensitive changes ask for the password again, in case someone left a browser logged in.
+  const confirmPassword = async (req, res, next) => {
+    const { password } = await Userdata.findById(req.user._id).select('+password');
+    if (!(await bcrypt.compare(req.valid.body.currentPassword, password))) {
+      return res.status(403).json({ message: 'Current password is wrong' });
+    }
+    next();
+  };
+  const sensitive = (schema) => [passwordLimiter, validate({ body: schema }), confirmPassword];
+
+  router.get('/', async (req, res) => {
+    res.json(await loadProfile(req.user._id));
+  });
+
+  // PATCH /me (multipart: username?, userBio?, favoriteGames? (JSON list), avatar? / cover? files,
+  // avatarUrl? / coverUrl? links, '' removes the picture)
+  router.patch('/', uploadLimiter, uploadProfileImages, async (req, res) => {
+    const { data, error } = check(updateProfileSchema, req.body);
+    if (error) return res.status(400).json(error);
+
+    const { user } = req;
+    const taken = data.username && data.username !== user.username && (await Userdata.exists({ username: data.username }));
+    if (taken) return res.status(409).json({ message: 'That username is already taken' });
+
+    const before = { username: user.username, avatar: user.profilePictureUrl || '', cover: user.coverPictureUrl || '' };
+    const picture = async (field, url, current) => {
+      const file = req.files?.[field]?.[0];
+      return file ? (await saveUploads([file], user._id))[0] : url ?? current;
+    };
+
+    for (const key of ['username', 'userBio', 'favoriteGames']) {
+      if (data[key] !== undefined) user[key] = data[key];
+    }
+    user.profilePictureUrl = await picture('avatar', data.avatarUrl, before.avatar);
+    user.coverPictureUrl = await picture('cover', data.coverUrl, before.cover);
+
+    try {
+      await user.save();
+    } catch (err) {
+      await releaseUploads([user.profilePictureUrl, user.coverPictureUrl]);
+      // Someone else took the name between the check above and the save.
+      if (duplicateField(err)) return res.status(409).json({ message: 'That username is already taken' });
+      throw err;
+    }
+    if (user.username !== before.username || user.profilePictureUrl !== before.avatar) {
+      await syncAuthor(user, before.avatar);
+    }
+    await releaseUploads([before.avatar, before.cover]);
+    res.json(await loadProfile(user._id));
+  });
+
+  // PUT /me/email { email, currentPassword }
+  router.put('/email', sensitive(changeEmailSchema), async (req, res) => {
+    req.user.email = req.valid.body.email;
+    try {
+      await req.user.save();
+    } catch (err) {
+      if (duplicateField(err)) return res.status(409).json({ message: 'That email is already taken' });
+      throw err;
+    }
+    res.json(await loadProfile(req.user._id));
+  });
+
+  // Makes every existing token invalid and returns a new one for this device.
+  const newSession = async (user) => {
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    await user.save();
+    return { token: signToken(user) };
+  };
+
+  // PUT /me/password { currentPassword, newPassword } — other devices are logged out.
+  router.put('/password', sensitive(changePasswordSchema), async (req, res) => {
+    req.user.password = await bcrypt.hash(req.valid.body.newPassword, 10);
+    res.json(await newSession(req.user));
+  });
+
+  // POST /me/logout-others
+  router.post('/logout-others', async (req, res) => {
+    res.json(await newSession(req.user));
+  });
+
+  // DELETE /me { currentPassword }
+  router.delete('/', sensitive(deleteAccountSchema), async (req, res) => {
+    if (req.user.usertype === 'admin') {
+      return res.status(409).json({ message: 'Admin accounts cannot be deleted. Ask another admin to make you a member first.' });
+    }
+    await deleteAccount(req.user);
+    res.status(204).end();
+  });
+
+  return router;
+}

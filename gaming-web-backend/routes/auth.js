@@ -1,17 +1,14 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import Userdata from '../models/Userdata.js';
-import { signToken, requireAuth } from '../middleware/auth.js';
+import { signToken } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
+import { duplicateField, loadProfile } from '../services/accounts.js';
 import { loginSchema, signupSchema } from '../validation/schemas.js';
 
 // limiters: { login, signup } rate-limit middleware, supplied by app.js.
 export default function authRoutes({ login: loginLimiter, signup: signupLimiter }) {
   const router = Router();
-
-  // Loads the user with the relations the profile page needs.
-  const loadProfile = (id) =>
-    Userdata.findById(id).populate('savedPosts').populate('likedPosts').populate('following');
 
   router.post('/signup', signupLimiter, validate({ body: signupSchema }), async (req, res) => {
     const { username, email, password, profilePictureUrl } = req.valid.body;
@@ -33,10 +30,8 @@ export default function authRoutes({ login: loginLimiter, signup: signupLimiter 
       });
     } catch (error) {
       // Two signups racing past the check above: the unique index rejects the second one.
-      if (error.code === 11000) {
-        const field = Object.keys(error.keyPattern ?? {})[0] ?? 'username or email';
-        return res.status(409).json({ message: `That ${field} is already taken` });
-      }
+      const field = duplicateField(error);
+      if (field) return res.status(409).json({ message: `That ${field} is already taken` });
       throw error;
     }
 
@@ -52,11 +47,11 @@ export default function authRoutes({ login: loginLimiter, signup: signupLimiter 
       return res.status(401).json({ message: 'Wrong username or password' });
     }
 
-    res.json({ token: signToken(user), user: await loadProfile(user._id) });
-  });
+    if (user.banned) {
+      return res.status(403).json({ message: 'This account has been suspended' });
+    }
 
-  router.get('/me', requireAuth, async (req, res) => {
-    res.json(await loadProfile(req.user._id));
+    res.json({ token: signToken(user), user: await loadProfile(user._id) });
   });
 
   return router;

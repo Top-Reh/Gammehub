@@ -45,7 +45,9 @@ const UserProfile = () => {
   const user = {
     username: account.username,
     profilePictureUrl: account.profilePictureUrl || '',
+    coverPictureUrl: account.coverPictureUrl || '',
     bio: account.userBio || '',
+    favoriteGames: account.favoriteGames,
     isAdmin: account.usertype === 'admin'
   };
   const stats = {
@@ -57,6 +59,7 @@ const UserProfile = () => {
   return (
     <div className="container-page py-6 sm:py-10">
       <ProfileHeader user={user}>
+        <Link to="/settings" className="btn btn-primary">Edit profile</Link>
         <Link to={profilePath(user.username)} className="btn btn-ghost">View public profile</Link>
       </ProfileHeader>
       <StatStrip stats={stats} />

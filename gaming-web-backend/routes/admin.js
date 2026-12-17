@@ -1,0 +1,113 @@
+import { Router } from 'express';
+import mongoose from 'mongoose';
+import Match from '../models/Match.js';
+import Post from '../models/Post.js';
+import Stream from '../models/Stream.js';
+import Userdata from '../models/Userdata.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { deleteAccount } from '../services/accounts.js';
+import { adminUpdateUserSchema, adminUsersQuerySchema } from '../validation/schemas.js';
+
+const router = Router();
+const PAGE_SIZE = 20;
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+// Never includes emails: admins don't need them to moderate.
+const USER_FIELDS = 'username usertype profilePictureUrl banned createdAt';
+
+router.use(requireAuth, requireAdmin);
+
+router.param('id', (req, res, next, id) => {
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ message: 'Invalid user id' });
+  }
+  next();
+});
+
+// GET /admin/stats — numbers for the whole site.
+router.get('/stats', async (req, res) => {
+  const [members, newMembers, posts, totals, live, upcomingMatches, finishedMatches] = await Promise.all([
+    Userdata.countDocuments(),
+    Userdata.countDocuments({ createdAt: { $gte: new Date(Date.now() - WEEK) } }),
+    Post.countDocuments(),
+    Post.aggregate([
+      { $group: { _id: null, likes: { $sum: '$likes' }, comments: { $sum: { $size: { $ifNull: ['$comments', []] } } } } }
+    ]),
+    Stream.countDocuments({ status: 'live' }),
+    Match.countDocuments({ status: { $ne: 'finished' } }),
+    Match.countDocuments({ status: 'finished' })
+  ]);
+  const { likes = 0, comments = 0 } = totals[0] ?? {};
+  res.json({ members, newMembers, posts, likes, comments, live, upcomingMatches, finishedMatches });
+});
+
+// GET /admin/users?q=&filter=all|admins|suspended&page=
+router.get('/users', validate({ query: adminUsersQuerySchema }), async (req, res) => {
+  const { q, filter, page } = req.valid.query;
+  const where = {};
+  if (q) where.username = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+  if (filter === 'admins') where.usertype = 'admin';
+  if (filter === 'suspended') where.banned = true;
+  const [users, total] = await Promise.all([
+    Userdata.find(where, USER_FIELDS).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE),
+    Userdata.countDocuments(where)
+  ]);
+  res.json({ users, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });
+});
+
+// Loads the member being managed. Nobody can act on themselves here, so there is always an admin left.
+const loadMember = async (req, res, next) => {
+  if (req.user._id.equals(req.params.id)) {
+    return res.status(409).json({ message: 'You cannot change your own account here' });
+  }
+  req.member = await Userdata.findById(req.params.id);
+  if (!req.member) return res.status(404).json({ message: 'User not found' });
+  next();
+};
+
+// PATCH /admin/users/:id { usertype?, banned? }
+router.patch('/users/:id', loadMember, validate({ body: adminUpdateUserSchema }), async (req, res) => {
+  const { member } = req;
+  const { usertype = member.usertype, banned = member.banned } = req.valid.body;
+  if (usertype === 'admin' && banned) {
+    return res.status(409).json({ message: 'An admin cannot be suspended. Remove their admin role first.' });
+  }
+  member.usertype = usertype;
+  member.banned = banned;
+  await member.save();
+  res.json(await Userdata.findById(member._id, USER_FIELDS));
+});
+
+// DELETE /admin/users/:id
+router.delete('/users/:id', loadMember, async (req, res) => {
+  if (req.member.usertype === 'admin') {
+    return res.status(409).json({ message: 'An admin cannot be deleted. Remove their admin role first.' });
+  }
+  await deleteAccount(req.member);
+  res.status(204).end();
+});
+
+// GET /admin/comments — the newest comments on any post, to spot spam. Delete them with
+// DELETE /posts/:id/comments/:commentId.
+router.get('/comments', async (req, res) => {
+  res.json(
+    await Post.aggregate([
+      { $unwind: '$comments' },
+      { $sort: { 'comments.postedTime': -1 } },
+      { $limit: 50 },
+      {
+        $project: {
+          _id: '$comments._id',
+          author: '$comments.author',
+          username: '$comments.username',
+          thumbnail: '$comments.thumbnail',
+          comment: '$comments.comment',
+          postedTime: '$comments.postedTime',
+          post: { _id: '$_id', caption: '$caption' }
+        }
+      }
+    ])
+  );
+});
+
+export default router;

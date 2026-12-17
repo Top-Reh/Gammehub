@@ -4,7 +4,7 @@ import Userdata from '../models/Userdata.js';
 const TOKEN_TTL = '7d';
 
 export const signToken = (user) =>
-  jwt.sign({ id: user._id.toString(), usertype: user.usertype }, process.env.JWT_SECRET, {
+  jwt.sign({ id: user._id.toString(), usertype: user.usertype, v: user.tokenVersion ?? 0 }, process.env.JWT_SECRET, {
     expiresIn: TOKEN_TTL
   });
 
@@ -13,11 +13,13 @@ const bearerToken = (req) => {
   return scheme === 'Bearer' && token ? token : null;
 };
 
-// Returns the user for a valid token, or null for an invalid/expired one.
+// Returns the user for a valid token, or null for an invalid, expired or revoked one.
 const userFromToken = async (token) => {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    return await Userdata.findById(payload.id);
+    const user = await Userdata.findById(payload.id);
+    if (!user || user.banned || (payload.v ?? 0) !== (user.tokenVersion ?? 0)) return null;
+    return user;
   } catch {
     return null;
   }

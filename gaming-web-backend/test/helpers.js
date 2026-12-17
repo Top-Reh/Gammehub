@@ -20,7 +20,7 @@ let mongod;
 // The app module is imported after the env vars above are set.
 export async function buildApp(options = {}) {
   const { createApp } = await import('../app.js');
-  return createApp({ limits: { api: HIGH, login: HIGH, signup: HIGH }, ...options });
+  return createApp({ limits: { api: HIGH, login: HIGH, signup: HIGH, images: HIGH, upload: HIGH, password: HIGH }, ...options });
 }
 
 export async function setup(options) {
@@ -61,4 +61,7 @@ export const PNG = Buffer.from(
   'base64'
 );
 
-export const uploadedFileExists = (publicPath) => fs.existsSync(path.join(UPLOAD_DIR, path.basename(publicPath)));
+export const uploadedFileExists = async (publicPath) => {
+  const { default: Image } = await import('../models/Image.js');
+  return Boolean(await Image.exists({ name: path.basename(publicPath) }));
+};

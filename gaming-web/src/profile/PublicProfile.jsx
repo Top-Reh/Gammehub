@@ -67,14 +67,17 @@ function ProfileView({ profile }) {
         user={{
           username: profile.username,
           profilePictureUrl: profile.profilePictureUrl,
+          coverPictureUrl: profile.coverPictureUrl,
           bio: profile.userBio,
+          favoriteGames: profile.favoriteGames,
           isAdmin
         }}
       >
         {isMe && (
-          <Link to={user.usertype === 'admin' ? '/admin' : '/user'} className="btn btn-ghost">
-            Open my dashboard
-          </Link>
+          <>
+            <Link to="/settings" className="btn btn-primary">Edit profile</Link>
+            <Link to={user.usertype === 'admin' ? '/admin' : '/user'} className="btn btn-ghost">Open my dashboard</Link>
+          </>
         )}
       </ProfileHeader>
       <StatStrip stats={stats} />

@@ -34,3 +34,10 @@ export function formatWhen(iso) {
 // "Wednesday, December 10, 2026"
 export const formatLongDate = (iso) =>
   new Date(iso).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+// ISO date -> "2026-12-13T21:00" in the viewer's own time zone, for <input type="datetime-local">.
+export const toLocalInput = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};

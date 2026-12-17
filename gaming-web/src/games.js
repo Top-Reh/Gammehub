@@ -49,3 +49,9 @@ export function gameChips(items) {
 }
 
 export const matchesGame = (item, game) => game === ALL_GAMES || (item.game || 'Other') === game;
+
+// Suggestions in game fields and on the settings page.
+export const GAME_OPTIONS = [
+  'Mobile Legends', 'PUBG Mobile', 'Valorant', 'Free Fire', 'Call of Duty',
+  'League of Legends', 'Dota 2', 'Counter-Strike 2', 'EA FC'
+];

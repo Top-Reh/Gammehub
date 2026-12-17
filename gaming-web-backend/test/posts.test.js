@@ -166,7 +166,7 @@ describe('creating and deleting posts', () => {
     assert.equal(res.status, 403);
   });
 
-  it('rejects bad uploads and removes any files already saved', async () => {
+  it('rejects bad uploads', async () => {
     let res = await createPost(admin.token, { caption: '' }, [['a.png', 'image/png', PNG]]);
     assert.equal(res.status, 400);
     assert.equal(res.body.message, 'Title is required');
@@ -174,6 +174,9 @@ describe('creating and deleting posts', () => {
     res = await createPost(admin.token, { caption: 'x' }, [['evil.html', 'text/html', Buffer.from('<script>')]]);
     assert.equal(res.status, 400);
     assert.match(res.body.message, /Only JPG, PNG, GIF or WEBP/);
+
+    res = await createPost(admin.token, { caption: 'x' }, [['fake.png', 'image/png', Buffer.from('<script>')]]);
+    assert.equal(res.status, 400, 'content must match the claimed type');
 
     res = await createPost(admin.token, { caption: 'x' }, [1, 2, 3, 4, 5].map((i) => [`${i}.png`, 'image/png', PNG]));
     assert.equal(res.status, 400);
@@ -190,7 +193,7 @@ describe('creating and deleting posts', () => {
     assert.equal(res.body.game, 'Valorant');
     assert.equal(res.body.username, 'boss');
     assert.equal(res.body.images.length, 2);
-    assert.ok(res.body.images.every((p) => p.startsWith('/uploads/') && uploadedFileExists(p)));
+    for (const p of res.body.images) assert.ok(p.startsWith('/uploads/') && (await uploadedFileExists(p)));
 
     const img = await request(app).get(res.body.images[0]);
     assert.equal(img.status, 200);
@@ -201,10 +204,35 @@ describe('creating and deleting posts', () => {
     assert.equal((await request(app).delete(`/posts/${res.body._id}`).set(bearer(fan.token))).status, 403);
     assert.equal((await request(app).delete(`/posts/${res.body._id}`).set(bearer(admin.token))).status, 204);
 
-    await new Promise((r) => setTimeout(r, 100)); // file removal is fire-and-forget
-    assert.ok(res.body.images.every((p) => !uploadedFileExists(p)), 'uploaded files are deleted');
+    for (const p of res.body.images) assert.equal(await uploadedFileExists(p), false, 'uploaded files are deleted');
     const me = await request(app).get('/me').set(bearer(fan.token));
     assert.ok(!me.body.savedPosts.some((p) => p._id === res.body._id), 'removed from saved lists');
+  });
+
+  it('edits text and photos, keeping likes and comments', async () => {
+    const { body: post } = await createPost(admin.token, { caption: 'Draft' }, [['a.png', 'image/png', PNG], ['b.png', 'image/png', PNG]]);
+    await request(app).post(`/posts/${post._id}/like`).set(bearer(fan.token));
+    const patch = (token, fields, files = 0) => {
+      const req = request(app).patch(`/posts/${post._id}`).set(bearer(token));
+      for (const [k, v] of Object.entries(fields)) req.field(k, v);
+      for (let i = 0; i < files; i++) req.attach('images', PNG, { filename: 'n.png', contentType: 'image/png' });
+      return req;
+    };
+    assert.equal((await patch(fan.token, { caption: 'Hacked' })).status, 403);
+    assert.equal((await patch(admin.token, { caption: ' ' })).status, 400);
+    assert.equal((await patch(admin.token, { keepImages: 'nope' })).status, 400);
+    assert.equal((await patch(admin.token, { body: 'x' }, 3)).status, 400, '2 + 3 photos is too many');
+
+    const [first, second] = post.images;
+    const res = await patch(admin.token, { caption: 'Final', keepImages: JSON.stringify([second, 'https://evil.example/x.png']) }, 1);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.caption, 'Final');
+    assert.equal(res.body.likes, 1);
+    assert.equal(res.body.images.length, 2);
+    assert.equal(res.body.images[0], second);
+    assert.equal(await uploadedFileExists(first), false, 'removed photo is deleted');
+    assert.equal(await uploadedFileExists(second), true);
+    assert.equal((await patch(admin.token, { game: 'Valorant' })).body.images.length, 2, 'photos stay when not mentioned');
   });
 
   it('returns 404 JSON for a missing upload', async () => {

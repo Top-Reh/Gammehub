@@ -7,7 +7,10 @@ import postRoutes from './routes/posts.js';
 import streamRoutes from './routes/streams.js';
 import matchRoutes from './routes/matches.js';
 import userRoutes from './routes/users.js';
-import { UPLOAD_DIR } from './middleware/upload.js';
+import meRoutes from './routes/me.js';
+import adminRoutes from './routes/admin.js';
+import { requireAdmin, requireAuth } from './middleware/auth.js';
+import { saveUploads, serveUpload, uploadImage, UPLOAD_DIR } from './middleware/upload.js';
 
 const MINUTE = 60 * 1000;
 
@@ -19,7 +22,10 @@ const isLocalOrigin = (origin) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.t
 export const DEFAULT_LIMITS = {
   api: { windowMs: MINUTE, limit: 300 }, // everything
   login: { windowMs: 15 * MINUTE, limit: 10 }, // failed logins only
-  signup: { windowMs: 60 * MINUTE, limit: 5 }
+  signup: { windowMs: 60 * MINUTE, limit: 5 },
+  images: { windowMs: MINUTE, limit: 1000 }, // viewing uploaded images
+  upload: { windowMs: 10 * MINUTE, limit: 40 }, // profile saves and single image uploads
+  password: { windowMs: 15 * MINUTE, limit: 10 } // wrong "current password" on the settings page
 };
 
 const limiter = ({ windowMs, limit }, message, extra = {}) =>
@@ -57,15 +63,20 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
   // (curl, server-to-server) are not affected by CORS.
   app.use(cors({ origin: (origin, cb) => cb(null, !origin || originAllowed(origin)) }));
 
+  // Uploaded images, with their own limit: one page can show many of them.
+  app.get(
+    '/uploads/:name',
+    limiter(rate.images, 'Too many requests, please slow down'),
+    serveUpload
+  );
+  app.use('/uploads', express.static(UPLOAD_DIR)); // images from before they moved into the database
+
   app.use(limiter(rate.api, 'Too many requests, please slow down'));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/', (req, res) => {
     res.send('Welcome to the Gaming Web Backend!');
   });
-
-  // Uploaded post images. Files get random names, so they are safe to serve as-is.
-  app.use('/uploads', express.static(UPLOAD_DIR, { fallthrough: false }));
 
   app.use(
     '/',
@@ -76,6 +87,24 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
       signup: limiter(rate.signup, 'Too many accounts created from this network, please try again later')
     })
   );
+  const uploadLimiter = limiter(rate.upload, 'Too many uploads, please try again in a few minutes');
+  app.use(
+    '/me',
+    meRoutes({
+      upload: uploadLimiter,
+      password: limiter(rate.password, 'Too many attempts, please try again in a few minutes', { skipSuccessfulRequests: true })
+    })
+  );
+  app.use('/admin', adminRoutes);
+
+  // POST /uploads (multipart: image) — stores one image for a thumbnail or logo. Admins only;
+  // everyone else's pictures go through PATCH /me, which also cleans up the old ones.
+  app.post('/uploads', requireAuth, requireAdmin, uploadLimiter, uploadImage, async (req, res) => {
+    if (!req.file) return res.status(400).json({ message: 'Choose an image to upload' });
+    const [url] = await saveUploads([req.file], req.user._id);
+    res.status(201).json({ url });
+  });
+
   app.use('/posts', postRoutes);
   app.use('/streams', streamRoutes);
   app.use('/matches', matchRoutes);

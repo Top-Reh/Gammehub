@@ -3,9 +3,9 @@ import mongoose from 'mongoose';
 import Post from '../models/Post.js';
 import Userdata from '../models/Userdata.js';
 import { optionalAuth, requireAuth, requireAdmin } from '../middleware/auth.js';
-import { uploadImages, uploadPath, removeUploads } from '../middleware/upload.js';
+import { MAX_IMAGES, releaseUploads, saveUploads, uploadImages } from '../middleware/upload.js';
 import { check, validate } from '../middleware/validate.js';
-import { commentSchema, createPostSchema, postQuerySchema } from '../validation/schemas.js';
+import { commentSchema, createPostSchema, postQuerySchema, updatePostSchema } from '../validation/schemas.js';
 
 const router = Router();
 const AFTER = { returnDocument: 'after' };
@@ -44,15 +44,9 @@ router.get('/:id', optionalAuth, async (req, res) => {
 // POST /posts (multipart: caption, body, game, images[]) — admins only.
 // requireAdmin runs before the upload so other users can't put files on the server.
 router.post('/', requireAuth, requireAdmin, uploadImages, async (req, res) => {
-  const files = req.files ?? [];
-
-  // Validated after the upload because multipart fields only exist once multer has run;
-  // on failure the just-uploaded files are deleted again.
+  // Validated after the upload because multipart fields only exist once multer has run.
   const { data, error } = check(createPostSchema, req.body);
-  if (error) {
-    removeUploads(files.map(uploadPath));
-    return res.status(400).json(error);
-  }
+  if (error) return res.status(400).json(error);
 
   const post = await Post.create({
     author: req.user._id,
@@ -61,10 +55,37 @@ router.post('/', requireAuth, requireAdmin, uploadImages, async (req, res) => {
     caption: data.caption,
     body: data.body,
     game: data.game,
-    images: files.map(uploadPath)
+    images: await saveUploads(req.files ?? [], req.user._id)
   });
 
   res.status(201).json(serializePost(post, req.user));
+});
+
+// PATCH /posts/:id (multipart: caption?, body?, game?, keepImages? (JSON list), images[]) — admins only.
+router.patch('/:id', requireAuth, requireAdmin, uploadImages, async (req, res) => {
+  const { data, error } = check(updatePostSchema, req.body);
+  if (error) return res.status(400).json(error);
+
+  const post = await Post.findById(req.params.id);
+  if (!post) return res.status(404).json({ message: 'Post not found' });
+
+  const files = req.files ?? [];
+  const before = [...post.images];
+  // Only photos the post already has can be "kept".
+  const kept = data.keepImages ? data.keepImages.filter((src) => before.includes(src)) : before;
+  if (kept.length + files.length > MAX_IMAGES) {
+    return res.status(400).json({ message: `You can attach up to ${MAX_IMAGES} images` });
+  }
+
+  const changes = { images: [...kept, ...(await saveUploads(files, req.user._id))] };
+  for (const key of ['caption', 'body', 'game']) {
+    if (data[key] !== undefined) changes[key] = data[key];
+  }
+  // $set only these fields, so likes and comments arriving meanwhile are not overwritten.
+  const updated = await Post.findByIdAndUpdate(post._id, { $set: changes }, AFTER);
+  await releaseUploads([...before, ...changes.images]);
+  if (!updated) return res.status(404).json({ message: 'Post not found' });
+  res.json(serializePost(updated, req.user));
 });
 
 // POST /posts/:id/like — toggles the current user's like.
@@ -173,7 +194,7 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
   if (!post) {
     return res.status(404).json({ message: 'Post not found' });
   }
-  removeUploads(post.images);
+  await releaseUploads(post.images);
   await Userdata.updateMany({}, { $pull: { savedPosts: post._id, likedPosts: post._id } });
   res.status(204).end();
 });

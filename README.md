@@ -42,7 +42,8 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
 ## Accounts
 
 - Sign up at `/signup`. Every new account is a normal `user`.
-- To make an account an admin (needed for `/admin`):
+- Everyone can change their name, photos, bio, email and password at `/settings`.
+- To make the first admin (needed for `/admin`; after that, admins can promote others under Members):
 
   ```bash
   cd gaming-web-backend
@@ -60,7 +61,7 @@ keeps in `localStorage` and sends as `Authorization: Bearer <token>`.
 - **Headers:** `helmet` sets standard security headers.
 - **CORS:** only the sites in `CORS_ORIGINS` can call the API from a browser (any localhost port when unset).
 - **Rate limits per IP:** 300 requests/minute overall, 10 failed logins per 15 minutes,
-  5 signups per hour. Limits are set in `DEFAULT_LIMITS` in `gaming-web-backend/app.js`.
+  5 signups per hour, 40 uploads per 10 minutes, 10 wrong current passwords per 15 minutes. Limits are set in `DEFAULT_LIMITS` in `gaming-web-backend/app.js`.
   Behind a proxy, set `TRUST_PROXY=1` or every visitor shares one limit.
 - **Validation:** every request body and query is checked with zod schemas
   (`gaming-web-backend/validation/schemas.js`). Errors are returned as
@@ -85,6 +86,17 @@ Don't load demo data into a database used by a public site: the demo password is
 | POST | `/signup` | – | `{ username, email, password, profilePictureUrl? }` → `{ token, user }` |
 | POST | `/login` | – | `{ username, password }` → `{ token, user }` |
 | GET | `/me` | Bearer | Current user with saved/liked posts and following |
+| PATCH | `/me` | Bearer | Multipart: `username?`, `userBio?`, `favoriteGames?` (JSON list), `avatar?` / `cover?` files, or `avatarUrl?` / `coverUrl?` links (`''` removes) |
+| PUT | `/me/email` | Bearer | `{ email, currentPassword }` |
+| PUT | `/me/password` | Bearer | `{ currentPassword, newPassword }` → `{ token }`; other devices are logged out |
+| POST | `/me/logout-others` | Bearer | Logs out every other device → `{ token }` |
+| DELETE | `/me` | Bearer | `{ currentPassword }`. Deletes the account (not for admins) |
+| POST | `/uploads` | Admin | Multipart: `image` → `{ url }`, for thumbnails and logos |
+| GET | `/admin/stats` | Admin | Site totals |
+| GET | `/admin/users?q=&filter=all\|admins\|suspended&page=` | Admin | Members, newest first |
+| PATCH | `/admin/users/:id` | Admin | `{ usertype?, banned? }` (not yourself) |
+| DELETE | `/admin/users/:id` | Admin | Delete a member's account |
+| GET | `/admin/comments` | Admin | Newest 50 comments on any post |
 | GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts |
 | GET | `/posts?author=<id>` | optional | Posts, newest first. With a token, each has `likedByMe` / `savedByMe` |
 | GET | `/posts/:id` | optional | One post |
@@ -93,6 +105,7 @@ Don't load demo data into a database used by a public site: the demo password is
 | POST | `/posts/:id/save` | Bearer | Toggle saved → `{ saved }` |
 | POST | `/posts/:id/share` | – | Count a share → `{ shares }` |
 | POST | `/posts/:id/comments` | Bearer | `{ comment }` (max 500 chars) |
+| PATCH | `/posts/:id` | Admin | Multipart: `caption?`, `body?`, `game?`, `keepImages?` (JSON list of current photos to keep), new `images` |
 | DELETE | `/posts/:id/comments/:commentId` | Bearer | Delete a comment (its author or an admin) |
 | DELETE | `/posts/:id` | Admin | Delete post and its uploaded images |
 | GET | `/streams?status=live\|upcoming\|ended&author=<id>` | – | Streams |
@@ -105,6 +118,8 @@ Don't load demo data into a database used by a public site: the demo password is
 | GET | `/matches/:id` | – | One match |
 | POST | `/matches` | Admin | `{ teamA, teamB, startTime, teamALogo?, teamBLogo?, game?, competition?, thumbnail?, status?, scoreA?, scoreB? }` |
 | PATCH | `/matches/:id` | Admin | Enter the score (`scoreA`, `scoreB`: 0–99 or `null`), set `status`, or fix any detail. Admins can also do this on the match page |
+| DELETE | `/matches/:id` | Admin | Delete match |
 
-Uploaded images are saved in `gaming-web-backend/uploads/` (not committed). That folder is
-lost on hosts with temporary disks, so switch to cloud storage (e.g. Cloudinary or S3) before deploying.
+Uploaded images are stored in MongoDB (the `images` collection) and served at `/uploads/<name>`, so they
+survive restarts on hosts with temporary disks. Browsers shrink photos before uploading. MongoDB Atlas' free
+plan holds 512 MB in total; move to cloud storage (e.g. Cloudinary or S3) if you get close.

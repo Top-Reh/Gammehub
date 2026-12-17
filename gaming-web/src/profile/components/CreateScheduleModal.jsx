@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { api, errorMessage } from '../../api';
+import { toLocalInput } from '../../format';
+import { uploadImage } from '../../images';
+import GameInput from '../../ui/GameInput';
+import ImagePicker from '../../ui/ImagePicker';
 import Modal from '../../ui/Modal';
 import { hostOf, platformOf, safeUrl } from '../../platforms';
 
 const EMPTY_FORM = { title: '', game: '', platform: '', startTime: '', thumbnail: '', url: '', description: '' };
-
-// ISO date -> "2026-12-13T21:00" in the admin's own time zone, for <input type="datetime-local">.
-const toLocalInput = (iso) => {
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
 
 const formFrom = (stream) =>
   stream
@@ -17,7 +15,7 @@ const formFrom = (stream) =>
         title: stream.title ?? '',
         game: stream.game ?? '',
         platform: stream.platform ?? '',
-        startTime: stream.startTime ? toLocalInput(stream.startTime) : '',
+        startTime: toLocalInput(stream.startTime),
         thumbnail: stream.thumbnail ?? '',
         url: stream.url ?? '',
         description: stream.description ?? ''
@@ -55,7 +53,7 @@ function ScheduleForm({ stream, onClose, onSaved }) {
     setError('');
     try {
       // datetime-local has no timezone; convert from the admin's local time to UTC.
-      const body = { ...form, startTime: new Date(form.startTime).toISOString() };
+      const body = { ...form, startTime: new Date(form.startTime).toISOString(), thumbnail: await uploadImage(form.thumbnail) };
       const { data } = editing ? await api.patch(`/streams/${stream._id}`, body) : await api.post('/streams', body);
       onSaved?.(data);
       onClose();
@@ -109,10 +107,7 @@ function ScheduleForm({ stream, onClose, onSaved }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="label" htmlFor="stream-game">Game</label>
-          <input id="stream-game" value={form.game} onChange={set('game')} placeholder="e.g. Mobile Legends" className="input" />
-        </div>
+        <GameInput id="stream-game" value={form.game} onChange={set('game')} />
         <div>
           <label className="label" htmlFor="stream-start">Start time</label>
           <input id="stream-start" type="datetime-local" value={form.startTime} onChange={set('startTime')} className="input [color-scheme:dark]" />
@@ -134,20 +129,20 @@ function ScheduleForm({ stream, onClose, onSaved }) {
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="label" htmlFor="stream-platform">
-            Platform <span className="font-normal text-subtle">(optional)</span>
-          </label>
-          <input id="stream-platform" value={form.platform} onChange={set('platform')} placeholder={detected?.name || 'Filled in from the link'} className="input" />
-        </div>
-        <div>
-          <label className="label" htmlFor="stream-thumb">
-            Thumbnail URL <span className="font-normal text-subtle">(optional)</span>
-          </label>
-          <input id="stream-thumb" type="url" value={form.thumbnail} onChange={set('thumbnail')} placeholder="https://…" className="input" />
-        </div>
+      <div>
+        <label className="label" htmlFor="stream-platform">
+          Platform <span className="font-normal text-subtle">(optional)</span>
+        </label>
+        <input id="stream-platform" value={form.platform} onChange={set('platform')} placeholder={detected?.name || 'Filled in from the link'} className="input" />
       </div>
+
+      <ImagePicker
+        id="stream-thumb"
+        label="Thumbnail"
+        value={form.thumbnail}
+        onChange={(thumbnail) => setForm((prev) => ({ ...prev, thumbnail }))}
+        hint={editing ? undefined : 'Optional. Your profile picture is used when you leave it empty.'}
+      />
     </Modal>
   );
 }

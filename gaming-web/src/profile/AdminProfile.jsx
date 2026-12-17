@@ -7,6 +7,10 @@ import ScheduleCard from './components/ScheduleCard';
 import NotificationPanel from './components/NotificationPanel';
 import CreatePostModal from './components/CreatePostModal';
 import CreateScheduleModal from './components/CreateScheduleModal';
+import MatchesTab from './admin/MatchesTab';
+import MembersTab from './admin/MembersTab';
+import CommentsTab from './admin/CommentsTab';
+import useFetch from '../useFetch';
 import { adminNotifications } from './data/mockData';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth/useAuth';
@@ -14,7 +18,7 @@ import { CalendarIcon, PencilIcon, PlusIcon, TrashIcon } from '../ui/Icons';
 import { Link } from 'react-router-dom';
 import { profilePath } from '../paths';
 
-const TABS = ['Posts', 'Schedule', 'Notifications'];
+const TABS = ['Posts', 'Schedule', 'Matches', 'Members', 'Comments', 'Notifications'];
 
 const EmptyState = ({ children }) => (
   <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted sm:col-span-2 lg:col-span-3">
@@ -22,11 +26,31 @@ const EmptyState = ({ children }) => (
   </p>
 );
 
+// Own content, or everyone's: admins can manage both.
+const ScopeToggle = ({ everyone, onChange }) => (
+  <div className="mt-5 flex gap-1" role="group" aria-label="Show">
+    {[[false, 'Mine'], [true, 'Everyone']].map(([value, label]) => (
+      <button
+        key={label}
+        type="button"
+        aria-pressed={everyone === value}
+        onClick={() => onChange(value)}
+        className={`btn btn-sm ${everyone === value ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'}`}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+);
+
 // Rendered inside <ProtectedRoute adminOnly>, so the user is always an admin.
 export default function AdminProfile() {
   const { user } = useAuth();
   const [active, setActive] = useState('Posts');
-  const [postModalOpen, setPostModalOpen] = useState(false);
+  const [everyone, setEveryone] = useState(false);
+  const { data: site, reload: reloadSite } = useFetch('/admin/stats', { initial: null });
+  // null = closed, 'new' = write a post, or the post being edited.
+  const [postModal, setPostModal] = useState(null);
   // null = closed, 'new' = schedule a stream, or the stream being edited.
   const [scheduleModal, setScheduleModal] = useState(null);
   const [posts, setPosts] = useState([]);
@@ -34,22 +58,26 @@ export default function AdminProfile() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([
-      api.get('/posts', { params: { author: user._id } }),
-      api.get('/streams', { params: { author: user._id } })
-    ])
+    let cancelled = false;
+    const params = everyone ? {} : { author: user._id };
+    Promise.all([api.get('/posts', { params }), api.get('/streams', { params })])
       .then(([postRes, streamRes]) => {
+        if (cancelled) return;
         setPosts(postRes.data);
         setStreams(streamRes.data);
       })
-      .catch((err) => setError(errorMessage(err, 'Unable to load your posts and streams.')));
-  }, [user._id]);
+      .catch((err) => !cancelled && setError(errorMessage(err, 'Unable to load posts and streams.')));
+    return () => {
+      cancelled = true;
+    };
+  }, [user._id, everyone]);
 
   const deletePost = async (post) => {
     if (!window.confirm(`Delete "${post.caption}"? This cannot be undone.`)) return;
     try {
       await api.delete(`/posts/${post._id}`);
       setPosts((list) => list.filter((p) => p._id !== post._id));
+      reloadSite();
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -59,6 +87,7 @@ export default function AdminProfile() {
     try {
       const { data } = await api.patch(`/streams/${stream._id}`, { status });
       setStreams((list) => list.map((s) => (s._id === data._id ? data : s)));
+      reloadSite();
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -77,18 +106,31 @@ export default function AdminProfile() {
   const header = {
     username: user.username,
     profilePictureUrl: user.profilePictureUrl || '',
+    coverPictureUrl: user.coverPictureUrl || '',
     bio: user.userBio || '',
+    favoriteGames: user.favoriteGames,
     isAdmin: true
   };
+  // The whole site, not just this admin.
   const stats = {
-    posts: posts.length,
-    likes: posts.reduce((sum, p) => sum + (p.likes ?? 0), 0),
-    upcoming: streams.filter((s) => s.status === 'upcoming').length,
-    live: streams.filter((s) => s.status === 'live').length
+    members: site?.members ?? '–',
+    'new this week': site?.newMembers ?? '–',
+    posts: site?.posts ?? '–',
+    comments: site?.comments ?? '–',
+    likes: site?.likes ?? '–',
+    'live streams': site?.live ?? '–',
+    'open matches': site?.upcomingMatches ?? '–',
+    results: site?.finishedMatches ?? '–'
   };
 
-  const saveStream = (saved) =>
-    setStreams((list) => (list.some((s) => s._id === saved._id) ? list.map((s) => (s._id === saved._id ? saved : s)) : [saved, ...list]));
+  // Replaces an edited item in a list, or puts a new one first.
+  const upsert = (saved) => (list) =>
+    list.some((x) => x._id === saved._id) ? list.map((x) => (x._id === saved._id ? saved : x)) : [saved, ...list];
+  const savePost = (saved) => {
+    setPosts(upsert(saved));
+    reloadSite();
+  };
+  const saveStream = (saved) => setStreams(upsert(saved));
 
   const streamActions = (stream) => (
     <>
@@ -121,12 +163,13 @@ export default function AdminProfile() {
   return (
     <div className="container-page py-6 sm:py-10">
       <ProfileHeader user={header}>
-        <button onClick={() => setPostModalOpen(true)} className="btn btn-primary">
+        <button onClick={() => setPostModal('new')} className="btn btn-primary">
           <PlusIcon className="size-4" /> New post
         </button>
         <button onClick={() => setScheduleModal('new')} className="btn btn-ghost">
           <CalendarIcon className="size-4" /> Schedule stream
         </button>
+        <Link to="/settings" className="btn btn-ghost">Edit profile</Link>
         <Link to={profilePath(user.username)} className="btn btn-ghost">View public profile</Link>
       </ProfileHeader>
       <StatStrip stats={stats} />
@@ -144,22 +187,24 @@ export default function AdminProfile() {
         counts={{ Posts: posts.length, Schedule: streams.length }}
       />
 
+      {(active === 'Posts' || active === 'Schedule') && <ScopeToggle everyone={everyone} onChange={setEveryone} />}
+
       {active === 'Posts' && (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.length === 0 && <EmptyState>You haven't posted yet.</EmptyState>}
+          {posts.length === 0 && <EmptyState>{everyone ? 'No posts yet.' : "You haven't posted yet."}</EmptyState>}
           {posts.map((p) => (
             <PostCard
               key={p._id}
               post={p}
               actions={
-                <button
-                  onClick={() => deletePost(p)}
-                  className="rounded-lg p-1.5 hover:bg-surface-2 hover:text-danger"
-                  aria-label="Delete post"
-                  title="Delete post"
-                >
-                  <TrashIcon className="size-4" />
-                </button>
+                <>
+                  <button onClick={() => setPostModal(p)} className="rounded-lg p-1.5 hover:bg-surface-2 hover:text-ink" aria-label={`Edit ${p.caption}`} title="Edit post">
+                    <PencilIcon className="size-4" />
+                  </button>
+                  <button onClick={() => deletePost(p)} className="rounded-lg p-1.5 hover:bg-surface-2 hover:text-danger" aria-label="Delete post" title="Delete post">
+                    <TrashIcon className="size-4" />
+                  </button>
+                </>
               }
             />
           ))}
@@ -175,12 +220,16 @@ export default function AdminProfile() {
         </div>
       )}
 
+      {active === 'Matches' && <MatchesTab onChange={reloadSite} />}
+      {active === 'Members' && <MembersTab onChange={reloadSite} />}
+      {active === 'Comments' && <CommentsTab onChange={reloadSite} />}
       {active === 'Notifications' && <NotificationPanel notifications={adminNotifications} />}
 
       <CreatePostModal
-        open={postModalOpen}
-        onClose={() => setPostModalOpen(false)}
-        onCreated={(post) => setPosts((list) => [post, ...list])}
+        open={postModal !== null}
+        post={postModal === 'new' ? null : postModal}
+        onClose={() => setPostModal(null)}
+        onSaved={savePost}
       />
       <CreateScheduleModal
         open={scheduleModal !== null}

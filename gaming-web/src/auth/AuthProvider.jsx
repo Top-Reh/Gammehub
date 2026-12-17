@@ -48,9 +48,12 @@ export function AuthProvider({ children }) {
     }
   }, [logout]);
 
+  // After a password change or "log out other devices" only the new token works.
+  const replaceToken = useCallback((token) => localStorage.setItem(TOKEN_KEY, token), []);
+
   const value = useMemo(
-    () => ({ user, loading, isAdmin: user?.usertype === 'admin', login, signup, logout, refreshUser }),
-    [user, loading, login, signup, logout, refreshUser]
+    () => ({ user, loading, isAdmin: user?.usertype === 'admin', login, signup, logout, refreshUser, updateUser: setUser, replaceToken }),
+    [user, loading, login, signup, logout, refreshUser, replaceToken]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

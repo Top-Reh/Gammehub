@@ -2,10 +2,12 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import Match from '../models/Match.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { releaseUploads } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { createMatchSchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
 
 const router = Router();
+const imagesOf = (match) => [match.thumbnail, match.teamALogo, match.teamBLogo];
 
 router.param('id', (req, res, next, id) => {
   if (!mongoose.isValidObjectId(id)) {
@@ -47,10 +49,21 @@ router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateMatchSche
   if (!match) {
     return res.status(404).json({ message: 'Match not found' });
   }
+  const oldImages = imagesOf(match);
   for (const [key, value] of Object.entries(req.valid.body)) {
     if (value !== undefined) match[key] = value;
   }
-  res.json(await match.save());
+  await match.save();
+  await releaseUploads(oldImages.filter((src) => !imagesOf(match).includes(src)));
+  res.json(match);
+});
+
+// DELETE /matches/:id — admins only.
+router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
+  const match = await Match.findByIdAndDelete(req.params.id);
+  if (!match) return res.status(404).json({ message: 'Match not found' });
+  await releaseUploads(imagesOf(match));
+  res.status(204).end();
 });
 
 export default router;

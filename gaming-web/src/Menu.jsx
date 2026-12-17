@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth/useAuth'
 import Avatar from './Avatar'
 import Logo from './ui/Logo'
-import { CloseIcon, LogoutIcon, MenuIcon, ShieldIcon } from './ui/Icons'
+import { CloseIcon, LogoutIcon, MenuIcon, SettingsIcon, ShieldIcon } from './ui/Icons'
 
 const NAV = [
   { to: '/', label: 'Home' },
@@ -64,6 +64,9 @@ const Menu = () => {
                 <Avatar src={user.profilePictureUrl} name={user.username} className="size-8 rounded-full text-sm" />
                 <span className="max-w-32 truncate text-sm font-medium">{user.username}</span>
               </Link>
+              <Link to="/settings" aria-label="Settings" title="Settings" className="btn btn-ghost btn-sm">
+                <SettingsIcon className="size-4" />
+              </Link>
               <button onClick={handleLogout} className="btn btn-ghost btn-sm" aria-label="Logout">
                 <LogoutIcon className="size-4" />
               </button>
@@ -108,6 +111,9 @@ const Menu = () => {
                       <ShieldIcon className="size-4" /> Dashboard
                     </Link>
                   )}
+                  <Link to="/settings" onClick={close} className="btn btn-ghost justify-start">
+                    <SettingsIcon className="size-4" /> Settings
+                  </Link>
                   <button onClick={handleLogout} className="btn btn-ghost justify-start">
                     <LogoutIcon className="size-4" /> Log out
                   </button>

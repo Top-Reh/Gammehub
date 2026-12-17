@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import Stream from '../models/Stream.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { releaseUploads } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { createStreamSchema, streamQuerySchema, updateStreamSchema } from '../validation/schemas.js';
 import { detectPlatform } from '../validation/platform.js';
@@ -64,6 +65,7 @@ router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateStreamSch
     return res.status(409).json({ message: `A ${stream.status} stream cannot become ${status}` });
   }
 
+  const oldThumbnail = stream.thumbnail;
   for (const [key, value] of Object.entries(details)) {
     if (value !== undefined) stream[key] = value;
   }
@@ -73,6 +75,7 @@ router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateStreamSch
     if (status === 'live') stream.startTime = new Date();
   }
   await stream.save();
+  if (stream.thumbnail !== oldThumbnail) await releaseUploads([oldThumbnail]);
   res.json(stream);
 });
 
@@ -80,6 +83,7 @@ router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateStreamSch
 router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
   const stream = await Stream.findByIdAndDelete(req.params.id);
   if (!stream) return res.status(404).json({ message: 'Stream not found' });
+  await releaseUploads([stream.thumbnail]);
   res.status(204).end();
 });
 
