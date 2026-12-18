@@ -62,6 +62,7 @@ export default function MatchesTab({ onChange }) {
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
                 <span className={m.status === 'live' ? 'badge-live' : 'chip capitalize'}>{m.status === 'live' ? 'LIVE' : m.status}</span>
                 {isOverdue(m, now) && <span className="chip border-danger/40 text-danger">Needs a result · hidden from visitors</span>}
+                {m.source && <span className="chip" title={`Updated from ${m.source}. Anything you change by hand is kept.`}>Automatic</span>}
                 <GameTag game={m.game} />
                 {[m.competition, formatWhen(m.startTime)].filter(Boolean).join(' · ')}
               </div>

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import Match from '../models/Match.js';
+import Match, { VISIBLE } from '../models/Match.js';
 import Post from '../models/Post.js';
 import Stream from '../models/Stream.js';
 import Userdata from '../models/Userdata.js';
@@ -36,8 +36,8 @@ router.get('/stats', async (req, res) => {
       { $group: { _id: null, likes: { $sum: '$likes' }, comments: { $sum: { $size: { $ifNull: ['$comments', []] } } } } }
     ]),
     Stream.countDocuments({ status: 'live' }),
-    Match.countDocuments({ status: { $ne: 'finished' } }),
-    Match.countDocuments({ status: 'finished' })
+    Match.countDocuments({ ...VISIBLE, status: { $ne: 'finished' } }),
+    Match.countDocuments({ ...VISIBLE, status: 'finished' })
   ]);
   const { likes = 0, comments = 0 } = totals[0] ?? {};
   res.json({ members, newMembers, posts, likes, comments, live, upcomingMatches, finishedMatches });

@@ -76,7 +76,13 @@ overrides it.
 
 **Backend: a Node host** (Render, Railway...), because Pages only serves static files. Root directory
 `gaming-web-backend`, build `npm install`, start `npm start`, and these environment variables:
-`MONGO_URI`, `JWT_SECRET`, `CORS_ORIGINS=https://top-reh.github.io`, `TRUST_PROXY=1`.
+`MONGO_URI`, `JWT_SECRET`, `CORS_ORIGINS=https://top-reh.github.io`, `TRUST_PROXY=1`,
+and optionally `PANDASCORE_TOKEN` (see below).
+
+**Automatic matches:** with a free [PandaScore](https://app.pandascore.co/dashboard) token in `PANDASCORE_TOKEN`, the
+backend brings in Mobile Legends matches, scores, logos and stream links when it starts and every 3 minutes. Fields an
+admin corrects are no longer overwritten, and deleted matches stay away. PandaScore's terms require the text
+"Source: PandaScore" wherever this data is shown.
 Don't load demo data into a database used by a public site: the demo password is in this file.
 
 ## API

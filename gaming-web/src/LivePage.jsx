@@ -4,6 +4,8 @@ import { StreamSection } from './StreamList'
 import { formatWhen } from './format'
 import { ALL_GAMES, gameChips, matchesGame } from './games'
 import GameChips from './ui/GameChips'
+import SectionHeader from './ui/SectionHeader'
+import GameGroups from './match/GameGroups'
 
 // Keeps only the streams of the chosen game, but leaves the loading/error state as it is.
 const filtered = (state, game) => ({ ...state, data: state.data.filter((s) => matchesGame(s, game)) })
@@ -11,14 +13,16 @@ const filtered = (state, game) => ({ ...state, data: state.data.filter((s) => ma
 const LivePage = () => {
   const live = useFetch('/streams', { params: { status: 'live' } })
   const upcoming = useFetch('/streams', { params: { status: 'upcoming' } })
+  const { data: matches } = useFetch('/matches')
   const [game, setGame] = useState(ALL_GAMES)
+  const playing = matches.filter((m) => m.status === 'live' && matchesGame(m, game))
 
   // One chip per game that is live or coming up, busiest first.
-  const games = gameChips([...live.data, ...upcoming.data])
+  const games = gameChips([...live.data, ...upcoming.data, ...matches.filter((m) => m.status === 'live')])
   const next = filtered(upcoming, game).data[0]
   const nobody = next
-    ? `No one is live right now. Next: “${next.title}”, ${formatWhen(next.startTime)}.`
-    : 'No one is live right now. Follow a host and you’ll hear the moment they go live.'
+    ? `No host is live right now. Next: “${next.title}”, ${formatWhen(next.startTime)}.`
+    : 'No host is live right now. Follow one and you’ll hear the moment they go live.'
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -39,6 +43,12 @@ const LivePage = () => {
       )}
 
       <div className="space-y-12">
+        {playing.length > 0 && (
+          <section aria-label="Matches being played">
+            <SectionHeader title="Matches being played" count={playing.length} />
+            <GameGroups matches={playing} />
+          </section>
+        )}
         <StreamSection status="live" state={filtered(live, game)} layout="grid-3" title="Live now" emptyText={nobody} showCount />
         <StreamSection status="upcoming" state={filtered(upcoming, game)} layout="grid-3" title="Coming up" link="/schedule" linkText="Full schedule" />
       </div>

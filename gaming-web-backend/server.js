@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import connectDB from './config/db.js';
 import { createApp, parseOrigins } from './app.js';
+import { startMatchSync } from './services/pandascore.js';
 
 dotenv.config();
 
@@ -20,6 +21,7 @@ const startServer = async () => {
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);
     });
+    startMatchSync(process.env.PANDASCORE_TOKEN?.trim());
   } catch (error) {
     console.error('Failed to start backend server:', error);
     process.exit(1);

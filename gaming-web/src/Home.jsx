@@ -14,14 +14,13 @@ import { useAuth } from './auth/useAuth'
 import Countdown from './ui/Countdown'
 
 // Shown in the hero while nobody is live: whatever starts first, a match or a stream.
-function NextUp() {
+function NextUp({ matches }) {
   const streams = useFetch('/streams', { params: { status: 'upcoming' } })
-  const matches = useFetch('/matches')
   if (streams.loading || matches.loading) return <div className="skeleton aspect-video" />
 
   const next = [
     ...streams.data.map((s) => ({ kind: 'Next stream', title: s.title, about: s.username, startTime: s.startTime, to: streamPath(s._id) })),
-    ...matches.data.map((m) => ({ kind: m.status === 'live' ? 'Match on now' : 'Next match', title: `${m.teamA} vs ${m.teamB}`, about: m.competition, startTime: m.startTime, to: matchPath(m._id) }))
+    ...matches.data.map((m) => ({ kind: m.status === 'live' ? 'Match on now' : 'Next match', title: `${m.teamA} vs ${m.teamB}`, about: m.competition, startTime: m.startTime, source: m.source, to: matchPath(m._id) }))
   ].sort((a, b) => new Date(a.startTime) - new Date(b.startTime))[0]
 
   if (!next) {
@@ -39,16 +38,19 @@ function NextUp() {
       <p className="mt-3 break-words font-display text-xl font-semibold group-hover:text-brand sm:text-2xl">{next.title}</p>
       <p className="mb-5 mt-1 text-sm text-muted">{[next.about, formatWhen(next.startTime)].filter(Boolean).join(' · ')}</p>
       <Countdown to={next.startTime}><p className="text-sm text-muted">{next.kind === 'Match on now' ? 'Being played right now' : 'Starting any minute now…'}</p></Countdown>
+      {next.source && <p className="mt-4 text-xs text-subtle">Source: {next.source}</p>}
     </Link>
   )
 }
 
 // Big intro with the most-watched live stream on the right, or what's next.
-function Hero({ live }) {
+function Hero({ live, matches }) {
   const { user } = useAuth()
   const featured = live.data[0]
   const liveCount = live.data.length
   const quiet = liveCount === 0 && !live.loading
+  const playing = matches.data.filter((m) => m.status === 'live').length
+  const on = !quiet || playing > 0
 
   return (
     <section className="relative overflow-hidden rounded-3xl border border-line bg-surface">
@@ -56,9 +58,9 @@ function Hero({ live }) {
       <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-brand/10 blur-3xl" />
       <div className="relative grid grid-cols-1 items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <span className={`chip ${quiet ? '' : 'border-live/30 bg-live/10 text-live'}`}>
-            <span className={`size-1.5 rounded-full ${quiet ? 'bg-subtle' : 'bg-live'}`} />
-            {quiet ? 'No one is live right now' : liveCount === 0 ? 'Checking who’s live…' : `${liveCount} ${liveCount === 1 ? 'channel' : 'channels'} live now`}
+          <span className={`chip ${!on ? '' : 'border-live/30 bg-live/10 text-live'}`}>
+            <span className={`size-1.5 rounded-full ${!on ? 'bg-subtle' : 'bg-live'}`} />
+            {quiet ? (playing ? `${playing} ${playing === 1 ? 'match' : 'matches'} being played now` : 'No one is live right now') : liveCount === 0 ? 'Checking who’s live…' : `${liveCount} ${liveCount === 1 ? 'channel' : 'channels'} live now`}
           </span>
           <h1 className="mt-5 font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
             Every match.<br />Every stream.<br /><span className="text-brand">One place.</span>
@@ -98,7 +100,7 @@ function Hero({ live }) {
             </div>
           </Link>
         ) : (
-          live.loading ? <div className="skeleton aspect-video" /> : <NextUp />
+          live.loading ? <div className="skeleton aspect-video" /> : <NextUp matches={matches} />
         )}
       </div>
     </section>
@@ -108,16 +110,17 @@ function Hero({ live }) {
 const Home = () => {
   const { user } = useAuth()
   const live = useFetch('/streams', { params: { status: 'live' } })
+  const matches = useFetch('/matches')
 
   return (
     <div className="container-page space-y-16 py-8 sm:py-10">
-      <Hero live={live} />
+      <Hero live={live} matches={matches} />
 
       <StreamSection status="live" state={live} limit={4} link="/live" showCount hideEmpty />
 
       <div className="grid grid-cols-1 gap-10 empty:hidden lg:grid-cols-2 lg:[&>:only-child]:col-span-2">
         <MatchList title="Upcoming matches" initial={4} link="/schedule" hideEmpty />
-        <LatestResults perGame={2} hideEmpty />
+        <LatestResults perGame={4} hideEmpty />
       </div>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">

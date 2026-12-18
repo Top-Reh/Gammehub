@@ -69,7 +69,7 @@ function Meta({ match }) {
   else right = <span>{formatWhen(match.startTime)}</span>;
   return (
     <div className="mb-2 flex items-center justify-between gap-3 eyebrow">
-      <span className="truncate">{match.competition || 'Match'}</span>
+      <span className="truncate">{[match.competition || 'Match', match.stage].filter(Boolean).join(' · ')}</span>
       <span className="shrink-0">{right}</span>
     </div>
   );

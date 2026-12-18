@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import Match from '../models/Match.js';
+import Match, { VISIBLE } from '../models/Match.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { releaseUploads } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { currentMatches } from '../services/freshness.js';
+import { SYNCED } from '../services/pandascore.js';
 import { createMatchSchema, matchQuerySchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
 
 const router = Router();
@@ -21,20 +22,20 @@ router.param('id', (req, res, next, id) => {
 // passed without a result are left out, unless overdue=1 (the admin dashboard, to enter scores).
 router.get('/', validate({ query: matchQuerySchema }), async (req, res) => {
   const filter = req.valid.query.overdue ? { status: { $ne: 'finished' } } : currentMatches();
-  res.json(await Match.find(filter).sort({ startTime: 1 }).limit(50));
+  res.json(await Match.find({ ...VISIBLE, ...filter }).sort({ startTime: 1 }).limit(50));
 });
 
 // GET /matches/results?game=&limit= — finished matches, most recent first.
 router.get('/results', validate({ query: resultsQuerySchema }), async (req, res) => {
   const { game, limit } = req.valid.query;
-  const filter = { status: 'finished' };
+  const filter = { ...VISIBLE, status: 'finished' };
   if (game) filter.game = game;
   res.json(await Match.find(filter).sort({ startTime: -1 }).limit(limit));
 });
 
 // GET /matches/:id — one match (finished ones too), for its detail page.
 router.get('/:id', async (req, res) => {
-  const match = await Match.findById(req.params.id);
+  const match = await Match.findOne({ ...VISIBLE, _id: req.params.id });
   if (!match) {
     return res.status(404).json({ message: 'Match not found' });
   }
@@ -48,13 +49,18 @@ router.post('/', requireAuth, requireAdmin, validate({ body: createMatchSchema }
 
 // PATCH /matches/:id — admins enter the score, change the status or fix details.
 router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateMatchSchema }), async (req, res) => {
-  const match = await Match.findById(req.params.id);
+  const match = await Match.findOne({ ...VISIBLE, _id: req.params.id });
   if (!match) {
     return res.status(404).json({ message: 'Match not found' });
   }
   const oldImages = imagesOf(match);
   for (const [key, value] of Object.entries(req.valid.body)) {
     if (value !== undefined) match[key] = value;
+  }
+  // Corrections to an automatic match are kept: those fields are no longer updated.
+  if (match.externalId) {
+    const corrected = SYNCED.filter((key) => match.isModified(key));
+    match.edited = [...new Set([...(match.edited ?? []), ...corrected])];
   }
   await match.save();
   await releaseUploads(oldImages.filter((src) => !imagesOf(match).includes(src)));
@@ -63,7 +69,11 @@ router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateMatchSche
 
 // DELETE /matches/:id — admins only.
 router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
-  const match = await Match.findByIdAndDelete(req.params.id);
+  const { id } = req.params;
+  // An automatic match is only hidden, or the next update would add it again.
+  const match =
+    (await Match.findOneAndUpdate({ ...VISIBLE, _id: id, externalId: { $type: 'string' } }, { hidden: true })) ??
+    (await Match.findOneAndDelete({ _id: id, externalId: { $exists: false } }));
   if (!match) return res.status(404).json({ message: 'Match not found' });
   await releaseUploads(imagesOf(match));
   res.status(204).end();

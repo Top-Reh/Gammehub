@@ -16,8 +16,33 @@ const matchSchema = new mongoose.Schema({
   startTime: { type: Date, required: true },
   // Series score (maps / games won). null until the match has a score.
   scoreA: { type: Number, min: 0, default: null },
-  scoreB: { type: Number, min: 0, default: null }
-}, { timestamps: true });
+  scoreB: { type: Number, min: 0, default: null },
+  stage: { type: String, default: '' }, // e.g. "Playoffs"
+  bestOf: { type: Number, default: null },
+  // Where to watch, official broadcasts first.
+  streams: [{ _id: false, url: String, language: String, official: Boolean }],
+
+  // Only on matches that were brought in automatically (services/pandascore.js):
+  source: String, // shown on the site, e.g. "PandaScore"
+  externalId: String, // their id for the match
+  edited: { type: [String], default: undefined }, // fields an admin corrected; these are no longer updated
+  hidden: Boolean, // deleted by an admin; kept so it isn't brought in again
+  canceled: Boolean
+}, {
+  timestamps: true,
+  toJSON: {
+    transform: (doc, ret) => {
+      for (const key of ['externalId', 'edited', 'hidden', 'canceled', '__v']) delete ret[key];
+      return ret;
+    }
+  }
+});
+
+// Matches added by hand have no externalId, so the index only covers the others.
+matchSchema.index({ externalId: 1 }, { unique: true, partialFilterExpression: { externalId: { $type: 'string' } } });
+
+// Filter for matches that exist as far as anyone using the site is concerned.
+export const VISIBLE = { hidden: { $ne: true }, canceled: { $ne: true } };
 
 const Match = mongoose.model('Match', matchSchema);
 

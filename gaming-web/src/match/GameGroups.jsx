@@ -1,6 +1,7 @@
 import { GameBadge } from '../ui/GameTag';
 import { gameStyle, groupByGame } from '../games';
 import MatchRow from './MatchRow';
+import MatchSource from './MatchSource';
 
 // Placeholder while matches load.
 export const GroupSkeleton = ({ rows = 3 }) => (
@@ -45,6 +46,7 @@ export default function GameGroups({ matches, perGame, moreLink }) {
           </section>
         );
       })}
+      <MatchSource matches={matches} />
     </div>
   );
 }

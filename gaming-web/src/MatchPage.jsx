@@ -7,7 +7,9 @@ import SectionStatus from './SectionStatus';
 import MatchList from './MatchList';
 import Countdown from './ui/Countdown';
 import GameTag from './ui/GameTag';
+import MatchSource from './match/MatchSource';
 import ResultEditor from './match/ResultEditor';
+import WatchLinks from './match/WatchLinks';
 import { hasScore, winnerOf } from './match/score';
 import { gameStyle } from './games';
 import { formatLongDate, formatTime } from './format';
@@ -73,6 +75,8 @@ function MatchView({ match, onChange }) {
             <div className="flex flex-wrap items-center justify-center gap-2">
               <GameTag game={match.game} />
               {match.competition && <span className="chip">{match.competition}</span>}
+              {match.stage && <span className="chip">{match.stage}</span>}
+              {match.bestOf > 0 && <span className="chip">Best of {match.bestOf}</span>}
             </div>
 
             <h1 className="sr-only">{match.teamA} vs {match.teamB}</h1>
@@ -97,11 +101,13 @@ function MatchView({ match, onChange }) {
                 </div>
               )}
               {match.status === 'live' && <p className="mt-4 text-sm text-muted">This match is being played right now.</p>}
+              <WatchLinks match={match} />
               {finished && (
                 <Link to={`/results?game=${encodeURIComponent(match.game || 'Other')}`} className="btn btn-ghost mt-6">
                   More {match.game || ''} results
                 </Link>
               )}
+              <MatchSource matches={[match]} className="mt-6" />
             </div>
           </div>
         </section>
