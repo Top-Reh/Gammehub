@@ -54,6 +54,7 @@ export default function AdminProfile() {
   const [postModal, setPostModal] = useState(null);
   // null = closed, 'new' = schedule a stream, or the stream being edited.
   const [scheduleModal, setScheduleModal] = useState(null);
+  const [needsLink, setNeedsLink] = useState(false); // the stream was about to go live without a link
   const [posts, setPosts] = useState([]);
   const [streams, setStreams] = useState([]);
   const [error, setError] = useState('');
@@ -85,6 +86,11 @@ export default function AdminProfile() {
   };
 
   const setStreamStatus = async (stream, status) => {
+    if (status === 'live' && !stream.url) {
+      setNeedsLink(true);
+      setScheduleModal(stream);
+      return;
+    }
     try {
       const { data } = await api.patch(`/streams/${stream._id}`, { status });
       setStreams((list) => list.map((s) => (s._id === data._id ? data : s)));
@@ -235,7 +241,11 @@ export default function AdminProfile() {
       <CreateScheduleModal
         open={scheduleModal !== null}
         stream={scheduleModal === 'new' ? null : scheduleModal}
-        onClose={() => setScheduleModal(null)}
+        notice={needsLink ? 'Add the stream link and save. Then you can go live.' : ''}
+        onClose={() => {
+          setScheduleModal(null);
+          setNeedsLink(false);
+        }}
         onSaved={saveStream}
       />
     </div>

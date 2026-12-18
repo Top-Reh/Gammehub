@@ -7,11 +7,12 @@
 // again removes everything they own and starts fresh. Other data is left alone.
 //
 // Every demo account shares one password: DEMO_PASSWORD from .env, or "demo-password".
-// Never run this against a production database.
+// Only runs against a database on this computer.
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 
+import { requireLocalDatabase } from './localOnly.js';
 import Userdata from '../models/Userdata.js';
 import Post from '../models/Post.js';
 import Stream from '../models/Stream.js';
@@ -22,6 +23,7 @@ import upcomingStreams from '../seed-data/upcomingStreams.js';
 import sampleMatches from '../seed-data/matches.js';
 
 dotenv.config();
+requireLocalDatabase(process.env.MONGO_URI);
 
 if (process.env.NODE_ENV === 'production') {
   console.error('Refusing to load demo data with NODE_ENV=production.');

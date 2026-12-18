@@ -15,8 +15,8 @@ Requires Node.js 20+ and a MongoDB database (local or Atlas).
 cd gaming-web-backend
 npm install
 cp .env.example .env   # then fill in MONGO_URI and JWT_SECRET
-npm run seed           # load sample posts, streams and matches (keeps anything admins created)
-npm run seed:demo      # optional: demo accounts, posts, comments and streams (dev databases only)
+npm run seed           # local database only: sample posts, streams and matches (replaces ALL matches)
+npm run seed:demo      # optional: local database only: demo accounts, posts, comments and streams
 npm run dev            # http://localhost:3000
 npm test               # API tests (in-memory MongoDB, no .env needed)
 ```
@@ -113,12 +113,12 @@ Don't load demo data into a database used by a public site: the demo password is
 | PATCH | `/posts/:id` | Admin | Multipart: `caption?`, `body?`, `game?`, `keepImages?` (JSON list of current photos to keep), new `images` |
 | DELETE | `/posts/:id/comments/:commentId` | Bearer | Delete a comment (its author or an admin) |
 | DELETE | `/posts/:id` | Admin | Delete post and its uploaded images |
-| GET | `/streams?status=live\|upcoming\|ended&author=<id>` | – | Streams |
+| GET | `/streams?status=live\|upcoming\|ended&author=<id>` | – | Streams. `upcoming` leaves out ones more than 3 hours late; a stream left live for 12 hours is ended automatically |
 | GET | `/streams/:id` | – | One stream |
 | POST | `/streams` | Admin | `{ title, startTime, game?, platform?, thumbnail?, url?, description? }`. `url` is where the stream really runs (YouTube, Twitch, X…); the platform is detected from it when left empty |
-| PATCH | `/streams/:id` | Admin | Edit any of the fields above, and/or `status`: upcoming → live → ended (or upcoming → ended) |
+| PATCH | `/streams/:id` | Admin | Edit any of the fields above, and/or `status`: upcoming → live → ended (or upcoming → ended). Going live needs a `url` |
 | DELETE | `/streams/:id` | Admin | Delete stream |
-| GET | `/matches` | – | Upcoming and live matches, soonest first |
+| GET | `/matches?overdue=1` | – | Upcoming and live matches, soonest first. Upcoming ones more than 3 hours past their start, and ones live for over 12 hours, are only listed with `overdue=1` |
 | GET | `/matches/results?game=&limit=` | – | Finished matches with scores, most recent first (limit 1–100, default 60) |
 | GET | `/matches/:id` | – | One match |
 | POST | `/matches` | Admin | `{ teamA, teamB, startTime, teamALogo?, teamBLogo?, game?, competition?, thumbnail?, status?, scoreA?, scoreB? }` |

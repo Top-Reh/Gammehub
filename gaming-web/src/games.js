@@ -50,8 +50,11 @@ export function gameChips(items) {
 
 export const matchesGame = (item, game) => game === ALL_GAMES || (item.game || 'Other') === game;
 
+// The game this site is about first: filled in for new posts, streams and matches.
+export const MAIN_GAME = 'Mobile Legends';
+
 // Suggestions in game fields and on the settings page.
 export const GAME_OPTIONS = [
-  'Mobile Legends', 'PUBG Mobile', 'Valorant', 'Free Fire', 'Call of Duty',
+  MAIN_GAME, 'PUBG Mobile', 'Valorant', 'Free Fire', 'Call of Duty',
   'League of Legends', 'Dota 2', 'Counter-Strike 2', 'EA FC'
 ];

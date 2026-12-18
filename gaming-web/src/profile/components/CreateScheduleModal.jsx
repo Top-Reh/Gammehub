@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { api, errorMessage } from '../../api';
 import { toLocalInput } from '../../format';
+import { MAIN_GAME } from '../../games';
 import { uploadImage } from '../../images';
 import GameInput from '../../ui/GameInput';
 import ImagePicker from '../../ui/ImagePicker';
 import Modal from '../../ui/Modal';
 import { hostOf, platformOf, safeUrl } from '../../platforms';
 
-const EMPTY_FORM = { title: '', game: '', platform: '', startTime: '', thumbnail: '', url: '', description: '' };
+const EMPTY_FORM = { title: '', game: MAIN_GAME, platform: '', startTime: '', thumbnail: '', url: '', description: '' };
 
 const formFrom = (stream) =>
   stream
@@ -22,18 +23,18 @@ const formFrom = (stream) =>
       }
     : EMPTY_FORM;
 
-// Schedule a new stream, or edit one when `stream` is given.
+// Schedule a new stream, or edit one when `stream` is given. `notice` is shown as the first message.
 // `onSaved(stream)` receives the stream as the server returns it.
-export default function CreateScheduleModal({ open, stream, onClose, onSaved }) {
+export default function CreateScheduleModal({ open, stream, notice, onClose, onSaved }) {
   if (!open) return null;
   // Keyed so the form starts fresh each time it opens for a different stream.
-  return <ScheduleForm key={stream?._id ?? 'new'} stream={stream} onClose={onClose} onSaved={onSaved} />;
+  return <ScheduleForm key={stream?._id ?? 'new'} stream={stream} notice={notice} onClose={onClose} onSaved={onSaved} />;
 }
 
-function ScheduleForm({ stream, onClose, onSaved }) {
+function ScheduleForm({ stream, notice = '', onClose, onSaved }) {
   const editing = Boolean(stream);
   const [form, setForm] = useState(() => formFrom(stream));
-  const [error, setError] = useState('');
+  const [error, setError] = useState(notice);
   const [submitting, setSubmitting] = useState(false);
 
   const set = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));

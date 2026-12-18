@@ -5,7 +5,7 @@ import StreamCard, { StreamCardSkeleton } from './ui/StreamCard';
 
 const COPY = {
   live: { title: 'Live now', empty: 'Nobody is live right now. Check the schedule for what’s next.' },
-  upcoming: { title: 'Upcoming streams', empty: 'No streams scheduled yet.' }
+  upcoming: { title: 'Upcoming streams', empty: 'Nothing scheduled yet. Follow a host to hear when that changes.' }
 };
 
 const LAYOUTS = {
@@ -15,10 +15,12 @@ const LAYOUTS = {
 };
 
 // Renders already-fetched streams. `state` is a useFetch result.
-export function StreamSection({ status = 'live', state, layout = 'grid', limit, title, link, linkText, showCount = false, excludeId }) {
+// hideEmpty leaves the whole section out when there is nothing in it.
+export function StreamSection({ status = 'live', state, layout = 'grid', limit, title, link, linkText, showCount = false, excludeId, emptyText, hideEmpty = false }) {
   const copy = COPY[status];
   const { loading, error, reload } = state;
   const data = excludeId ? state.data.filter((s) => s._id !== excludeId) : state.data;
+  if (hideEmpty && !loading && !error && data.length === 0) return null;
   const streams = limit ? data.slice(0, limit) : data;
   const variant = layout === 'list' ? 'compact' : 'card';
 
@@ -33,7 +35,7 @@ export function StreamSection({ status = 'live', state, layout = 'grid', limit, 
         </div>
       ) : (
         <>
-          <SectionStatus error={error} isEmpty={!loading && data.length === 0} emptyText={copy.empty} onRetry={reload} />
+          <SectionStatus error={error} isEmpty={!loading && data.length === 0} emptyText={emptyText ?? copy.empty} onRetry={reload} />
           {streams.length > 0 && (
             <div className={LAYOUTS[layout]}>
               {streams.map((stream) => (

@@ -6,11 +6,12 @@ import GameGroups, { GroupSkeleton } from './match/GameGroups';
 
 // Upcoming and live matches, grouped under their game. Shows `initial` matches,
 // then a "show more" button.
-const MatchList = ({ title = 'Upcoming matches', initial = 3, link, linkText = 'Full schedule', excludeId }) => {
+const MatchList = ({ title = 'Upcoming matches', initial = 3, link, linkText = 'Full schedule', excludeId, hideEmpty = false }) => {
   const { data: all, loading, error, reload } = useFetch('/matches');
   const matches = excludeId ? all.filter((m) => m._id !== excludeId) : all;
   const [showAll, setShowAll] = useState(false);
 
+  if (hideEmpty && !loading && !error && matches.length === 0) return null;
   const visible = showAll ? matches : matches.slice(0, initial);
   const hidden = matches.length - initial;
 

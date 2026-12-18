@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { streamPath } from './paths'
+import { matchPath, streamPath } from './paths'
 import useFetch from './useFetch'
 import StreamList, { StreamSection } from './StreamList'
 import MatchList from './MatchList'
@@ -8,15 +8,47 @@ import LatestResults from './match/LatestResults'
 import PostFeed from './PostFeed'
 import SectionHeader from './ui/SectionHeader'
 import { mediaUrl } from './api'
-import { compactNumber } from './format'
+import { compactNumber, formatWhen } from './format'
 import { CalendarIcon, EyeIcon } from './ui/Icons'
 import { useAuth } from './auth/useAuth'
+import Countdown from './ui/Countdown'
 
-// Big intro with the most-watched live stream on the right.
+// Shown in the hero while nobody is live: whatever starts first, a match or a stream.
+function NextUp() {
+  const streams = useFetch('/streams', { params: { status: 'upcoming' } })
+  const matches = useFetch('/matches')
+  if (streams.loading || matches.loading) return <div className="skeleton aspect-video" />
+
+  const next = [
+    ...streams.data.map((s) => ({ kind: 'Next stream', title: s.title, about: s.username, startTime: s.startTime, to: streamPath(s._id) })),
+    ...matches.data.map((m) => ({ kind: m.status === 'live' ? 'Match on now' : 'Next match', title: `${m.teamA} vs ${m.teamB}`, about: m.competition, startTime: m.startTime, to: matchPath(m._id) }))
+  ].sort((a, b) => new Date(a.startTime) - new Date(b.startTime))[0]
+
+  if (!next) {
+    return (
+      <div className="hud flex flex-col justify-center p-6 sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-widest text-brand">The schedule is being prepared</p>
+        <p className="mt-3 font-display text-xl font-semibold sm:text-2xl">The next matches and streams will appear here.</p>
+        <p className="mt-2 text-sm text-muted">Results you can trust, and links straight to the official stream.</p>
+      </div>
+    )
+  }
+  return (
+    <Link to={next.to} className="hud group block p-6 sm:p-8">
+      <p className="text-xs font-semibold uppercase tracking-widest text-brand">{next.kind}</p>
+      <p className="mt-3 break-words font-display text-xl font-semibold group-hover:text-brand sm:text-2xl">{next.title}</p>
+      <p className="mb-5 mt-1 text-sm text-muted">{[next.about, formatWhen(next.startTime)].filter(Boolean).join(' · ')}</p>
+      <Countdown to={next.startTime}><p className="text-sm text-muted">{next.kind === 'Match on now' ? 'Being played right now' : 'Starting any minute now…'}</p></Countdown>
+    </Link>
+  )
+}
+
+// Big intro with the most-watched live stream on the right, or what's next.
 function Hero({ live }) {
   const { user } = useAuth()
   const featured = live.data[0]
   const liveCount = live.data.length
+  const quiet = liveCount === 0 && !live.loading
 
   return (
     <section className="relative overflow-hidden rounded-3xl border border-line bg-surface">
@@ -24,19 +56,19 @@ function Hero({ live }) {
       <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-brand/10 blur-3xl" />
       <div className="relative grid grid-cols-1 items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <span className="chip border-live/30 bg-live/10 text-live">
-            <span className="size-1.5 rounded-full bg-live" />
-            {live.loading && liveCount === 0 ? 'Checking who’s live…' : `${liveCount} ${liveCount === 1 ? 'channel' : 'channels'} live now`}
+          <span className={`chip ${quiet ? '' : 'border-live/30 bg-live/10 text-live'}`}>
+            <span className={`size-1.5 rounded-full ${quiet ? 'bg-subtle' : 'bg-live'}`} />
+            {quiet ? 'No one is live right now' : liveCount === 0 ? 'Checking who’s live…' : `${liveCount} ${liveCount === 1 ? 'channel' : 'channels'} live now`}
           </span>
           <h1 className="mt-5 font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
             Every match.<br />Every stream.<br /><span className="text-brand">One place.</span>
           </h1>
           <p className="mt-4 max-w-md text-muted">
-            Follow live esports, see what’s scheduled next, and keep up with your teams — all in one feed.
+            The home of Mobile Legends esports: who plays next, who won, and a direct link to the official stream.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link to="/live" className="btn btn-primary">Watch live</Link>
-            <Link to="/schedule" className="btn btn-ghost">
+            {!quiet && <Link to="/live" className="btn btn-primary">Watch live</Link>}
+            <Link to="/schedule" className={`btn ${quiet ? 'btn-primary' : 'btn-ghost'}`}>
               <CalendarIcon className="size-4" /> Schedule
             </Link>
             {!user && <Link to="/signup" className="btn btn-ghost">Create account</Link>}
@@ -66,7 +98,7 @@ function Hero({ live }) {
             </div>
           </Link>
         ) : (
-          <div className={`aspect-video rounded-2xl ${live.loading ? 'skeleton' : 'border border-dashed border-line'}`} />
+          live.loading ? <div className="skeleton aspect-video" /> : <NextUp />
         )}
       </div>
     </section>
@@ -81,17 +113,17 @@ const Home = () => {
     <div className="container-page space-y-16 py-8 sm:py-10">
       <Hero live={live} />
 
-      <StreamSection status="live" state={live} limit={4} link="/live" showCount />
+      <StreamSection status="live" state={live} limit={4} link="/live" showCount hideEmpty />
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-        <MatchList title="Upcoming matches" initial={4} link="/schedule" />
-        <LatestResults perGame={2} />
+      <div className="grid grid-cols-1 gap-10 empty:hidden lg:grid-cols-2 lg:[&>:only-child]:col-span-2">
+        <MatchList title="Upcoming matches" initial={4} link="/schedule" hideEmpty />
+        <LatestResults perGame={2} hideEmpty />
       </div>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <PostFeed />
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <StreamList status="upcoming" layout="list" limit={5} title="Coming up" link="/schedule" linkText="All" />
+          <StreamList status="upcoming" layout="list" limit={5} title="Coming up" link="/schedule" linkText="All" hideEmpty />
           {!user && (
             <div className="card p-5">
               <SectionHeader title="Join the community" as="h3" />

@@ -4,6 +4,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 
+import { requireLocalDatabase } from './scripts/localOnly.js';
 import Post from './models/Post.js';
 import Stream from './models/Stream.js';
 import Match from './models/Match.js';
@@ -13,6 +14,7 @@ import upcomingStreams from './seed-data/upcomingStreams.js';
 import sampleMatches from './seed-data/matches.js';
 
 dotenv.config();
+requireLocalDatabase(process.env.MONGO_URI);
 
 const HOUR = 60 * 60 * 1000;
 const now = Date.now();

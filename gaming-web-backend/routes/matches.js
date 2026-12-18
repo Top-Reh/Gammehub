@@ -4,7 +4,8 @@ import Match from '../models/Match.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { releaseUploads } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
-import { createMatchSchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
+import { currentMatches } from '../services/freshness.js';
+import { createMatchSchema, matchQuerySchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
 
 const router = Router();
 const imagesOf = (match) => [match.thumbnail, match.teamALogo, match.teamBLogo];
@@ -16,9 +17,11 @@ router.param('id', (req, res, next, id) => {
   next();
 });
 
-// GET /matches — upcoming and live matches, soonest first.
-router.get('/', async (req, res) => {
-  res.json(await Match.find({ status: { $ne: 'finished' } }).sort({ startTime: 1 }).limit(50));
+// GET /matches?overdue=1 — upcoming and live matches, soonest first. Matches whose time has
+// passed without a result are left out, unless overdue=1 (the admin dashboard, to enter scores).
+router.get('/', validate({ query: matchQuerySchema }), async (req, res) => {
+  const filter = req.valid.query.overdue ? { status: { $ne: 'finished' } } : currentMatches();
+  res.json(await Match.find(filter).sort({ startTime: 1 }).limit(50));
 });
 
 // GET /matches/results?game=&limit= — finished matches, most recent first.

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import useFetch from './useFetch'
 import { StreamSection } from './StreamList'
-import { compactNumber } from './format'
+import { formatWhen } from './format'
 import { ALL_GAMES, gameChips, matchesGame } from './games'
 import GameChips from './ui/GameChips'
 
@@ -15,7 +15,10 @@ const LivePage = () => {
 
   // One chip per game that is live or coming up, busiest first.
   const games = gameChips([...live.data, ...upcoming.data])
-  const watching = live.data.reduce((sum, s) => sum + (s.viewers ?? 0), 0)
+  const next = filtered(upcoming, game).data[0]
+  const nobody = next
+    ? `No one is live right now. Next: “${next.title}”, ${formatWhen(next.startTime)}.`
+    : 'No one is live right now. Follow a host and you’ll hear the moment they go live.'
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -24,8 +27,8 @@ const LivePage = () => {
         <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Live channels</h1>
         <p className="mt-2 max-w-xl text-muted">
           {live.data.length > 0
-            ? `${live.data.length} channels live · ${compactNumber(watching)} watching. Open any stream to watch it at the source: YouTube, Twitch and more.`
-            : 'Everyone streaming right now, most watched first.'}
+            ? `${live.data.length} ${live.data.length === 1 ? 'channel' : 'channels'} live. Open any stream to watch it at the source: YouTube, Twitch and more.`
+            : 'Open any stream to watch it at the source: YouTube, Twitch and more.'}
         </p>
       </header>
 
@@ -36,7 +39,7 @@ const LivePage = () => {
       )}
 
       <div className="space-y-12">
-        <StreamSection status="live" state={filtered(live, game)} layout="grid-3" title="Live now" showCount />
+        <StreamSection status="live" state={filtered(live, game)} layout="grid-3" title="Live now" emptyText={nobody} showCount />
         <StreamSection status="upcoming" state={filtered(upcoming, game)} layout="grid-3" title="Coming up" link="/schedule" linkText="Full schedule" />
       </div>
     </div>

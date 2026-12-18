@@ -10,12 +10,17 @@ import { PencilIcon, PlusIcon, TrashIcon } from '../../ui/Icons';
 import useFetch from '../../useFetch';
 import MatchModal from './MatchModal';
 
+const HOUR = 60 * 60 * 1000;
+// Same limits as the backend (services/freshness.js): visitors no longer see these.
+const isOverdue = (m, now) => m.status !== 'finished' && now - new Date(m.startTime) > (m.status === 'live' ? 12 : 3) * HOUR;
+
 // Every match: add, edit (including the score) and delete.
 export default function MatchesTab({ onChange }) {
-  const open = useFetch('/matches');
+  const open = useFetch('/matches', { params: { overdue: 1 } });
   const finished = useFetch('/matches/results', { params: { limit: 100 } });
   const [modal, setModal] = useState(null); // null = closed, 'new', or the match being edited
   const [error, setError] = useState('');
+  const [now] = useState(() => Date.now());
 
   const reload = () => {
     open.reload();
@@ -56,6 +61,7 @@ export default function MatchesTab({ onChange }) {
               </Link>
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
                 <span className={m.status === 'live' ? 'badge-live' : 'chip capitalize'}>{m.status === 'live' ? 'LIVE' : m.status}</span>
+                {isOverdue(m, now) && <span className="chip border-danger/40 text-danger">Needs a result · hidden from visitors</span>}
                 <GameTag game={m.game} />
                 {[m.competition, formatWhen(m.startTime)].filter(Boolean).join(' · ')}
               </div>

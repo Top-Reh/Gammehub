@@ -7,6 +7,7 @@ import Userdata from '../models/Userdata.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { deleteAccount } from '../services/accounts.js';
+import { endForgottenStreams } from '../services/freshness.js';
 import { adminUpdateUserSchema, adminUsersQuerySchema } from '../validation/schemas.js';
 
 const router = Router();
@@ -26,6 +27,7 @@ router.param('id', (req, res, next, id) => {
 
 // GET /admin/stats — numbers for the whole site.
 router.get('/stats', async (req, res) => {
+  await endForgottenStreams();
   const [members, newMembers, posts, totals, live, upcomingMatches, finishedMatches] = await Promise.all([
     Userdata.countDocuments(),
     Userdata.countDocuments({ createdAt: { $gte: new Date(Date.now() - WEEK) } }),

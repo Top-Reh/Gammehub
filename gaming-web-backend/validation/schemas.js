@@ -226,6 +226,9 @@ export const updateMatchSchema = z
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Nothing to update');
 
+// GET /matches
+export const matchQuerySchema = z.object({ overdue: z.literal('1', { error: 'overdue must be 1' }).optional() });
+
 // GET /matches/results
 export const resultsQuerySchema = z.object({
   game: editText('Game', 100),

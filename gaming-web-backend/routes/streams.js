@@ -4,6 +4,7 @@ import Stream from '../models/Stream.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { releaseUploads } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
+import { endForgottenStreams, notOverdue } from '../services/freshness.js';
 import { notifyScheduled, notifyStreamStatus, removeNotifications } from '../services/notifications.js';
 import { createStreamSchema, streamQuerySchema, updateStreamSchema } from '../validation/schemas.js';
 import { detectPlatform } from '../validation/platform.js';
@@ -21,19 +22,22 @@ router.param('id', (req, res, next, id) => {
 });
 
 // GET /streams?status=live|upcoming|ended&author=<userId>
+// status=upcoming leaves out streams that should have started hours ago; without a status everything is listed.
 router.get('/', validate({ query: streamQuerySchema }), async (req, res) => {
   const { status, author } = req.valid.query;
-  const filter = {};
+  await endForgottenStreams();
+  const filter = status === 'upcoming' ? notOverdue() : {};
   if (status) filter.status = status;
   if (author) filter.author = author;
 
-  // Live: most watched first. Upcoming: soonest first. Anything else: newest first.
-  const sort = status === 'live' ? { viewers: -1 } : status === 'upcoming' ? { startTime: 1 } : { startTime: -1 };
+  // Live: most watched first, then newest. Upcoming: soonest first. Anything else: newest first.
+  const sort = status === 'live' ? { viewers: -1, startTime: -1 } : status === 'upcoming' ? { startTime: 1 } : { startTime: -1 };
   res.json(await Stream.find(filter).sort(sort).limit(50));
 });
 
 // GET /streams/:id — one stream, for its detail page.
 router.get('/:id', async (req, res) => {
+  await endForgottenStreams();
   const stream = await Stream.findById(req.params.id);
   if (!stream) {
     return res.status(404).json({ message: 'Stream not found' });
@@ -70,6 +74,9 @@ router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateStreamSch
   const oldThumbnail = stream.thumbnail;
   for (const [key, value] of Object.entries(details)) {
     if (value !== undefined) stream[key] = value;
+  }
+  if (!stream.url && (status ?? stream.status) === 'live') {
+    return res.status(400).json({ message: 'Add the stream link first, so people can watch it' });
   }
   if (details.url && !details.platform && !stream.platform) stream.platform = detectPlatform(details.url);
   const statusChanged = Boolean(status) && status !== stream.status;

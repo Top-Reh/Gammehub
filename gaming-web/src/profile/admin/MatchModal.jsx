@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, errorMessage } from '../../api';
 import { toLocalInput } from '../../format';
 import { uploadImage } from '../../images';
+import { MAIN_GAME } from '../../games';
 import GameInput from '../../ui/GameInput';
 import ImagePicker from '../../ui/ImagePicker';
 import Modal from '../../ui/Modal';
@@ -16,7 +17,7 @@ export default function MatchModal({ match, onClose, onSaved }) {
     teamB: match?.teamB ?? '',
     teamALogo: match?.teamALogo ?? '',
     teamBLogo: match?.teamBLogo ?? '',
-    game: match?.game ?? '',
+    game: match?.game ?? MAIN_GAME,
     competition: match?.competition ?? '',
     thumbnail: match?.thumbnail ?? '',
     startTime: toLocalInput(match?.startTime),

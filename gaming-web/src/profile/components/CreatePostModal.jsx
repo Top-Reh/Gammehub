@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, errorMessage } from '../../api';
+import { MAIN_GAME } from '../../games';
 import GameInput from '../../ui/GameInput';
 import { ImageListPicker } from '../../ui/ImagePicker';
 import Modal from '../../ui/Modal';
@@ -15,7 +16,7 @@ export default function CreatePostModal({ open, post, onClose, onSaved }) {
 
 function PostForm({ post, onClose, onSaved }) {
   const editing = Boolean(post);
-  const [form, setForm] = useState({ caption: post?.caption ?? '', body: post?.body ?? '', game: post?.game ?? '' });
+  const [form, setForm] = useState({ caption: post?.caption ?? '', body: post?.body ?? '', game: post?.game ?? MAIN_GAME });
   const [images, setImages] = useState(post?.images ?? []);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);

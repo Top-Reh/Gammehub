@@ -25,7 +25,7 @@ const unread = async (who) => (await as(who, 'get', '/notifications/unread')).bo
 const types = async (who) => (await list(who)).items.map((n) => n.type);
 const post = async (caption) => (await request(app).post('/posts').set(bearer(admin.token)).field('caption', caption)).body;
 const schedule = async (title) =>
-  (await as(admin, 'post', '/streams', { title, startTime: new Date(Date.now() + 3600_000).toISOString() })).body;
+  (await as(admin, 'post', '/streams', { title, url: 'https://youtu.be/abc', startTime: new Date(Date.now() + 3600_000).toISOString() })).body;
 const reset = () => Notification.deleteMany({});
 
 describe('notifications', () => {

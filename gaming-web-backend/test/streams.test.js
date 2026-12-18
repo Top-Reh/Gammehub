@@ -32,7 +32,7 @@ describe('streams', () => {
     const res = await request(app)
       .post('/streams')
       .set(bearer(admin.token))
-      .send({ title: ' ONIC vs RRQ ', game: 'MLBB', platform: 'YouTube', startTime: soon() });
+      .send({ title: ' ONIC vs RRQ ', game: 'MLBB', platform: 'YouTube', url: 'https://youtu.be/abc', startTime: soon() });
     assert.equal(res.status, 201);
     assert.equal(res.body.title, 'ONIC vs RRQ');
     assert.equal(res.body.status, 'upcoming');

@@ -5,9 +5,10 @@ import SectionHeader from '../ui/SectionHeader';
 import GameGroups, { GroupSkeleton } from './GameGroups';
 
 // Latest finished matches with their scores, grouped under each game (up to `perGame` each).
-export default function LatestResults({ title = 'Latest results', perGame = 3, link = '/results' }) {
+export default function LatestResults({ title = 'Latest results', perGame = 3, link = '/results', hideEmpty = false }) {
   const { data: results, loading, error, reload } = useFetch('/matches/results', { params: { limit: 30 } });
 
+  if (hideEmpty && !loading && !error && results.length === 0) return null;
   return (
     <section aria-label={title}>
       <SectionHeader title={title} link={link} linkText="All results" />

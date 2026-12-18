@@ -1,5 +1,6 @@
 import Notification from '../models/Notification.js';
 import Userdata from '../models/Userdata.js';
+import { endForgottenStreams } from './freshness.js';
 
 const LIST_SIZE = 50;
 
@@ -77,6 +78,7 @@ export const removeNotifications = quietly((where) => Notification.deleteMany(wh
 export const unreadCount = (recipient) => Notification.countDocuments({ recipient, read: false });
 
 export const listNotifications = async (recipient) => {
+  await endForgottenStreams();
   const [rows, unread] = await Promise.all([
     Notification.find({ recipient })
       .sort({ createdAt: -1, _id: -1 })
