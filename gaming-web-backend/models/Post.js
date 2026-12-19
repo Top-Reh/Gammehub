@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { VISIBLE } from './Match.js';
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -41,6 +42,20 @@ const postSchema = new mongoose.Schema({
 
   comments: [commentSchema],
 
+  // Matches shown under the text, with their current score.
+  matches: { type: [{ type: ObjectId, ref: 'Match' }], default: undefined },
+
+  // Only on posts the site wrote itself (services/dailyPost.js).
+  auto: {
+    type: new mongoose.Schema({
+      day: String, // "2026-12-19"
+      kind: String,
+      topic: String, // what a quiet-day post was about, so it isn't repeated
+      edited: Boolean // an admin changed it: no more automatic updates
+    }, { _id: false }),
+    default: undefined
+  },
+
   postedTime: {
     type: Date,
     default: Date.now
@@ -50,10 +65,19 @@ const postSchema = new mongoose.Schema({
     transform: (doc, ret) => {
       delete ret.likedBy; // who liked what is not public; clients get likedByMe instead
       delete ret.email;
+      if (ret.auto) ret.automatic = true;
+      delete ret.auto;
       delete ret.__v;
       return ret;
     }
   }
+});
+
+postSchema.index({ 'auto.day': 1 }, { unique: true, partialFilterExpression: { 'auto.day': { $type: 'string' } } });
+
+// Every way of loading a post brings its matches along.
+postSchema.pre(/^find/, function () {
+  this.populate({ path: 'matches', match: VISIBLE });
 });
 
 const Post = mongoose.model('Post', postSchema);

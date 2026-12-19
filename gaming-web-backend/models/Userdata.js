@@ -44,6 +44,8 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // The site's own account, which writes the daily post. Never set from a request.
+  bot: Boolean,
   // Goes up when the password changes or on "log out everywhere"; older tokens stop working.
   tokenVersion: {
     type: Number,
@@ -68,6 +70,7 @@ const userSchema = new mongoose.Schema({
     transform: (doc, ret) => {
       delete ret.password;
       delete ret.tokenVersion;
+      delete ret.bot;
       delete ret.__v;
       return ret;
     }

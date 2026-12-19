@@ -83,6 +83,7 @@ router.patch('/:id', requireAuth, requireAdmin, uploadImages, async (req, res) =
   for (const key of ['caption', 'body', 'game']) {
     if (data[key] !== undefined) changes[key] = data[key];
   }
+  if (post.auto) changes['auto.edited'] = true; // the site stops updating a post an admin changed
   // $set only these fields, so likes and comments arriving meanwhile are not overwritten.
   const updated = await Post.findByIdAndUpdate(post._id, { $set: changes }, AFTER);
   await releaseUploads([...before, ...changes.images]);

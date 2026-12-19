@@ -1,6 +1,8 @@
 // Brings in Mobile Legends matches, scores, logos and stream links from PandaScore's free plan.
 // Their terms ask for "Source: PandaScore" wherever the data is shown, and forbid passing on the raw data.
 import Match from '../models/Match.js';
+import Post from '../models/Post.js';
+import { runDailyPost } from './dailyPost.js';
 
 const API = 'https://api.pandascore.co/mlbb/matches';
 const GAME = 'Mobile Legends';
@@ -119,7 +121,8 @@ export async function syncMatches(token) {
   return importMatches([...latest.values()]);
 }
 
-// Runs now and every few minutes while the server is awake. Does nothing without a token.
+// Runs now and every few minutes while the server is awake, then lets the daily post use the
+// fresh results. Does nothing without a token.
 export function startMatchSync(token) {
   if (!token) {
     console.log('PANDASCORE_TOKEN is not set: matches are only added by hand.');
@@ -130,11 +133,13 @@ export function startMatchSync(token) {
     if (busy) return;
     busy = true;
     try {
-      await Match.init(); // the unique index on externalId must exist first
+      await Promise.all([Match.init(), Post.init()]); // the unique indexes must exist first
       const { added, updated } = await syncMatches(token);
       if (added || updated) console.log(`Matches from PandaScore: ${added} added, ${updated} updated`);
+      const post = await runDailyPost();
+      if (post) console.log(`Daily post: ${post}`);
     } catch (error) {
-      console.error('Could not update matches:', error.message);
+      console.error('Could not update matches or the daily post:', error.message);
     } finally {
       busy = false;
     }

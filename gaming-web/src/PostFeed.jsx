@@ -6,6 +6,7 @@ import SectionStatus from './SectionStatus';
 import SectionHeader from './ui/SectionHeader';
 import GameTag from './ui/GameTag';
 import GameChips from './ui/GameChips';
+import PostMatches from './post/PostMatches';
 import PostMedia from './post/PostMedia';
 import usePostActions from './post/usePostActions';
 import { Comment, CommentForm, ExpandableText, PostActions, PostAuthor } from './post/PostParts';
@@ -38,6 +39,7 @@ function FeedPost({ post, onChange }) {
           <Link to={postPath(post._id)} className="transition-colors hover:text-brand">{post.caption}</Link>
         </h3>
         <ExpandableText text={post.body} className="mt-1.5 text-sm text-muted" />
+        <PostMatches post={post} limit={4} />
 
         {images.length > 0 && (
           <PostMedia

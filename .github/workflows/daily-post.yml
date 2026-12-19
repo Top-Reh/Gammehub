@@ -1,0 +1,20 @@
+# Wakes the backend once a day so the automatic post is written even when nobody visits:
+# free hosts put it to sleep. The backend posts after 08:00 in Jakarta (01:00 UTC).
+# GitHub pauses schedules after 60 days without any activity in the repository.
+name: Wake the backend for the daily post
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: curl --fail --silent --show-error --output /dev/null --retry 5 --retry-delay 15 --retry-all-errors --max-time 90 "$BACKEND/"
+        env:
+          BACKEND: ${{ vars.VITE_API_URL || 'https://gammehub.onrender.com' }}

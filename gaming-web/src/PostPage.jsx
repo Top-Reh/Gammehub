@@ -6,6 +6,7 @@ import { mediaUrl } from './api';
 import SectionStatus from './SectionStatus';
 import SectionHeader from './ui/SectionHeader';
 import GameTag, { GameBadge } from './ui/GameTag';
+import PostMatches from './post/PostMatches';
 import PostMedia from './post/PostMedia';
 import usePostActions from './post/usePostActions';
 import { Comment, CommentForm, PostActions, PostAuthor } from './post/PostParts';
@@ -44,6 +45,7 @@ function PostView({ post, onChange }) {
             <PostAuthor post={post} size="size-11" />
           </div>
           {post.body && <p className="mt-5 whitespace-pre-line break-words leading-relaxed text-ink/90">{post.body}</p>}
+          <PostMatches post={post} />
           <div className="mt-6">
             <PostActions post={post} actions={actions} onComment={() => commentInput.current?.focus()} />
           </div>

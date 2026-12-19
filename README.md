@@ -83,6 +83,10 @@ and optionally `PANDASCORE_TOKEN` (see below).
 backend brings in Mobile Legends matches, scores, logos and stream links when it starts and every 3 minutes. Fields an
 admin corrects are no longer overwritten, and deleted matches stay away. PandaScore's terms require the text
 "Source: PandaScore" wherever this data is shown.
+
+**Daily post:** after 08:00 Jakarta time the backend writes one post from those matches and updates it as results come in
+(`services/dailyPost.js`). Admins can switch it off under Dashboard → Posts; a post they edit is left alone, and one they
+delete stays away. `.github/workflows/daily-post.yml` wakes the backend every morning.
 Don't load demo data into a database used by a public site: the demo password is in this file.
 
 ## API
@@ -102,6 +106,7 @@ Don't load demo data into a database used by a public site: the demo password is
 | GET | `/admin/users?q=&filter=all\|admins\|suspended&page=` | Admin | Members, newest first |
 | PATCH | `/admin/users/:id` | Admin | `{ usertype?, banned? }` (not yourself) |
 | DELETE | `/admin/users/:id` | Admin | Delete a member's account |
+| GET, PATCH | `/admin/daily-post` | Admin | `{ on, lastDay }`; PATCH `{ on }` switches the automatic daily post |
 | GET | `/admin/comments` | Admin | Newest 50 comments on any post |
 | GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts |
 | PUT | `/users/:id/follow` | Bearer | Follow an admin (members can't be followed) → `{ following, followers }` |

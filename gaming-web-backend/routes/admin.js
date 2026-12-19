@@ -7,8 +7,9 @@ import Userdata from '../models/Userdata.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { deleteAccount } from '../services/accounts.js';
+import { dailyPostState, switchDailyPost } from '../services/dailyPost.js';
 import { endForgottenStreams } from '../services/freshness.js';
-import { adminUpdateUserSchema, adminUsersQuerySchema } from '../validation/schemas.js';
+import { adminUpdateUserSchema, adminUsersQuerySchema, dailyPostSchema } from '../validation/schemas.js';
 
 const router = Router();
 const PAGE_SIZE = 20;
@@ -29,8 +30,8 @@ router.param('id', (req, res, next, id) => {
 router.get('/stats', async (req, res) => {
   await endForgottenStreams();
   const [members, newMembers, posts, totals, live, upcomingMatches, finishedMatches] = await Promise.all([
-    Userdata.countDocuments(),
-    Userdata.countDocuments({ createdAt: { $gte: new Date(Date.now() - WEEK) } }),
+    Userdata.countDocuments({ bot: { $ne: true } }),
+    Userdata.countDocuments({ bot: { $ne: true }, createdAt: { $gte: new Date(Date.now() - WEEK) } }),
     Post.countDocuments(),
     Post.aggregate([
       { $group: { _id: null, likes: { $sum: '$likes' }, comments: { $sum: { $size: { $ifNull: ['$comments', []] } } } } }
@@ -41,6 +42,14 @@ router.get('/stats', async (req, res) => {
   ]);
   const { likes = 0, comments = 0 } = totals[0] ?? {};
   res.json({ members, newMembers, posts, likes, comments, live, upcomingMatches, finishedMatches });
+});
+
+// GET /admin/daily-post, PATCH /admin/daily-post { on } — the post the site writes every day.
+router.get('/daily-post', async (req, res) => {
+  res.json(await dailyPostState());
+});
+router.patch('/daily-post', validate({ body: dailyPostSchema }), async (req, res) => {
+  res.json(await switchDailyPost(req.valid.body.on));
 });
 
 // GET /admin/users?q=&filter=all|admins|suspended&page=

@@ -11,6 +11,7 @@ import CreateScheduleModal from './components/CreateScheduleModal';
 import MatchesTab from './admin/MatchesTab';
 import MembersTab from './admin/MembersTab';
 import CommentsTab from './admin/CommentsTab';
+import DailyPostSwitch from './admin/DailyPostSwitch';
 import useFetch from '../useFetch';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth/useAuth';
@@ -194,6 +195,7 @@ export default function AdminProfile() {
         counts={{ Posts: posts.length, Schedule: streams.length, Notifications: unread || null }}
       />
 
+      {active === 'Posts' && <DailyPostSwitch />}
       {(active === 'Posts' || active === 'Schedule') && <ScopeToggle everyone={everyone} onChange={setEveryone} />}
 
       {active === 'Posts' && (

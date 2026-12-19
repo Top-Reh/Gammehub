@@ -124,6 +124,8 @@ export const adminUpdateUserSchema = z
   })
   .refine((v) => v.usertype !== undefined || v.banned !== undefined, 'Nothing to update');
 
+export const dailyPostSchema = z.object({ on: z.boolean({ error: 'on must be true or false' }) });
+
 // --- posts
 export const postQuerySchema = z.object({
   author: objectId('Author id').optional()

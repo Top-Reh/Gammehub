@@ -24,7 +24,7 @@ export function PostAuthor({ post, size = 'size-10' }) {
             </span>
           )}
         </p>
-        <p className="mt-0.5 text-xs text-subtle">{timeAgo(post.postedTime)}</p>
+        <p className="mt-0.5 text-xs text-subtle">{timeAgo(post.postedTime)}{post.automatic && ' · Written automatically'}</p>
       </div>
     </div>
   );
