@@ -18,8 +18,6 @@ const outcome = (match, name) => {
   return !winner ? 'D' : (winner === 'a' ? match.teamA : match.teamB) === name ? 'W' : 'L';
 };
 
-const plural = (n, word) => `${n} ${n === 1 ? word : `${word}s`}`;
-
 function TeamView({ team, onFollowers }) {
   const { name, logo, followers, upcoming, results } = team;
   const outcomes = results.map((m) => outcome(m, name)).filter(Boolean);
@@ -28,13 +26,13 @@ function TeamView({ team, onFollowers }) {
   return (
     <>
       <section className="hud flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
-        <Avatar src={logo} name={name} className="size-24 rounded-xl bg-white/5 text-3xl ring-1 ring-line sm:size-28" />
+        <Avatar whole src={logo} name={name} className="size-24 rounded-xl bg-white/5 p-2 text-3xl ring-1 ring-line sm:size-28" />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-widest text-brand">Team</p>
           <h1 className="mt-1 break-words font-display text-3xl font-bold sm:text-4xl">{name}</h1>
           <p className="mt-2 text-sm text-muted">
-            {plural(followers, 'follower')}
-            {outcomes.length > 0 && ` · Won ${won} of the last ${plural(outcomes.length, 'match').replace('matchs', 'matches')}`}
+            {followers} {followers === 1 ? 'follower' : 'followers'}
+            {outcomes.length > 1 && ` · Won ${won} of the last ${outcomes.length} matches`}
           </p>
           {outcomes.length > 0 && (
             <ol aria-label={`Last ${Math.min(FORM, outcomes.length)} results, newest first`} className="mt-3 flex gap-1.5">

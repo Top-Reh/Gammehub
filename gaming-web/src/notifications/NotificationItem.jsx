@@ -61,12 +61,12 @@ export default function NotificationItem({ notification: n }) {
   const live = (n.stream ?? match)?.status === 'live' && ['live', 'match'].includes(n.type);
   // For a match: the logo of the team this person follows.
   const side = match && !user?.followedTeams?.includes(match.teamA) ? 'B' : 'A';
-  const picture = match ? { src: match[`team${side}Logo`], name: match[`team${side}`] } : { src: n.actor.profilePictureUrl, name: n.actor.username };
+  const picture = match ? { whole: true, src: match[`team${side}Logo`], name: match[`team${side}`] } : { src: n.actor.profilePictureUrl, name: n.actor.username };
   return (
     <li className={n.read ? '' : 'bg-brand/5'}>
       <Link to={linkTo(n)} className="flex items-start gap-3 px-4 py-3.5 transition hover:bg-surface-2">
         <span className="relative shrink-0">
-          <Avatar {...picture} className={`size-10 text-sm ${match ? 'rounded-lg bg-white/5 ring-1 ring-line' : 'rounded-full'}`} />
+          <Avatar {...picture} className={`size-10 text-sm ${match ? 'rounded-lg bg-white/5 p-1 ring-1 ring-line' : 'rounded-full'}`} />
           <span className={`absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full ring-2 ring-surface ${live ? 'bg-live text-white' : 'bg-brand text-bg'}`}>
             <Icon className="size-3" />
           </span>

@@ -22,6 +22,15 @@ const httpUrl = (value) => {
   }
 };
 
+// A team's logo: the one for dark backgrounds if there is one, because the site is dark. Originals can be
+// 900 pixels wide; "thumb_" is their 200-pixel version (https://developers.pandascore.co/docs/image-optimization).
+const logoOf = (team) => {
+  const url = httpUrl(team.dark_mode_image_url) || httpUrl(team.image_url);
+  if (!/^https:\/\/cdn[\w-]*\.pandascore\.co\//.test(url)) return url;
+  const file = url.lastIndexOf('/') + 1;
+  return `${url.slice(0, file)}thumb_${url.slice(file)}`;
+};
+
 // Their match -> ours. null when it can't be shown yet (teams or time not known).
 export function toMatch(m) {
   const [a, b] = (m.opponents ?? []).map((o) => o.opponent);
@@ -39,8 +48,8 @@ export function toMatch(m) {
   return {
     teamA: a.name.trim(),
     teamB: b.name.trim(),
-    teamALogo: httpUrl(a.image_url),
-    teamBLogo: httpUrl(b.image_url),
+    teamALogo: logoOf(a),
+    teamBLogo: logoOf(b),
     competition: [m.league?.name, m.serie?.full_name].filter(Boolean).join(' '),
     stage: m.tournament?.name ?? '',
     bestOf: m.number_of_games ?? null,

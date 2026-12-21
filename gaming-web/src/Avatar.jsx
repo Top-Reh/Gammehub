@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { mediaUrl } from './api';
 
 // Profile picture, or the first letter of the name when there is no picture
-// or the picture fails to load (e.g. a dead link pasted at signup).
-export default function Avatar({ src, name = '', className = '' }) {
+// or the picture fails to load (e.g. a dead link pasted at signup). Pictures are cut to fit,
+// unless `whole` is set: team logos come in every shape.
+export default function Avatar({ src, name = '', className = '', whole = false }) {
   const [failedSrc, setFailedSrc] = useState(null);
 
   if (src && src !== failedSrc) {
@@ -11,8 +12,9 @@ export default function Avatar({ src, name = '', className = '' }) {
       <img
         src={mediaUrl(src)}
         alt={name}
+        loading="lazy"
         onError={() => setFailedSrc(src)}
-        className={`shrink-0 object-cover ${className}`}
+        className={`shrink-0 ${whole ? 'object-contain' : 'object-cover'} ${className}`}
       />
     );
   }

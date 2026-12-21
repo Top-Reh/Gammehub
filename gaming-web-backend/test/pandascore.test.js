@@ -44,6 +44,20 @@ describe('matches from PandaScore', () => {
     assert.equal(toMatch(theirs({ scheduled_at: null })), null);
   });
 
+  it('takes the small logo, made for a dark background if there is one', () => {
+    const cdn = 'https://cdn-api.pandascore.co';
+    const logosOf = (a, b) => {
+      const { teamALogo, teamBLogo } = toMatch(theirs({ opponents: [{ opponent: { id: 1, name: 'ONIC', ...a } }, { opponent: { id: 2, name: 'RRQ', ...b } }] }));
+      return [teamALogo, teamBLogo];
+    };
+    const light = { image_url: `${cdn}/images/team/image/1/onic.png` };
+    assert.deepEqual(logosOf(light, { ...light, dark_mode_image_url: `${cdn}/dark_images/team/dark_image/1/onic_dark.png` }), [
+      `${cdn}/images/team/image/1/thumb_onic.png`,
+      `${cdn}/dark_images/team/dark_image/1/thumb_onic_dark.png`
+    ]);
+    assert.deepEqual(logosOf({ image_url: 'https://other.example/a/onic.png' }, { image_url: null }), ['https://other.example/a/onic.png', '']);
+  });
+
   it('adds a match once, with logos, stage and safe stream links', async () => {
     assert.deepEqual(await importMatches([theirs()]), { added: 1, updated: 0 });
     assert.deepEqual(await importMatches([theirs({ scheduled_at: (await open())[0].startTime })]), { added: 0, updated: 0 });

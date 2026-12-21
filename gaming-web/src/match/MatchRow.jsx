@@ -9,7 +9,7 @@ function Side({ name, logo, side, state }) {
   const tone = state === 'won' ? 'font-semibold text-ink' : state === 'lost' ? 'text-muted' : 'font-medium text-ink';
   return (
     <div className={`flex min-w-0 items-center gap-2.5 ${side === 'a' ? 'flex-row-reverse text-right' : ''}`}>
-      <Avatar src={logo} name={name} className="size-8 shrink-0 rounded-md bg-white/5 text-xs ring-1 ring-line" />
+      <Avatar whole src={logo} name={name} className="size-8 shrink-0 rounded-md bg-white/5 p-0.5 text-xs ring-1 ring-line" />
       <span className={`truncate text-sm sm:text-[15px] ${tone}`}>{name}</span>
     </div>
   );
@@ -20,7 +20,7 @@ function Line({ name, logo, score, state, live }) {
   const tone = state === 'won' ? 'font-semibold text-ink' : state === 'lost' ? 'text-muted' : 'font-medium text-ink';
   return (
     <div className="flex items-center gap-2.5">
-      <Avatar src={logo} name={name} className="size-7 shrink-0 rounded-md bg-white/5 text-xs ring-1 ring-line" />
+      <Avatar whole src={logo} name={name} className="size-7 shrink-0 rounded-md bg-white/5 p-0.5 text-xs ring-1 ring-line" />
       <span className={`min-w-0 flex-1 truncate text-sm ${tone}`}>{name}</span>
       {score != null && (
         <span

@@ -28,9 +28,10 @@ const Team = ({ name, logo, state }) => (
   <div className={`flex min-w-0 flex-col items-center gap-3 text-center ${state === 'lost' ? 'opacity-60' : ''}`}>
     <Link to={teamPath(name)} className="group flex flex-col items-center gap-3">
       <Avatar
+        whole
         src={logo}
         name={name}
-        className={`size-20 rounded-xl bg-white/5 text-3xl sm:size-28 ${state === 'won' ? 'ring-2 ring-brand' : 'ring-1 ring-line'}`}
+        className={`size-20 rounded-xl bg-white/5 p-2 text-3xl sm:size-28 ${state === 'won' ? 'ring-2 ring-brand' : 'ring-1 ring-line'}`}
       />
       <span className="font-display text-base font-semibold leading-tight group-hover:text-brand sm:text-xl">{name}</span>
     </Link>

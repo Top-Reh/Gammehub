@@ -22,7 +22,7 @@ export default function TeamCard({ team }) {
   return (
     <li className="card flex items-center gap-3 p-4">
       <Link to={teamPath(team.name)} className="group flex min-w-0 flex-1 items-center gap-3">
-        <Avatar src={team.logo} name={team.name} className="size-11 rounded-lg bg-white/5 text-sm ring-1 ring-line" />
+        <Avatar whole src={team.logo} name={team.name} className="size-11 rounded-lg bg-white/5 p-1 text-sm ring-1 ring-line" />
         <span className="min-w-0">
           <span className="block truncate font-display font-semibold group-hover:text-brand">{team.name}</span>
           <About team={team} />
