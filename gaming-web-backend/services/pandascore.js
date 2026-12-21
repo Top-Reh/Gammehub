@@ -1,13 +1,11 @@
 // Brings in Mobile Legends matches, scores, logos and stream links from PandaScore's free plan.
 // Their terms ask for "Source: PandaScore" wherever the data is shown, and forbid passing on the raw data.
 import Match from '../models/Match.js';
-import Post from '../models/Post.js';
-import { runDailyPost } from './dailyPost.js';
 
 const API = 'https://api.pandascore.co/mlbb/matches';
 const GAME = 'Mobile Legends';
 const SOURCE = 'PandaScore';
-const EVERY = 3 * 60 * 1000; // 3 requests each time: about 60 an hour, of the 1000 allowed
+const MAX_FAILED = 5;
 const STATUS = { not_started: 'upcoming', postponed: 'upcoming', running: 'live', finished: 'finished' };
 
 // Fields that follow PandaScore, unless an admin changed them by hand (see `edited` on the match).
@@ -55,59 +53,81 @@ export function toMatch(m) {
 
 const plain = (value) => JSON.stringify(value ?? null);
 
+// Adds their match, or updates the one we have (`saved`). Returns 'added', 'updated' or null.
+async function saveMatch(item, saved) {
+  if (item.status === 'canceled') {
+    if (!saved || saved.canceled) return null;
+    await Match.updateOne({ _id: saved._id }, { canceled: true });
+    return 'updated';
+  }
+  const fields = toMatch(item);
+  if (!fields) return null;
+
+  if (!saved) {
+    try {
+      await Match.create({ ...fields, externalId: String(item.id), source: SOURCE, game: GAME });
+      return 'added';
+    } catch (error) {
+      if (error.code === 11000) return null; // another server added it a moment ago
+      throw error;
+    }
+  }
+
+  const edited = saved.edited ?? [];
+  const changes = {};
+  for (const key of SYNCED) {
+    const now = key === 'streams' ? (saved.streams ?? []).map(({ url, language, official }) => ({ url, language, official })) : saved[key];
+    if (!edited.includes(key) && plain(now) !== plain(fields[key])) changes[key] = fields[key];
+  }
+  if (saved.canceled) changes.canceled = false;
+  if (Object.keys(changes).length === 0) return null;
+  // Only if no admin edited it since it was read; otherwise the next round gets it.
+  const { modifiedCount } = await Match.updateOne({ _id: saved._id, edited: saved.edited ?? { $exists: false } }, { $set: changes }, { runValidators: true });
+  return modifiedCount ? 'updated' : null;
+}
+
 // Saves a list of their matches. Returns how many were added and changed.
 export async function importMatches(list) {
   const count = { added: 0, updated: 0 };
   const known = new Map(
     (await Match.find({ externalId: { $in: list.map((m) => String(m.id)) } }).lean()).map((m) => [m.externalId, m])
   );
-
+  let failed = 0;
   for (const item of list) {
-    const externalId = String(item.id);
-    const saved = known.get(externalId);
-
-    if (item.status === 'canceled') {
-      if (saved && !saved.canceled) {
-        await Match.updateOne({ _id: saved._id }, { canceled: true });
-        count.updated++;
-      }
-      continue;
+    try {
+      const result = await saveMatch(item, known.get(String(item.id)));
+      if (result) count[result]++;
+    } catch (error) {
+      // An odd match is skipped, so it can't hold up the others. Many of them means something else is wrong.
+      if (++failed > MAX_FAILED) throw error;
+      console.error(`Could not save match ${item.id} from PandaScore:`, error.message);
     }
-    const fields = toMatch(item);
-    if (!fields) continue;
-
-    if (!saved) {
-      try {
-        await Match.create({ ...fields, externalId, source: SOURCE, game: GAME });
-        count.added++;
-      } catch (error) {
-        if (error.code !== 11000) throw error; // another server added it a moment ago
-      }
-      continue;
-    }
-
-    const edited = saved.edited ?? [];
-    const changes = {};
-    for (const key of SYNCED) {
-      const now = key === 'streams' ? (saved.streams ?? []).map(({ url, language, official }) => ({ url, language, official })) : saved[key];
-      if (!edited.includes(key) && plain(now) !== plain(fields[key])) changes[key] = fields[key];
-    }
-    if (saved.canceled) changes.canceled = false;
-    if (Object.keys(changes).length === 0) continue;
-    // Only if no admin edited it since it was read; otherwise the next round gets it.
-    const { modifiedCount } = await Match.updateOne({ _id: saved._id, edited: saved.edited ?? { $exists: false } }, { $set: changes }, { runValidators: true });
-    count.updated += modifiedCount;
   }
   return count;
 }
 
+// Something went wrong on their side. The message is shown on GET /status, so it never holds secrets.
+export class SourceError extends Error {}
+
 async function load(path, token) {
-  const res = await fetch(`${API}/${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(20_000)
-  });
-  if (!res.ok) throw new Error(`PandaScore answered ${res.status}`);
-  return res.json();
+  let problem;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, 1000));
+    let res, list;
+    try {
+      res = await fetch(`${API}/${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(20_000)
+      });
+      if (res.ok) list = await res.json();
+      problem = new SourceError(res.ok ? 'PandaScore sent something unexpected' : `PandaScore answered ${res.status}`);
+    } catch (cause) {
+      problem = new SourceError('PandaScore did not answer', { cause });
+    }
+    if (Array.isArray(list)) return list;
+    if (res && res.status >= 400 && res.status < 500) break; // e.g. a wrong token: asking again won't help
+  }
+  throw problem;
 }
 
 export async function syncMatches(token) {
@@ -119,31 +139,4 @@ export async function syncMatches(token) {
   // A match that changes state between the requests is in two lists; the later list wins.
   const latest = new Map(lists.flat().map((m) => [m.id, m]));
   return importMatches([...latest.values()]);
-}
-
-// Runs now and every few minutes while the server is awake, then lets the daily post use the
-// fresh results. Does nothing without a token.
-export function startMatchSync(token) {
-  if (!token) {
-    console.log('PANDASCORE_TOKEN is not set: matches are only added by hand.');
-    return;
-  }
-  let busy = false;
-  const run = async () => {
-    if (busy) return;
-    busy = true;
-    try {
-      await Promise.all([Match.init(), Post.init()]); // the unique indexes must exist first
-      const { added, updated } = await syncMatches(token);
-      if (added || updated) console.log(`Matches from PandaScore: ${added} added, ${updated} updated`);
-      const post = await runDailyPost();
-      if (post) console.log(`Daily post: ${post}`);
-    } catch (error) {
-      console.error('Could not update matches or the daily post:', error.message);
-    } finally {
-      busy = false;
-    }
-  };
-  run();
-  setInterval(run, EVERY).unref();
 }

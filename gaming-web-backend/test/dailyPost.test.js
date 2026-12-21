@@ -66,6 +66,18 @@ describe('the daily post', () => {
     assert.match((await posts())[0].body, /^ONIC beat Falcon 3–1\. RRQ beat Echo 3–1\.\n\nSource/);
   });
 
+  it('still gets its results days later, and says when there is none', async () => {
+    const a = await match('ONIC', 'Falcon', '2026-12-19T15:00');
+    await match('Echo', 'RRQ', '2026-12-19T20:00');
+    await run(NOON);
+    // The server slept for three days. On the 22nd there is nothing new to write about.
+    await Match.updateOne({ _id: a._id }, done(3, 0));
+    assert.equal(await run(at('2026-12-22T06:00')), 'updated');
+    assert.match((await posts())[0].body, /^ONIC swept Falcon 3–0\.\n\nNo result yet: Echo vs RRQ \(best of 5\)\.\n\nSource/);
+    await Match.updateOne({ _id: a._id }, done(3, 1));
+    assert.equal(await run(at('2026-12-27T06:00')), null, 'after a week it is left alone');
+  });
+
   it('keeps an admin’s edit, and stays deleted', async () => {
     const a = await match('ONIC', 'Falcon', '2026-12-19T15:00');
     await run(NOON);

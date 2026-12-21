@@ -11,6 +11,7 @@ import meRoutes from './routes/me.js';
 import adminRoutes from './routes/admin.js';
 import notificationRoutes from './routes/notifications.js';
 import officialRoutes from './routes/official.js';
+import { updateStatus } from './services/autoUpdate.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 import { saveUploads, serveUpload, uploadImage, UPLOAD_DIR } from './middleware/upload.js';
 
@@ -78,6 +79,11 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
 
   app.get('/', (req, res) => {
     res.send('Welcome to the Gaming Web Backend!');
+  });
+
+  // How the automatic updates are doing. ?wait=1 gives one that is in progress some time to finish.
+  app.get('/status', async (req, res) => {
+    res.set('Cache-Control', 'no-store').json(await updateStatus(req.query.wait === '1' ? 25_000 : 0));
   });
 
   app.use(

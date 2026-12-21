@@ -90,7 +90,10 @@ admin corrects are no longer overwritten, and deleted matches stay away. PandaSc
 
 **Daily post:** after 08:00 Jakarta time the backend writes one post from those matches and updates it as results come in
 (`services/dailyPost.js`). The owner can switch it off under Dashboard → GamingWeb account; a post they edit is left alone, and one they
-delete stays away. `.github/workflows/daily-post.yml` wakes the backend every morning.
+delete stays away. It keeps getting results for a week.
+
+**Waking the backend:** `.github/workflows/daily-post.yml` wakes it six times a day and waits until `GET /status` says
+`"ok":true`: the matches were updated in the last 10 minutes. If they weren't, the job fails and GitHub emails you; `/status` and the host's log say why.
 Don't load demo data into a database used by a public site: the demo password is in this file.
 
 ## API
@@ -106,6 +109,7 @@ Don't load demo data into a database used by a public site: the demo password is
 | POST | `/me/logout-others` | Bearer | Logs out every other device → `{ token }` |
 | DELETE | `/me` | Bearer | `{ currentPassword }`. Deletes the account (not for admins) |
 | POST | `/uploads` | Admin | Multipart: `image` → `{ url }`, for thumbnails and logos |
+| GET | `/status?wait=1` | – | How the automatic updates are doing: `ok`, time of the last one, last error, day of the last daily post. `wait=1` gives an update in progress up to 25 seconds to finish |
 | GET | `/admin/stats` | Admin | Site totals |
 | GET | `/admin/users?q=&filter=all\|admins\|suspended&page=` | Admin | Members, newest first |
 | PATCH | `/admin/users/:id` | Admin | `{ usertype?, banned? }` (not yourself). Only the owner can change `usertype` |

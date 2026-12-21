@@ -16,6 +16,7 @@ const OFFSET = '+07:00';
 const POST_FROM_HOUR = 8;
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_ROWS = 12;
+const REFRESH_DAYS = 7; // how long a post keeps getting results
 
 const dayOf = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 const startOf = (day) => new Date(`${day}T00:00:00${OFFSET}`);
@@ -57,7 +58,7 @@ const find = (where) => Match.find({ ...VISIBLE, game: GAME, ...where }).sort({ 
 const between = (from, to) => find({ startTime: { $gte: from, $lt: to } });
 
 // --- a day with matches, or with results from the day before
-async function matchDay(day) {
+async function matchDay(day, isOver = false) {
   const start = startOf(day);
   const [before, today] = await Promise.all([
     between(startOf(shift(day, -1)), start),
@@ -82,7 +83,8 @@ async function matchDay(day) {
   if (toPlay.length > 0) {
     const named = toPlay.slice(0, 4).map(fixtureOf);
     const more = toPlay.length - named.length;
-    parts.push(`${done.length > 0 ? 'Still to come' : 'On the schedule'}: ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}.`);
+    const label = isOver ? 'No result yet' : done.length > 0 ? 'Still to come' : 'On the schedule';
+    parts.push(`${label}: ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}.`);
   }
   if (earlier.length > 0) parts.push(`${yesterday}: ${summaryOf(earlier)}`);
 
@@ -186,9 +188,8 @@ const toPost = ({ caption, parts, matches }) => ({
 });
 
 // Rewrites a match-day post when results came in, unless an admin edited it.
-async function refresh(day) {
-  const post = await Post.findOne({ 'auto.day': day, 'auto.kind': 'matchday', 'auto.edited': { $ne: true } });
-  const draft = post && (await matchDay(day));
+async function refresh(post, today) {
+  const draft = await matchDay(post.auto.day, post.auto.day < today);
   if (!draft) return false;
   const next = toPost(draft);
   const same = post.caption === next.caption && post.body === next.body && String(post.matches.map((m) => m._id)) === String(next.matches);
@@ -203,8 +204,10 @@ export async function runDailyPost(now = new Date()) {
   if (setting?.on === false) return null;
 
   const day = dayOf(now);
-  const updated = [await refresh(shift(day, -1)), await refresh(day)].some(Boolean);
-  const nothing = updated ? 'updated' : null;
+  // Results can come in days later, when the server was asleep.
+  const recent = await Post.find({ 'auto.kind': 'matchday', 'auto.day': { $gte: shift(day, -REFRESH_DAYS) }, 'auto.edited': { $ne: true } });
+  let nothing = null;
+  for (const post of recent) if (await refresh(post, day)) nothing = 'updated';
   if (setting?.lastDay === day || hourOf(now) < POST_FROM_HOUR) return nothing;
 
   const draft = (await matchDay(day)) ?? (await quietDay(day));
