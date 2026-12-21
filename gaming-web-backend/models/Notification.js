@@ -8,7 +8,7 @@ const KEEP_DAYS = 30;
 const notificationSchema = new mongoose.Schema({
   recipient: { type: ObjectId, ref: 'Userdata', required: true },
   actor: { type: ObjectId, ref: 'Userdata', required: true }, // who did it
-  type: { type: String, enum: ['live', 'schedule', 'post', 'comment', 'like', 'follow'], required: true },
+  type: { type: String, enum: ['live', 'schedule', 'post', 'comment', 'like', 'follow', 'request', 'approved', 'declined'], required: true },
   // What it is about, e.g. "live:<stream id>". Unique per person, so nothing is announced twice.
   key: { type: String, required: true },
   post: { type: ObjectId, ref: 'Post' },

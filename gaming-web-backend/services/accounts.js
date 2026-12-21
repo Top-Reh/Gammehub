@@ -3,13 +3,18 @@ import Stream from '../models/Stream.js';
 import Userdata from '../models/Userdata.js';
 import { releaseUploads } from '../middleware/upload.js';
 import { removeNotifications } from './notifications.js';
+import { isOwner } from './official.js';
 
 // Loads the user with the relations the profile page needs.
-export const loadProfile = (id) =>
-  Userdata.findById(id)
+export const loadProfile = async (id) => {
+  const user = await Userdata.findById(id)
     .populate('savedPosts')
     .populate('likedPosts')
     .populate('following', 'username usertype profilePictureUrl');
+  // The first admin only becomes the owner when someone looks, which may be now.
+  if (user?.usertype === 'admin' && !user.owner && (await isOwner(user))) user.owner = true;
+  return user;
+};
 
 // Posts, comments and streams carry a copy of their author's name and picture.
 // Call this after either changed so old content shows the new ones.

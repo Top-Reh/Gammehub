@@ -1,8 +1,10 @@
 import Notification from '../models/Notification.js';
 import Userdata from '../models/Userdata.js';
 import { endForgottenStreams } from './freshness.js';
+import { ownerId } from './official.js';
 
 const LIST_SIZE = 50;
+const ABOUT_PEOPLE = ['follow', 'request', 'approved', 'declined']; // not about a post or stream
 
 // A failed notification must never fail the post, comment or stream it is about.
 const quietly = (fn) => async (...args) => {
@@ -71,6 +73,17 @@ export const notifyLike = quietly(async (post, actor, liked) => {
 // --- to the person followed
 export const notifyFollow = quietly((recipient, actor) => put({ recipient, key: `follow:${actor}`, type: 'follow', actor }));
 
+// --- becoming an admin
+export const notifyAdminRequest = quietly(async (actor) => {
+  const recipient = await ownerId();
+  if (recipient) await put({ recipient, key: `request:${actor}`, type: 'request', actor });
+});
+
+export const notifyAdminDecision = quietly(async (recipient, actor, approved) => {
+  await Notification.deleteMany({ key: `request:${recipient}` });
+  await put({ recipient, key: 'admin-request', type: approved ? 'approved' : 'declined', actor });
+});
+
 // --- clean-up, when the thing a notification is about goes away. `where` is a MongoDB filter.
 export const removeNotifications = quietly((where) => Notification.deleteMany(where));
 
@@ -91,7 +104,7 @@ export const listNotifications = async (recipient) => {
   ]);
 
   const items = rows
-    .filter((n) => n.actor && (n.type === 'follow' || n.post || n.stream))
+    .filter((n) => n.actor && (ABOUT_PEOPLE.includes(n.type) || n.post || n.stream))
     .map(({ _id, type, read, createdAt, actor, post, stream, comment }) => ({
       _id,
       type,

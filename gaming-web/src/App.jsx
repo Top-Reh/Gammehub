@@ -9,6 +9,7 @@ import SignupPage from './SignupPage'
 import NotFound from './NotFound'
 import UserProfile from './profile/UserProfile'
 import AdminProfile from './profile/AdminProfile'
+import OfficialProfile from './profile/OfficialProfile'
 import PublicProfile from './profile/PublicProfile'
 import StreamPage from './StreamPage'
 import MatchPage from './MatchPage'
@@ -57,6 +58,7 @@ function App() {
             <Route path="/results" element={<ResultsPage />} />
             <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
+            <Route path="/admin/official" element={<ProtectedRoute adminOnly><OfficialProfile /></ProtectedRoute>} />
             <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/settings/:section?" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="/streams/:id" element={<StreamPage />} />

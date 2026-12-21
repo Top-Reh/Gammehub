@@ -10,6 +10,7 @@ import userRoutes from './routes/users.js';
 import meRoutes from './routes/me.js';
 import adminRoutes from './routes/admin.js';
 import notificationRoutes from './routes/notifications.js';
+import officialRoutes from './routes/official.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 import { saveUploads, serveUpload, uploadImage, UPLOAD_DIR } from './middleware/upload.js';
 
@@ -96,6 +97,7 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
       password: limiter(rate.password, 'Too many attempts, please try again in a few minutes', { skipSuccessfulRequests: true })
     })
   );
+  app.use('/admin/official', officialRoutes({ upload: uploadLimiter }));
   app.use('/admin', adminRoutes);
   app.use('/notifications', notificationRoutes);
 

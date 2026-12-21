@@ -18,7 +18,7 @@ router.get('/:username', async (req, res) => {
     return res.status(404).json({ message: 'User not found' });
   }
 
-  const user = await Userdata.findOne({ username }, 'username usertype profilePictureUrl coverPictureUrl userBio favoriteGames following createdAt');
+  const user = await Userdata.findOne({ username }, 'username usertype profilePictureUrl coverPictureUrl userBio favoriteGames following createdAt bot');
   if (!user) {
     return res.status(404).json({ message: 'User not found' });
   }
@@ -32,6 +32,7 @@ router.get('/:username', async (req, res) => {
     _id: user._id,
     username: user.username,
     usertype: user.usertype,
+    official: Boolean(user.bot), // the site's own account
     profilePictureUrl: user.profilePictureUrl || '',
     coverPictureUrl: user.coverPictureUrl || '',
     userBio: user.userBio || '',

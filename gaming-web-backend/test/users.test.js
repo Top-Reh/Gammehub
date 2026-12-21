@@ -21,7 +21,7 @@ describe('GET /users/:username', () => {
     const res = await request(app).get('/users/fan.one');
     assert.equal(res.status, 200);
     assert.deepEqual(Object.keys(res.body).sort(), [
-      '_id', 'coverPictureUrl', 'favoriteGames', 'followers', 'following', 'joined', 'posts', 'profilePictureUrl', 'userBio', 'username', 'usertype'
+      '_id', 'coverPictureUrl', 'favoriteGames', 'followers', 'following', 'joined', 'official', 'posts', 'profilePictureUrl', 'userBio', 'username', 'usertype'
     ]);
     assert.equal(res.body.userBio, 'Hi there');
     assert.equal(res.body.following, 1);

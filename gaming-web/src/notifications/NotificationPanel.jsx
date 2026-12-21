@@ -6,19 +6,25 @@ import useFetch from '../useFetch';
 import NotificationItem from './NotificationItem';
 import { useNotifications } from './useNotifications';
 
-// The list. Opening it marks everything in it as read; new ones stay highlighted until the next visit.
+// Your own notifications.
 export default function NotificationPanel() {
-  const { isAdmin } = useAuth();
   const { setUnread } = useNotifications();
-  const { data, loading, error, reload } = useFetch('/notifications', { initial: null });
+  return <NotificationList path="/notifications" onRead={setUnread} />;
+}
+
+// The list. Opening it marks everything in it as read; new ones stay highlighted until the next visit.
+// `onRead(unread)` receives how many are left.
+export function NotificationList({ path, onRead }) {
+  const { isAdmin } = useAuth();
+  const { data, loading, error, reload } = useFetch(path, { initial: null });
 
   useEffect(() => {
     if (!data?.unread || !data.newest) return;
     api
-      .post('/notifications/read', { upTo: data.newest })
-      .then((res) => setUnread(res.data.unread))
+      .post(`${path}/read`, { upTo: data.newest })
+      .then((res) => onRead(res.data.unread))
       .catch(() => {}); // they stay unread and are marked next time
-  }, [data, setUnread]);
+  }, [data, path, onRead]);
 
   if (error) return <div className="mt-5"><SectionStatus error={error} onRetry={reload} /></div>;
   if (loading || !data) {

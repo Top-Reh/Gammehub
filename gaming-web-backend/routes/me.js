@@ -5,12 +5,51 @@ import { requireAuth, signToken } from '../middleware/auth.js';
 import { releaseUploads, saveUploads, uploadProfileImages } from '../middleware/upload.js';
 import { check, validate } from '../middleware/validate.js';
 import { deleteAccount, duplicateField, loadProfile, syncAuthor } from '../services/accounts.js';
+import { notifyAdminRequest, removeNotifications } from '../services/notifications.js';
 import {
+  adminRequestSchema,
   changeEmailSchema,
   changePasswordSchema,
   deleteAccountSchema,
   updateProfileSchema
 } from '../validation/schemas.js';
+
+// Saves name, bio, games and pictures of req.account, or of the logged-in person.
+// Use after uploadProfileImages.
+export const patchProfile = async (req, res) => {
+  const { data, error } = check(updateProfileSchema, req.body);
+  if (error) return res.status(400).json(error);
+
+  const user = req.account ?? req.user;
+  const taken = data.username && data.username !== user.username && (await Userdata.exists({ username: data.username }));
+  if (taken) return res.status(409).json({ message: 'That username is already taken' });
+
+  const before = { username: user.username, avatar: user.profilePictureUrl || '', cover: user.coverPictureUrl || '' };
+  const picture = async (field, url, current) => {
+    const file = req.files?.[field]?.[0];
+    return file ? (await saveUploads([file], user._id))[0] : url ?? current;
+  };
+
+  for (const key of ['username', 'userBio', 'favoriteGames']) {
+    if (data[key] !== undefined) user[key] = data[key];
+  }
+  user.profilePictureUrl = await picture('avatar', data.avatarUrl, before.avatar);
+  user.coverPictureUrl = await picture('cover', data.coverUrl, before.cover);
+
+  try {
+    await user.save();
+  } catch (err) {
+    await releaseUploads([user.profilePictureUrl, user.coverPictureUrl]);
+    // Someone else took the name between the check above and the save.
+    if (duplicateField(err)) return res.status(409).json({ message: 'That username is already taken' });
+    throw err;
+  }
+  if (user.username !== before.username || user.profilePictureUrl !== before.avatar) {
+    await syncAuthor(user, before.avatar);
+  }
+  await releaseUploads([before.avatar, before.cover]);
+  res.json(await loadProfile(user._id));
+};
 
 // Everything a logged-in person can do to their own account.
 // limiters: { upload, password } rate-limit middleware, supplied by app.js.
@@ -34,39 +73,41 @@ export default function meRoutes({ upload: uploadLimiter, password: passwordLimi
 
   // PATCH /me (multipart: username?, userBio?, favoriteGames? (JSON list), avatar? / cover? files,
   // avatarUrl? / coverUrl? links, '' removes the picture)
-  router.patch('/', uploadLimiter, uploadProfileImages, async (req, res) => {
-    const { data, error } = check(updateProfileSchema, req.body);
-    if (error) return res.status(400).json(error);
+  router.patch('/', uploadLimiter, uploadProfileImages, patchProfile);
 
-    const { user } = req;
-    const taken = data.username && data.username !== user.username && (await Userdata.exists({ username: data.username }));
-    if (taken) return res.status(409).json({ message: 'That username is already taken' });
-
-    const before = { username: user.username, avatar: user.profilePictureUrl || '', cover: user.coverPictureUrl || '' };
-    const picture = async (field, url, current) => {
-      const file = req.files?.[field]?.[0];
-      return file ? (await saveUploads([file], user._id))[0] : url ?? current;
-    };
-
-    for (const key of ['username', 'userBio', 'favoriteGames']) {
-      if (data[key] !== undefined) user[key] = data[key];
+  // POST /me/admin-request { message } — asks the owner to become an admin.
+  router.post('/admin-request', validate({ body: adminRequestSchema }), async (req, res) => {
+    const now = new Date();
+    // Only matches someone who may ask now, so two quick clicks send one request.
+    const { modifiedCount } = await Userdata.updateOne(
+      {
+        _id: req.user._id,
+        usertype: 'user',
+        'adminRequest.status': { $ne: 'pending' },
+        $or: [{ 'adminRequest.retryAt': null }, { 'adminRequest.retryAt': { $lte: now } }]
+      },
+      { adminRequest: { message: req.valid.body.message, status: 'pending', askedAt: now } }
+    );
+    if (!modifiedCount) {
+      const { usertype, adminRequest } = await Userdata.findById(req.user._id);
+      const message =
+        usertype === 'admin' ? 'You are already an admin'
+        : adminRequest?.status === 'pending' ? 'You already sent a request'
+        : 'You can ask again later';
+      return res.status(409).json({ message });
     }
-    user.profilePictureUrl = await picture('avatar', data.avatarUrl, before.avatar);
-    user.coverPictureUrl = await picture('cover', data.coverUrl, before.cover);
+    await notifyAdminRequest(req.user._id);
+    res.status(201).json(await loadProfile(req.user._id));
+  });
 
-    try {
-      await user.save();
-    } catch (err) {
-      await releaseUploads([user.profilePictureUrl, user.coverPictureUrl]);
-      // Someone else took the name between the check above and the save.
-      if (duplicateField(err)) return res.status(409).json({ message: 'That username is already taken' });
-      throw err;
-    }
-    if (user.username !== before.username || user.profilePictureUrl !== before.avatar) {
-      await syncAuthor(user, before.avatar);
-    }
-    await releaseUploads([before.avatar, before.cover]);
-    res.json(await loadProfile(user._id));
+  // DELETE /me/admin-request — takes back a request nobody answered yet.
+  router.delete('/admin-request', async (req, res) => {
+    const { modifiedCount } = await Userdata.updateOne(
+      { _id: req.user._id, 'adminRequest.status': 'pending' },
+      { $unset: { adminRequest: 1 } }
+    );
+    if (modifiedCount) await removeNotifications({ key: `request:${req.user._id}` });
+    res.json(await loadProfile(req.user._id));
   });
 
   // PUT /me/email { email, currentPassword }

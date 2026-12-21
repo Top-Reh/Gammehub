@@ -66,6 +66,7 @@ const UserProfile = () => {
       <ProfileHeader user={user}>
         <Link to="/settings" className="btn btn-primary">Edit profile</Link>
         <Link to={profilePath(user.username)} className="btn btn-ghost">View public profile</Link>
+        {!user.isAdmin && <Link to="/settings/admin" className="btn btn-ghost">Become an admin</Link>}
       </ProfileHeader>
       <StatStrip stats={stats} />
 

@@ -1,16 +1,13 @@
 // Writes one post a day from the matches in the database, and keeps it up to date while results
 // come in. Every sentence is built from stored facts; on a day with nothing to say it posts nothing.
-import { randomBytes } from 'node:crypto';
 import Match, { VISIBLE } from '../models/Match.js';
 import Post from '../models/Post.js';
 import Setting from '../models/Setting.js';
-import Userdata from '../models/Userdata.js';
 import { notifyPost } from './notifications.js';
+import { officialAccount } from './official.js';
 
 const GAME = 'Mobile Legends';
 const KEY = 'dailyPost';
-const AUTHOR = 'GamingWeb';
-const AVATAR = 'https://top-reh.github.io/Gammehub/favicon.svg';
 const CREDIT = 'Source: PandaScore'; // their terms ask for this text
 
 // A "day" is a day in Jakarta, where most of the big leagues are followed.
@@ -188,24 +185,6 @@ const toPost = ({ caption, parts, matches }) => ({
   matches: matches.slice(0, MAX_ROWS).map((m) => m._id)
 });
 
-// The site's own account. `bot` can only be set here, and "!" is not a valid password
-// hash, so nobody can log in to it.
-async function author() {
-  const bot = await Userdata.findOne({ bot: true });
-  if (bot) return bot;
-  const id = randomBytes(6).toString('hex');
-  const username = (await Userdata.exists({ username: AUTHOR })) ? `${AUTHOR}_${id.slice(0, 4)}` : AUTHOR;
-  return Userdata.create({
-    username,
-    email: `${id}@bot.invalid`,
-    password: '!',
-    usertype: 'admin',
-    bot: true,
-    profilePictureUrl: AVATAR,
-    userBio: 'Daily Mobile Legends schedule and results, written automatically from match data.'
-  });
-}
-
 // Rewrites a match-day post when results came in, unless an admin edited it.
 async function refresh(day) {
   const post = await Post.findOne({ 'auto.day': day, 'auto.kind': 'matchday', 'auto.edited': { $ne: true } });
@@ -239,7 +218,7 @@ export async function runDailyPost(now = new Date()) {
     throw error;
   }
   try {
-    const bot = await author();
+    const bot = await officialAccount();
     const post = await Post.create({
       ...toPost(draft),
       author: bot._id,

@@ -11,15 +11,17 @@ import CreateScheduleModal from './components/CreateScheduleModal';
 import MatchesTab from './admin/MatchesTab';
 import MembersTab from './admin/MembersTab';
 import CommentsTab from './admin/CommentsTab';
-import DailyPostSwitch from './admin/DailyPostSwitch';
+import PostActions from './admin/PostActions';
+import RequestsTab from './admin/RequestsTab';
 import useFetch from '../useFetch';
 import { api, errorMessage } from '../api';
 import { useAuth } from '../auth/useAuth';
 import { CalendarIcon, PencilIcon, PlusIcon, TrashIcon } from '../ui/Icons';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { profilePath } from '../paths';
 
 const TABS = ['Posts', 'Schedule', 'Matches', 'Members', 'Comments', 'Notifications'];
+const OWNER_TABS = [...TABS.slice(0, 4), 'Requests', ...TABS.slice(4)];
 
 const EmptyState = ({ children }) => (
   <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted sm:col-span-2 lg:col-span-3">
@@ -48,7 +50,11 @@ const ScopeToggle = ({ everyone, onChange }) => (
 export default function AdminProfile() {
   const { user } = useAuth();
   const { unread } = useNotifications();
-  const [active, setActive] = useState('Posts');
+  const tabs = user.owner ? OWNER_TABS : TABS;
+  // The open tab is in the address, so a notification can link to it.
+  const [params, setParams] = useSearchParams();
+  const active = tabs.includes(params.get('tab')) ? params.get('tab') : 'Posts';
+  const setActive = (tab) => setParams({ tab }, { replace: true, preventScrollReset: true });
   const [everyone, setEveryone] = useState(false);
   const { data: site, reload: reloadSite } = useFetch('/admin/stats', { initial: null });
   // null = closed, 'new' = write a post, or the post being edited.
@@ -177,6 +183,7 @@ export default function AdminProfile() {
         <button onClick={() => setScheduleModal('new')} className="btn btn-ghost">
           <CalendarIcon className="size-4" /> Schedule stream
         </button>
+        {user.owner && <Link to="/admin/official" className="btn btn-ghost">GamingWeb account</Link>}
         <Link to="/settings" className="btn btn-ghost">Edit profile</Link>
         <Link to={profilePath(user.username)} className="btn btn-ghost">View public profile</Link>
       </ProfileHeader>
@@ -189,13 +196,12 @@ export default function AdminProfile() {
       )}
 
       <Tabs
-        tabs={TABS}
+        tabs={tabs}
         active={active}
         onChange={setActive}
-        counts={{ Posts: posts.length, Schedule: streams.length, Notifications: unread || null }}
+        counts={{ Posts: posts.length, Schedule: streams.length, Requests: site?.adminRequests || null, Notifications: unread || null }}
       />
 
-      {active === 'Posts' && <DailyPostSwitch />}
       {(active === 'Posts' || active === 'Schedule') && <ScopeToggle everyone={everyone} onChange={setEveryone} />}
 
       {active === 'Posts' && (
@@ -205,16 +211,7 @@ export default function AdminProfile() {
             <PostCard
               key={p._id}
               post={p}
-              actions={
-                <>
-                  <button onClick={() => setPostModal(p)} className="rounded-lg p-1.5 hover:bg-surface-2 hover:text-ink" aria-label={`Edit ${p.caption}`} title="Edit post">
-                    <PencilIcon className="size-4" />
-                  </button>
-                  <button onClick={() => deletePost(p)} className="rounded-lg p-1.5 hover:bg-surface-2 hover:text-danger" aria-label="Delete post" title="Delete post">
-                    <TrashIcon className="size-4" />
-                  </button>
-                </>
-              }
+              actions={<PostActions post={p} onEdit={setPostModal} onDelete={deletePost} />}
             />
           ))}
         </div>
@@ -231,6 +228,7 @@ export default function AdminProfile() {
 
       {active === 'Matches' && <MatchesTab onChange={reloadSite} />}
       {active === 'Members' && <MembersTab onChange={reloadSite} />}
+      {active === 'Requests' && <RequestsTab onChange={reloadSite} />}
       {active === 'Comments' && <CommentsTab onChange={reloadSite} />}
       {active === 'Notifications' && <NotificationPanel />}
 

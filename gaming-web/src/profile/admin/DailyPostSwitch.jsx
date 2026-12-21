@@ -24,7 +24,7 @@ export default function DailyPostSwitch() {
     <div className="card mt-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
         <p id="daily-post" className="text-sm font-semibold">Automatic daily post</p>
-        <p className="text-xs text-muted">Written every day from real matches and results, and updated as scores come in. Edit or delete it under Everyone.</p>
+        <p className="text-xs text-muted">Written every day from real matches and results, and updated as scores come in. If you edit one, it stays the way you left it.</p>
         {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
       </div>
       <button type="button" role="switch" aria-checked={data.on} aria-labelledby="daily-post" onClick={toggle} disabled={busy} className={`relative h-6 w-11 shrink-0 rounded-full transition ${data.on ? 'bg-brand' : 'bg-surface-2 ring-1 ring-line'}`}>

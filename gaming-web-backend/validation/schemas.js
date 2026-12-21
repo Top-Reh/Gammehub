@@ -124,6 +124,12 @@ export const adminUpdateUserSchema = z
   })
   .refine((v) => v.usertype !== undefined || v.banned !== undefined, 'Nothing to update');
 
+// Asking to become an admin, and the owner's answer.
+export const adminRequestSchema = z.object({
+  message: requiredText('Message', 500).refine((v) => v.length >= 20, 'Please write at least 20 characters')
+});
+export const decideRequestSchema = z.object({ approve: z.boolean({ error: 'approve must be true or false' }) });
+
 export const dailyPostSchema = z.object({ on: z.boolean({ error: 'on must be true or false' }) });
 
 // --- posts
@@ -134,7 +140,8 @@ export const postQuerySchema = z.object({
 export const createPostSchema = z.object({
   caption: requiredText('Title', 200),
   body: optionalText('Post text', 2000),
-  game: optionalText('Game', 100)
+  game: optionalText('Game', 100),
+  official: z.literal('1', { error: 'official must be 1' }).optional() // post as GamingWeb (owner only)
 });
 
 // PATCH /posts/:id — keepImages lists the current photos to keep, in order; new files go after them.

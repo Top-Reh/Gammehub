@@ -2,18 +2,20 @@ import { Link, Navigate, NavLink, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { profilePath } from '../paths';
 import ProfileSettings from './ProfileSettings';
+import AdminRequest from './AdminRequest';
 import { AccountSettings, SecuritySettings } from './AccountSettings';
 
 const SECTIONS = {
   profile: { label: 'Profile', about: 'Name, photos, bio and games', Panel: ProfileSettings },
   account: { label: 'Account', about: 'Email and deleting your account', Panel: AccountSettings },
-  security: { label: 'Security', about: 'Password and devices', Panel: SecuritySettings }
+  security: { label: 'Security', about: 'Password and devices', Panel: SecuritySettings },
+  admin: { label: 'Become an admin', about: 'Ask to post on this site', Panel: AdminRequest, membersOnly: true }
 };
 
 // /settings/:section — inside <ProtectedRoute>, so someone is always logged in.
 export default function SettingsPage() {
   const { section = 'profile' } = useParams();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   if (!Object.hasOwn(SECTIONS, section)) return <Navigate to="/settings" replace />;
   const { Panel } = SECTIONS[section];
 
@@ -29,7 +31,7 @@ export default function SettingsPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
         <nav aria-label="Settings" className="hide-scrollbar flex gap-1 overflow-x-auto lg:flex-col">
-          {Object.entries(SECTIONS).map(([key, { label, about }]) => (
+          {Object.entries(SECTIONS).filter(([, s]) => !(s.membersOnly && isAdmin)).map(([key, { label, about }]) => (
             <NavLink
               key={key}
               to={`/settings/${key}`}

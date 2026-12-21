@@ -17,8 +17,20 @@ const formFrom = (user) => ({
   cover: user.coverPictureUrl ?? ''
 });
 
+// The logged-in person's own profile.
 export default function ProfileSettings() {
   const { user, updateUser } = useAuth();
+  return (
+    <ProfileForm
+      user={user}
+      onSaved={updateUser}
+      nameHint="You also log in with this name. If you change it, old links to your profile stop working."
+    />
+  );
+}
+
+// Edits the profile of `user`, saved at `path`. `onSaved` receives the updated account.
+export function ProfileForm({ user, path, onSaved, nameHint }) {
   const [form, setForm] = useState(() => formFrom(user));
   const { status, run, fail, clear } = useSave();
 
@@ -39,8 +51,8 @@ export default function ProfileSettings() {
       return fail('Usernames are 3 to 30 letters, numbers, dots, dashes or underscores.');
     }
     return run(async () => {
-      const updated = await saveProfile(changes);
-      updateUser(updated);
+      const updated = await saveProfile(changes, path);
+      onSaved(updated);
       setForm(formFrom(updated));
     });
   };
@@ -73,7 +85,7 @@ export default function ProfileSettings() {
           aria-describedby="username-hint"
         />
         <p id="username-hint" className="mt-1.5 text-xs text-subtle">
-          You also log in with this name. If you change it, old links to your profile stop working.
+          {nameHint}
         </p>
       </div>
 

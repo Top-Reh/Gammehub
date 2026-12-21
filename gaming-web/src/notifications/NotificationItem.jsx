@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import Avatar from '../Avatar';
-import { BellIcon, BoltIcon, CalendarIcon, CommentIcon, ImageIcon, PlayIcon, PlusIcon } from '../ui/Icons';
+import { BellIcon, BoltIcon, CalendarIcon, CommentIcon, ImageIcon, PlayIcon, PlusIcon, ShieldIcon } from '../ui/Icons';
 import { formatWhen, timeAgo } from '../format';
 import { postPath, profilePath, streamPath } from '../paths';
 
-const ICONS = { live: PlayIcon, schedule: CalendarIcon, post: ImageIcon, comment: CommentIcon, like: BoltIcon, follow: PlusIcon };
+const ICONS = { live: PlayIcon, schedule: CalendarIcon, post: ImageIcon, comment: CommentIcon, like: BoltIcon, follow: PlusIcon, request: ShieldIcon, approved: ShieldIcon, declined: ShieldIcon };
 
 const Title = ({ children }) => <span className="font-medium">“{children}”</span>;
 
@@ -23,12 +23,19 @@ function Message({ n }) {
       return <>{n.others > 0 && `and ${n.others} ${n.others === 1 ? 'other' : 'others'} `}liked <Title>{n.post.caption}</Title></>;
     case 'follow':
       return 'started following you';
+    case 'request':
+      return 'asked to become an admin';
+    case 'approved':
+      return 'made you an admin';
+    case 'declined':
+      return 'declined your request to become an admin';
     default:
       return 'has news for you';
   }
 }
 
-const linkTo = (n) => (n.stream ? streamPath(n.stream._id) : n.post ? postPath(n.post._id) : profilePath(n.actor.username));
+const PAGES = { request: '/admin?tab=Requests', approved: '/settings/admin', declined: '/settings/admin' };
+const linkTo = (n) => PAGES[n.type] ?? (n.stream ? streamPath(n.stream._id) : n.post ? postPath(n.post._id) : profilePath(n.actor.username));
 
 export default function NotificationItem({ notification: n }) {
   const Icon = ICONS[n.type] || BellIcon;

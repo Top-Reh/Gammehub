@@ -30,7 +30,7 @@ export default function ProfileHeader({ user, children }) {
               <h1 className="truncate font-display text-2xl font-semibold text-ink">{user.username}</h1>
               {user.isAdmin && (
                 <span className="chip border-brand/40 text-brand">
-                  <ShieldIcon className="size-3.5" /> Admin
+                  <ShieldIcon className="size-3.5" /> {user.official ? 'Official' : 'Admin'}
                 </span>
               )}
             </div>

@@ -71,10 +71,12 @@ function ProfileView({ profile, onFollowers }) {
           coverPictureUrl: profile.coverPictureUrl,
           bio: profile.userBio,
           favoriteGames: profile.favoriteGames,
-          isAdmin
+          isAdmin,
+          official: profile.official
         }}
       >
         <FollowButton profile={profile} onFollowers={onFollowers} />
+        {profile.official && user?.owner && <Link to="/admin/official" className="btn btn-ghost">Manage this account</Link>}
         {isMe && (
           <>
             <Link to="/settings" className="btn btn-primary">Edit profile</Link>

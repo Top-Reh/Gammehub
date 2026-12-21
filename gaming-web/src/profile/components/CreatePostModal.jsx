@@ -8,13 +8,13 @@ import Modal from '../../ui/Modal';
 const MAX_IMAGES = 4;
 
 // Write a new post, or edit one when `post` is given.
-// `onSaved(post)` receives the post as the server returns it.
-export default function CreatePostModal({ open, post, onClose, onSaved }) {
+// `onSaved(post)` receives the post as the server returns it. `official` posts as GamingWeb.
+export default function CreatePostModal({ open, post, official = false, onClose, onSaved }) {
   if (!open) return null;
-  return <PostForm key={post?._id ?? 'new'} post={post} onClose={onClose} onSaved={onSaved} />;
+  return <PostForm key={post?._id ?? 'new'} post={post} official={official} onClose={onClose} onSaved={onSaved} />;
 }
 
-function PostForm({ post, onClose, onSaved }) {
+function PostForm({ post, official, onClose, onSaved }) {
   const editing = Boolean(post);
   const [form, setForm] = useState({ caption: post?.caption ?? '', body: post?.body ?? '', game: post?.game ?? MAIN_GAME });
   const [images, setImages] = useState(post?.images ?? []);
@@ -30,6 +30,7 @@ function PostForm({ post, onClose, onSaved }) {
     }
     const body = new FormData();
     for (const [key, value] of Object.entries(form)) body.append(key, value);
+    if (official && !editing) body.append('official', '1');
     if (editing) body.append('keepImages', JSON.stringify(images.filter((i) => typeof i === 'string')));
     images.forEach((i) => i.file && body.append('images', i.file));
 
@@ -50,7 +51,7 @@ function PostForm({ post, onClose, onSaved }) {
       as="form"
       onSubmit={handleSubmit}
       noValidate
-      title={editing ? 'Edit post' : 'New post'}
+      title={editing ? 'Edit post' : official ? 'New post as GamingWeb' : 'New post'}
       onClose={onClose}
       error={error}
       footer={

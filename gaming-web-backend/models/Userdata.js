@@ -46,6 +46,18 @@ const userSchema = new mongoose.Schema({
   },
   // The site's own account, which writes the daily post. Never set from a request.
   bot: Boolean,
+  // Decides who is an admin and runs the site's own account (services/official.js).
+  owner: Boolean,
+  // Asking to become an admin. Removed when it is approved or withdrawn.
+  adminRequest: {
+    type: new mongoose.Schema({
+      message: String,
+      status: { type: String, enum: ['pending', 'declined'] },
+      askedAt: Date,
+      retryAt: Date // after a "no": when they may ask again
+    }, { _id: false }),
+    default: undefined
+  },
   // Goes up when the password changes or on "log out everywhere"; older tokens stop working.
   tokenVersion: {
     type: Number,
@@ -70,6 +82,7 @@ const userSchema = new mongoose.Schema({
     transform: (doc, ret) => {
       delete ret.password;
       delete ret.tokenVersion;
+      if (ret.bot) ret.official = true;
       delete ret.bot;
       delete ret.__v;
       return ret;

@@ -43,7 +43,11 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
 
 - Sign up at `/signup`. Every new account is a normal `user`.
 - Everyone can change their name, photos, bio, email and password at `/settings`.
-- To make the first admin (needed for `/admin`; after that, admins can promote others under Members):
+- Members can ask to become an admin under Settings → Become an admin. The owner approves or declines under
+  Dashboard → Requests, and can also promote or demote anyone under Members.
+- The owner is the first admin of the site. Only the owner changes who is an admin and runs the site's own GamingWeb
+  account (`/admin/official`): post as it, edit its profile, see its activity, switch the daily post.
+- To make the first admin (needed for `/admin`):
 
   ```bash
   cd gaming-web-backend
@@ -85,7 +89,7 @@ admin corrects are no longer overwritten, and deleted matches stay away. PandaSc
 "Source: PandaScore" wherever this data is shown.
 
 **Daily post:** after 08:00 Jakarta time the backend writes one post from those matches and updates it as results come in
-(`services/dailyPost.js`). Admins can switch it off under Dashboard → Posts; a post they edit is left alone, and one they
+(`services/dailyPost.js`). The owner can switch it off under Dashboard → GamingWeb account; a post they edit is left alone, and one they
 delete stays away. `.github/workflows/daily-post.yml` wakes the backend every morning.
 Don't load demo data into a database used by a public site: the demo password is in this file.
 
@@ -104,9 +108,14 @@ Don't load demo data into a database used by a public site: the demo password is
 | POST | `/uploads` | Admin | Multipart: `image` → `{ url }`, for thumbnails and logos |
 | GET | `/admin/stats` | Admin | Site totals |
 | GET | `/admin/users?q=&filter=all\|admins\|suspended&page=` | Admin | Members, newest first |
-| PATCH | `/admin/users/:id` | Admin | `{ usertype?, banned? }` (not yourself) |
+| PATCH | `/admin/users/:id` | Admin | `{ usertype?, banned? }` (not yourself). Only the owner can change `usertype` |
 | DELETE | `/admin/users/:id` | Admin | Delete a member's account |
-| GET, PATCH | `/admin/daily-post` | Admin | `{ on, lastDay }`; PATCH `{ on }` switches the automatic daily post |
+| POST, DELETE | `/me/admin-request` | Bearer | `{ message }` asks to become an admin; DELETE takes it back. After a "no" they wait 14 days |
+| GET | `/admin/requests` | Owner | Members waiting for an answer |
+| PATCH | `/admin/requests/:id` | Owner | `{ approve }` (`:id` is the member) |
+| GET, PATCH | `/admin/official` | Owner | The GamingWeb account with its totals; PATCH takes the same fields as `/me` |
+| GET, POST | `/admin/official/notifications`, `…/read` | Owner | Its notifications, like `/notifications` |
+| GET, PATCH | `/admin/daily-post` | Owner | `{ on, lastDay }`; PATCH `{ on }` switches the automatic daily post |
 | GET | `/admin/comments` | Admin | Newest 50 comments on any post |
 | GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts |
 | PUT | `/users/:id/follow` | Bearer | Follow an admin (members can't be followed) → `{ following, followers }` |
@@ -116,7 +125,7 @@ Don't load demo data into a database used by a public site: the demo password is
 | POST | `/notifications/read` | Bearer | `{ upTo }` (`newest` from the list) marks them read → `{ unread }` |
 | GET | `/posts?author=<id>` | optional | Posts, newest first. With a token, each has `likedByMe` / `savedByMe` |
 | GET | `/posts/:id` | optional | One post |
-| POST | `/posts` | Admin | Multipart: `caption`, `body?`, `game?`, up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |
+| POST | `/posts` | Admin | Multipart: `caption`, `body?`, `game?`, `official?` (`1` posts as GamingWeb, owner only), up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |
 | POST | `/posts/:id/like` | Bearer | Toggle like |
 | POST | `/posts/:id/save` | Bearer | Toggle saved → `{ saved }` |
 | POST | `/posts/:id/share` | – | Count a share → `{ shares }` |
