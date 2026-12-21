@@ -48,10 +48,11 @@ export function updateNow(token, giveUpAfter = GIVE_UP_AFTER) {
   return current;
 }
 
-// Does nothing without a token.
+// Without a token nothing is updated, and /status says so.
 export function startAutoUpdate(token) {
   if (!token) {
-    console.log('PANDASCORE_TOKEN is not set: matches are only added by hand.');
+    state.error = 'PANDASCORE_TOKEN is not set on the server';
+    console.log(`${state.error}: matches are only added by hand.`);
     return;
   }
   state.automatic = true;

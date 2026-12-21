@@ -82,6 +82,8 @@ overrides it.
 `gaming-web-backend`, build `npm install`, start `npm start`, and these environment variables:
 `MONGO_URI`, `JWT_SECRET`, `CORS_ORIGINS=https://top-reh.github.io`, `TRUST_PROXY=1`,
 and optionally `PANDASCORE_TOKEN` (see below).
+The host doesn't read your own `.env`: what is only in there works on your computer and not on the live site.
+And if your `.env` has the live `MONGO_URI`, a backend on your computer changes the live site.
 
 **Automatic matches:** with a free [PandaScore](https://app.pandascore.co/dashboard) token in `PANDASCORE_TOKEN`, the
 backend brings in Mobile Legends matches, scores, logos and stream links when it starts and every 3 minutes. Fields an

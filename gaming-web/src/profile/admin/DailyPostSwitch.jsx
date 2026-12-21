@@ -5,6 +5,7 @@ import useFetch from '../../useFetch';
 // Turns the post the site writes every day on or off.
 export default function DailyPostSwitch() {
   const { data, setData } = useFetch('/admin/daily-post', { initial: null });
+  const { data: status } = useFetch('/status', { params: { wait: 1 }, initial: null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (!data) return null;
@@ -25,6 +26,7 @@ export default function DailyPostSwitch() {
       <div className="min-w-0">
         <p id="daily-post" className="text-sm font-semibold">Automatic daily post</p>
         <p className="text-xs text-muted">Written every day from real matches and results, and updated as scores come in. If you edit one, it stays the way you left it.</p>
+        {status?.ok === false && <p className="mt-1 text-xs text-danger">Matches and this post are not being updated{status.matches.error && `: ${status.matches.error}`}.</p>}
         {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
       </div>
       <button type="button" role="switch" aria-checked={data.on} aria-labelledby="daily-post" onClick={toggle} disabled={busy} className={`relative h-6 w-11 shrink-0 rounded-full transition ${data.on ? 'bg-brand' : 'bg-surface-2 ring-1 ring-line'}`}>

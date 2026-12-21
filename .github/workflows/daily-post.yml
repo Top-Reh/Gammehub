@@ -27,6 +27,10 @@ jobs:
             if grep --quiet '"ok":true' <<< "$status"; then
               exit 0
             fi
+            if grep --quiet '"automatic":false' <<< "$status"; then
+              echo "::error::The backend has no PandaScore token, so it cannot update anything. Add PANDASCORE_TOKEN to its environment variables (on Render: Environment)."
+              exit 1
+            fi
             sleep 15
           done
           echo "::error::The backend is not updating its matches. Its last answer is above; the log on Render has the details."

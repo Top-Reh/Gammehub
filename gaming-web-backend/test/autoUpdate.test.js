@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { setup, teardown } from './helpers.js';
 
-let app, Match, updateNow;
+let app, Match, startAutoUpdate, updateNow;
 let calls, answer; // answer(url) decides what "PandaScore" says
 const TOKEN = 'secret-token';
 
@@ -21,7 +21,7 @@ const status = async (query = '') => (await request(app).get(`/status${query}`))
 before(async () => {
   app = await setup();
   ({ default: Match } = await import('../models/Match.js'));
-  ({ updateNow } = await import('../services/autoUpdate.js'));
+  ({ startAutoUpdate, updateNow } = await import('../services/autoUpdate.js'));
   mock.method(console, 'error', () => {}); // failures below are on purpose
   mock.method(console, 'log', () => {});
   mock.method(globalThis, 'fetch', async (url) => {
@@ -44,6 +44,13 @@ describe('GET /status', () => {
     assert.equal(ok, false);
     assert.deepEqual(matches, { automatic: false, updatedAt: null, secondsAgo: null, error: '' });
     assert.deepEqual(dailyPost, { on: true, lastDay: null });
+  });
+
+  it('says when the server has no token, so nothing can be updated', async () => {
+    startAutoUpdate(undefined);
+    const { ok, matches } = await status();
+    assert.deepEqual([ok, matches.automatic, matches.error], [false, false, 'PANDASCORE_TOKEN is not set on the server']);
+    assert.equal(calls.length, 0);
   });
 
   it('says when matches were brought in', async () => {
