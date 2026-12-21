@@ -56,6 +56,16 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
 
   The user must log out and back in afterwards.
 
+- **Forgot password:** the login page offers a link by email once the backend can send email. A small script in a Google
+  account does that. Make a new account for it, because everyone who gets an email sees its address:
+  1. Open https://script.google.com, start a new project and replace its code with `gaming-web-backend/scripts/sendMail.gs`.
+  2. Choose Deploy → New deployment → type "Web app", with "Execute as: Me" and "Who has access: Anyone", and allow it to
+     send email.
+  3. Set the web app's address (it ends in `/exec`) as `MAIL_SCRIPT_URL` on the backend. Keep it private: whoever knows it
+     can send email from that account.
+
+  Google allows [100 emails a day](https://developers.google.com/apps-script/guides/services/quotas). `GET /status` says
+  whether it is on and whether the last email went out; the backend's log says what went wrong.
 - **Following a team** (on `/teams` or a match page) gives one notification per match, which changes from planned to live to
   the result.
 
@@ -68,7 +78,7 @@ keeps in `localStorage` and sends as `Authorization: Bearer <token>`.
 - **Headers:** `helmet` sets standard security headers.
 - **CORS:** only the sites in `CORS_ORIGINS` can call the API from a browser (any localhost port when unset).
 - **Rate limits per IP:** 300 requests/minute overall, 10 failed logins per 15 minutes,
-  5 signups per hour, 40 uploads per 10 minutes, 10 wrong current passwords per 15 minutes. Limits are set in `DEFAULT_LIMITS` in `gaming-web-backend/app.js`.
+  5 signups per hour, 40 uploads per 10 minutes, 10 wrong current passwords per 15 minutes, 5 "forgot password" emails per hour. Limits are set in `DEFAULT_LIMITS` in `gaming-web-backend/app.js`.
   Behind a proxy, set `TRUST_PROXY=1` or every visitor shares one limit.
 - **Validation:** every request body and query is checked with zod schemas
   (`gaming-web-backend/validation/schemas.js`). Errors are returned as
@@ -84,7 +94,7 @@ overrides it.
 **Backend: a Node host** (Render, Railway...), because Pages only serves static files. Root directory
 `gaming-web-backend`, build `npm install`, start `npm start`, and these environment variables:
 `MONGO_URI`, `JWT_SECRET`, `CORS_ORIGINS=https://top-reh.github.io`, `TRUST_PROXY=1`,
-and optionally `PANDASCORE_TOKEN` (see below).
+and optionally `PANDASCORE_TOKEN` (see below) and `MAIL_SCRIPT_URL` (see Accounts).
 The host doesn't read your own `.env`: what is only in there works on your computer and not on the live site.
 And if your `.env` has the live `MONGO_URI`, a backend on your computer changes the live site.
 
@@ -107,6 +117,9 @@ Don't load demo data into a database used by a public site: the demo password is
 | --- | --- | --- | --- |
 | POST | `/signup` | – | `{ username, email, password, profilePictureUrl? }` → `{ token, user }` |
 | POST | `/login` | – | `{ username, password }` → `{ token, user }` |
+| GET | `/password` | – | `{ byEmail }`: whether the site can send "forgot password" links |
+| POST | `/password/forgot` | – | `{ email }`. Sends a link if an account uses it; the answer is always the same |
+| POST | `/password/reset` | – | `{ token, password }`, with the token from the link. Logs out every device |
 | GET | `/me` | Bearer | Current user with saved/liked posts and following |
 | PATCH | `/me` | Bearer | Multipart: `username?`, `userBio?`, `favoriteGames?` (JSON list), `avatar?` / `cover?` files, or `avatarUrl?` / `coverUrl?` links (`''` removes) |
 | PUT | `/me/email` | Bearer | `{ email, currentPassword }` |
@@ -114,7 +127,7 @@ Don't load demo data into a database used by a public site: the demo password is
 | POST | `/me/logout-others` | Bearer | Logs out every other device → `{ token }` |
 | DELETE | `/me` | Bearer | `{ currentPassword }`. Deletes the account (not for admins) |
 | POST | `/uploads` | Admin | Multipart: `image` → `{ url }`, for thumbnails and logos |
-| GET | `/status?wait=1` | – | How the automatic updates are doing: `ok`, time of the last one, last error, day of the last daily post. `wait=1` gives an update in progress up to 25 seconds to finish |
+| GET | `/status?wait=1` | – | How the automatic updates are doing: `ok`, time of the last one, last error, day of the last daily post, and whether emails can be sent. `wait=1` gives an update in progress up to 25 seconds to finish |
 | GET | `/admin/stats` | Admin | Site totals |
 | GET | `/admin/users?q=&filter=all\|admins\|suspended&page=` | Admin | Members, newest first |
 | PATCH | `/admin/users/:id` | Admin | `{ usertype?, banned? }` (not yourself). Only the owner can change `usertype` |

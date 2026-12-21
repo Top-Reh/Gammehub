@@ -17,6 +17,8 @@ import PostPage from './PostPage'
 import ResultsPage from './ResultsPage'
 import TeamPage from './team/TeamPage'
 import TeamsPage from './team/TeamsPage'
+import ForgotPasswordPage from './password/ForgotPasswordPage'
+import ResetPasswordPage from './password/ResetPasswordPage'
 import SettingsPage from './settings/SettingsPage'
 import NotificationsPage from './notifications/NotificationsPage'
 import NotificationsProvider from './notifications/NotificationsProvider'
@@ -71,6 +73,8 @@ function App() {
             <Route path="/matches/:id" element={<MatchPage />} />
             <Route path="/u/:username" element={<PublicProfile />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/signin" element={<Navigate to="/signup" replace />} /> {/* old URL */}
             <Route path="*" element={<NotFound />} />

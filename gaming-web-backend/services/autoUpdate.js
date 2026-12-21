@@ -5,6 +5,7 @@
 import Match from '../models/Match.js';
 import Post from '../models/Post.js';
 import { dailyPostState, runDailyPost } from './dailyPost.js';
+import { mailStatus } from './mail.js';
 import { SourceError, syncMatches } from './pandascore.js';
 
 const EVERY = 3 * 60 * 1000; // 3 requests each time: about 60 an hour, of the 1000 allowed
@@ -69,6 +70,7 @@ export async function updateStatus(wait = 0) {
     ok: secondsAgo !== null && secondsAgo < UP_TO_DATE,
     startedAt,
     matches: { automatic, updatedAt, secondsAgo, error },
-    dailyPost: await dailyPostState()
+    dailyPost: await dailyPostState(),
+    email: mailStatus()
   };
 }

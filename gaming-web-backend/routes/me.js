@@ -6,6 +6,7 @@ import { releaseUploads, saveUploads, uploadProfileImages } from '../middleware/
 import { check, validate } from '../middleware/validate.js';
 import { deleteAccount, duplicateField, loadProfile, syncAuthor } from '../services/accounts.js';
 import { notifyAdminRequest, removeNotifications } from '../services/notifications.js';
+import { forgetResetLink } from '../services/passwordReset.js';
 import {
   adminRequestSchema,
   changeEmailSchema,
@@ -119,6 +120,7 @@ export default function meRoutes({ upload: uploadLimiter, password: passwordLimi
       if (duplicateField(err)) return res.status(409).json({ message: 'That email is already taken' });
       throw err;
     }
+    await forgetResetLink(req.user._id); // it went to the old address
     res.json(await loadProfile(req.user._id));
   });
 
@@ -126,6 +128,7 @@ export default function meRoutes({ upload: uploadLimiter, password: passwordLimi
   const newSession = async (user) => {
     user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
+    await forgetResetLink(user._id);
     return { token: signToken(user) };
   };
 

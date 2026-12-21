@@ -11,6 +11,7 @@ import meRoutes from './routes/me.js';
 import adminRoutes from './routes/admin.js';
 import notificationRoutes from './routes/notifications.js';
 import officialRoutes from './routes/official.js';
+import passwordRoutes from './routes/password.js';
 import teamRoutes from './routes/teams.js';
 import { updateStatus } from './services/autoUpdate.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
@@ -29,7 +30,8 @@ export const DEFAULT_LIMITS = {
   signup: { windowMs: 60 * MINUTE, limit: 5 },
   images: { windowMs: MINUTE, limit: 1000 }, // viewing uploaded images
   upload: { windowMs: 10 * MINUTE, limit: 40 }, // profile saves and single image uploads
-  password: { windowMs: 15 * MINUTE, limit: 10 } // wrong "current password" on the settings page
+  password: { windowMs: 15 * MINUTE, limit: 10 }, // wrong "current password" on the settings page, or wrong reset links
+  forgot: { windowMs: 60 * MINUTE, limit: 5 } // asking for a "forgot password" email
 };
 
 const limiter = ({ windowMs, limit }, message, extra = {}) =>
@@ -97,12 +99,11 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
     })
   );
   const uploadLimiter = limiter(rate.upload, 'Too many uploads, please try again in a few minutes');
+  const passwordLimiter = limiter(rate.password, 'Too many attempts, please try again in a few minutes', { skipSuccessfulRequests: true });
+  app.use('/me', meRoutes({ upload: uploadLimiter, password: passwordLimiter }));
   app.use(
-    '/me',
-    meRoutes({
-      upload: uploadLimiter,
-      password: limiter(rate.password, 'Too many attempts, please try again in a few minutes', { skipSuccessfulRequests: true })
-    })
+    '/password',
+    passwordRoutes({ forgot: limiter(rate.forgot, 'Too many requests for a link, please try again in an hour'), password: passwordLimiter })
   );
   app.use('/admin/official', officialRoutes({ upload: uploadLimiter }));
   app.use('/admin', adminRoutes);

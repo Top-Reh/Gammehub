@@ -20,7 +20,7 @@ let mongod;
 // The app module is imported after the env vars above are set.
 export async function buildApp(options = {}) {
   const { createApp } = await import('../app.js');
-  return createApp({ limits: { api: HIGH, login: HIGH, signup: HIGH, images: HIGH, upload: HIGH, password: HIGH }, ...options });
+  return createApp({ limits: { api: HIGH, login: HIGH, signup: HIGH, images: HIGH, upload: HIGH, password: HIGH, forgot: HIGH }, ...options });
 }
 
 export async function setup(options) {

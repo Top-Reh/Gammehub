@@ -85,6 +85,12 @@ export const loginSchema = z.object({
   password: str('Password').min(1, 'Password is required').max(200, 'Password is too long')
 });
 
+export const forgotPasswordSchema = z.object({ email });
+export const resetPasswordSchema = z.object({
+  token: str('Link').min(1, 'Link is required').max(200, 'This link no longer works. Please ask for a new one.'),
+  password: newPassword
+});
+
 // --- your own account
 // Multipart fields are always text, so lists arrive as JSON.
 const jsonList = (label, item, max) =>

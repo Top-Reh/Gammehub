@@ -76,7 +76,13 @@ const userSchema = new mongoose.Schema({
     ref: 'Userdata'
   }],
   // Names of teams, exactly as they are written in the matches.
-  followedTeams: [String]
+  followedTeams: [String],
+  // A "forgot password" link that was sent (services/passwordReset.js). Only a hash of its secret is kept.
+  passwordReset: {
+    type: new mongoose.Schema({ hash: String, expires: Date, sentAt: Date }, { _id: false }),
+    default: undefined,
+    select: false
+  }
 }, {
   timestamps: true,
   toJSON: {
@@ -84,6 +90,7 @@ const userSchema = new mongoose.Schema({
     transform: (doc, ret) => {
       delete ret.password;
       delete ret.tokenVersion;
+      delete ret.passwordReset;
       if (ret.bot) ret.official = true;
       delete ret.bot;
       delete ret.__v;
