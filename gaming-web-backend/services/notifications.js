@@ -1,9 +1,11 @@
+import { VISIBLE } from '../models/Match.js';
 import Notification from '../models/Notification.js';
 import Userdata from '../models/Userdata.js';
 import { endForgottenStreams } from './freshness.js';
 import { ownerId } from './official.js';
 
 const LIST_SIZE = 50;
+const MATCH_NEWS_DAYS = 3;
 const ABOUT_PEOPLE = ['follow', 'request', 'approved', 'declined']; // not about a post or stream
 
 // A failed notification must never fail the post, comment or stream it is about.
@@ -42,6 +44,27 @@ export const notifyStreamStatus = quietly(async (stream) => {
   if (stream.status === 'live') {
     await notifyFollowers(stream.author, { type: 'live', key: `live:${stream._id}`, stream: stream._id });
   }
+});
+
+// --- to people who follow one of the teams. A match has one line, which goes back to the top, unread,
+// when the match goes live and when it ends. Call it for a new match and when the status changed.
+export const notifyMatch = quietly(async ({ _id, teamA, teamB, status, startTime }) => {
+  // The result of an old match that is only added now is not news.
+  if (Date.now() - new Date(startTime) > MATCH_NEWS_DAYS * 24 * 60 * 60 * 1000) return;
+  const fans = await Userdata.find({ followedTeams: { $in: [teamA, teamB] } }, '_id').lean();
+  if (fans.length === 0) return;
+  await Notification.bulkWrite(
+    fans.map((fan) => ({
+      updateOne: {
+        // Someone who already got this news has a line with this key that doesn't fit the filter,
+        // so MongoDB refuses to add a second one.
+        filter: { recipient: fan._id, key: `match:${_id}`, matchStatus: { $ne: status } },
+        update: { $set: { type: 'match', match: _id, matchStatus: status, read: false, createdAt: new Date() } },
+        upsert: true
+      }
+    })),
+    { ordered: false }
+  );
 });
 
 // --- to the author of a post
@@ -99,13 +122,14 @@ export const listNotifications = async (recipient) => {
       .populate('actor', 'username profilePictureUrl')
       .populate('post', 'caption likedBy')
       .populate('stream', 'title status startTime')
+      .populate({ path: 'match', match: VISIBLE, select: 'teamA teamB teamALogo teamBLogo status startTime scoreA scoreB source' })
       .lean(),
     unreadCount(recipient)
   ]);
 
   const items = rows
-    .filter((n) => n.actor && (ABOUT_PEOPLE.includes(n.type) || n.post || n.stream))
-    .map(({ _id, type, read, createdAt, actor, post, stream, comment }) => ({
+    .filter((n) => (n.type === 'match' ? n.match : n.actor && (ABOUT_PEOPLE.includes(n.type) || n.post || n.stream)))
+    .map(({ _id, type, read, createdAt, actor, post, stream, match, comment }) => ({
       _id,
       type,
       read,
@@ -113,6 +137,7 @@ export const listNotifications = async (recipient) => {
       actor,
       ...(post && { post: { _id: post._id, caption: post.caption } }),
       ...(stream && { stream }),
+      ...(match && { match }),
       ...(comment && { comment }),
       // Who liked what is not public, so only a number is sent.
       ...(type === 'like' && {

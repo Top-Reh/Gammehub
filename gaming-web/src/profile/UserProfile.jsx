@@ -3,6 +3,7 @@ import ProfileHeader from './components/ProfileHeader';
 import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
+import FollowedTeams from './components/FollowedTeams';
 import NotificationPanel from '../notifications/NotificationPanel';
 import { useNotifications } from '../notifications/useNotifications';
 import { useAuth } from '../auth/useAuth';
@@ -46,6 +47,8 @@ const UserProfile = () => {
   const savedPosts = account.savedPosts ?? [];
   const likedPosts = account.likedPosts ?? [];
   const following = account.following ?? [];
+  const teams = account.followedTeams ?? [];
+  const followed = following.length + teams.length;
 
   const user = {
     username: account.username,
@@ -58,7 +61,7 @@ const UserProfile = () => {
   const stats = {
     saved: savedPosts.length,
     liked: likedPosts.length,
-    following: following.length
+    following: followed
   };
 
   return (
@@ -74,7 +77,7 @@ const UserProfile = () => {
         tabs={TABS}
         active={active}
         onChange={setActive}
-        counts={{ Saved: savedPosts.length, Liked: likedPosts.length, Following: following.length, Notifications: unread || null }}
+        counts={{ Saved: savedPosts.length, Liked: likedPosts.length, Following: followed, Notifications: unread || null }}
       />
 
       {error && (
@@ -114,16 +117,17 @@ const UserProfile = () => {
         </div>
       )}
 
+      {active === 'Following' && teams.length > 0 && <div className="mt-5"><FollowedTeams names={teams} /></div>}
       {active === 'Following' && (
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {following.length === 0 && <EmptyState>You're not following anyone yet. Open an admin's profile and tap Follow.</EmptyState>}
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {followed === 0 && <EmptyState>You're not following anyone yet. Pick your <Link to="/teams" className="text-brand hover:underline">teams</Link>, or open an admin's profile and tap Follow.</EmptyState>}
           {following.map((f) => (
             <div key={f._id} className="card flex items-center gap-3 p-4">
               <UserLink username={f.username} author={f._id} className="flex min-w-0 flex-1 items-center gap-3 font-semibold">
                 <Avatar src={f.profilePictureUrl} name={f.username} className="size-10 shrink-0 rounded-full text-sm" />
                 <span className="truncate">{f.username}</span>
               </UserLink>
-              <FollowButton profile={f} />
+              <FollowButton profile={f} className="btn-sm" />
             </div>
           ))}
         </div>

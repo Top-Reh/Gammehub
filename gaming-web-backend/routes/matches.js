@@ -5,6 +5,7 @@ import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { releaseUploads } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { currentMatches } from '../services/freshness.js';
+import { notifyMatch, removeNotifications } from '../services/notifications.js';
 import { SYNCED } from '../services/pandascore.js';
 import { createMatchSchema, matchQuerySchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
 
@@ -44,7 +45,9 @@ router.get('/:id', async (req, res) => {
 
 // POST /matches — admins only.
 router.post('/', requireAuth, requireAdmin, validate({ body: createMatchSchema }), async (req, res) => {
-  res.status(201).json(await Match.create(req.valid.body));
+  const match = await Match.create(req.valid.body);
+  await notifyMatch(match);
+  res.status(201).json(match);
 });
 
 // PATCH /matches/:id — admins enter the score, change the status or fix details.
@@ -62,7 +65,9 @@ router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateMatchSche
     const corrected = SYNCED.filter((key) => match.isModified(key));
     match.edited = [...new Set([...(match.edited ?? []), ...corrected])];
   }
+  const statusChanged = match.isModified('status');
   await match.save();
+  if (statusChanged) await notifyMatch(match);
   await releaseUploads(oldImages.filter((src) => !imagesOf(match).includes(src)));
   res.json(match);
 });
@@ -75,7 +80,7 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     (await Match.findOneAndUpdate({ ...VISIBLE, _id: id, externalId: { $type: 'string' } }, { hidden: true })) ??
     (await Match.findOneAndDelete({ _id: id, externalId: { $exists: false } }));
   if (!match) return res.status(404).json({ message: 'Match not found' });
-  await releaseUploads(imagesOf(match));
+  await Promise.all([releaseUploads(imagesOf(match)), removeNotifications({ match: match._id })]);
   res.status(204).end();
 });
 

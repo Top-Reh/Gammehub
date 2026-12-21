@@ -74,7 +74,9 @@ const userSchema = new mongoose.Schema({
   following: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Userdata'
-  }]
+  }],
+  // Names of teams, exactly as they are written in the matches.
+  followedTeams: [String]
 }, {
   timestamps: true,
   toJSON: {
@@ -89,6 +91,8 @@ const userSchema = new mongoose.Schema({
     }
   }
 });
+
+userSchema.index({ followedTeams: 1 });
 
 const Userdata = mongoose.model("Userdata", userSchema);
 export default Userdata;

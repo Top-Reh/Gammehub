@@ -6,6 +6,9 @@ export const streamPath = (id) => `/streams/${id}`;
 export const matchPath = (id) => `/matches/${id}`;
 export const postPath = (id) => `/posts/${id}`;
 
+// A team's page. Teams have no id: the name in the matches is what identifies them.
+export const teamPath = (name) => `/teams/${encodeURIComponent(name)}`;
+
 // Folder the site is served from: '' at a domain root, '/Gammehub' on GitHub Pages.
 export const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, '');
 

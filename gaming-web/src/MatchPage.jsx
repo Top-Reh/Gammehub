@@ -13,6 +13,8 @@ import WatchLinks from './match/WatchLinks';
 import { hasScore, winnerOf } from './match/score';
 import { gameStyle } from './games';
 import { formatLongDate, formatTime } from './format';
+import { teamPath } from './paths';
+import FollowTeamButton from './ui/FollowTeamButton';
 
 const NotFound = () => (
   <div className="hud px-6 py-16 text-center">
@@ -24,12 +26,14 @@ const NotFound = () => (
 
 const Team = ({ name, logo, state }) => (
   <div className={`flex min-w-0 flex-col items-center gap-3 text-center ${state === 'lost' ? 'opacity-60' : ''}`}>
-    <Avatar
-      src={logo}
-      name={name}
-      className={`size-20 rounded-xl bg-white/5 text-3xl sm:size-28 ${state === 'won' ? 'ring-2 ring-brand' : 'ring-1 ring-line'}`}
-    />
-    <p className="font-display text-base font-semibold leading-tight sm:text-xl">{name}</p>
+    <Link to={teamPath(name)} className="group flex flex-col items-center gap-3">
+      <Avatar
+        src={logo}
+        name={name}
+        className={`size-20 rounded-xl bg-white/5 text-3xl sm:size-28 ${state === 'won' ? 'ring-2 ring-brand' : 'ring-1 ring-line'}`}
+      />
+      <span className="font-display text-base font-semibold leading-tight group-hover:text-brand sm:text-xl">{name}</span>
+    </Link>
     {state === 'won' && <span className="game-tag" style={{ '--game': 'var(--color-brand)' }}>Winner</span>}
   </div>
 );
@@ -80,14 +84,16 @@ function MatchView({ match, onChange }) {
             </div>
 
             <h1 className="sr-only">{match.teamA} vs {match.teamB}</h1>
-            <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-4 sm:gap-10">
+            <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-start gap-x-4 gap-y-5 sm:gap-x-10">
               <Team name={match.teamA} logo={match.teamALogo} state={stateOf('a')} />
-              <div className="flex flex-col items-center gap-3">
+              <div className="flex min-h-20 flex-col items-center justify-center gap-3 sm:min-h-28">
                 <Scoreboard match={match} />
                 {match.status === 'live' && <span className="badge-live">LIVE</span>}
                 {finished && <span className="eyebrow">Final</span>}
               </div>
               <Team name={match.teamB} logo={match.teamBLogo} state={stateOf('b')} />
+              <div className="col-start-1 text-center"><FollowTeamButton name={match.teamA} className="btn-sm" /></div>
+              <div className="col-start-3 text-center"><FollowTeamButton name={match.teamB} className="btn-sm" /></div>
             </div>
 
             <div className="mx-auto mt-10 max-w-md text-center">

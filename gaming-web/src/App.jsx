@@ -15,6 +15,8 @@ import StreamPage from './StreamPage'
 import MatchPage from './MatchPage'
 import PostPage from './PostPage'
 import ResultsPage from './ResultsPage'
+import TeamPage from './team/TeamPage'
+import TeamsPage from './team/TeamsPage'
 import SettingsPage from './settings/SettingsPage'
 import NotificationsPage from './notifications/NotificationsPage'
 import NotificationsProvider from './notifications/NotificationsProvider'
@@ -33,6 +35,7 @@ function Footer() {
           <Link to="/live" className="hover:text-ink">Live</Link>
           <Link to="/schedule" className="hover:text-ink">Schedule</Link>
           <Link to="/results" className="hover:text-ink">Results</Link>
+          <Link to="/teams" className="hover:text-ink">Teams</Link>
           <Link to="/signup" className="hover:text-ink">Join</Link>
         </nav>
         <p>© 2026 Top Reh. All rights reserved.</p>
@@ -56,6 +59,8 @@ function App() {
             <Route path="/live" element={<LivePage />} />
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/results" element={<ResultsPage />} />
+            <Route path="/teams" element={<TeamsPage />} />
+            <Route path="/teams/:name" element={<TeamPage />} />
             <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
             <Route path="/admin/official" element={<ProtectedRoute adminOnly><OfficialProfile /></ProtectedRoute>} />

@@ -10,7 +10,8 @@ const NAV = [
   { to: '/', label: 'Home' },
   { to: '/live', label: 'Live' },
   { to: '/schedule', label: 'Schedule' },
-  { to: '/results', label: 'Results' }
+  { to: '/results', label: 'Results' },
+  { to: '/teams', label: 'Teams' }
 ];
 
 const navClass = ({ isActive }) =>
@@ -40,7 +41,7 @@ const Menu = () => {
       <div className="container-page flex h-16 items-center gap-6">
         <Logo onClick={close} />
 
-        <nav aria-label="Main" className="hidden md:block">
+        <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {NAV.map((item) => (
               <li key={item.to}>
@@ -52,7 +53,7 @@ const Menu = () => {
           </ul>
         </nav>
 
-        <div className="ml-auto hidden items-center gap-2 md:flex">
+        <div className="ml-auto hidden items-center gap-2 lg:flex">
           {user ? (
             <>
               {isAdmin && (
@@ -61,9 +62,9 @@ const Menu = () => {
                   Dashboard
                 </Link>
               )}
-              <Link to="/user" title={user.username} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-surface-2">
+              <Link to="/user" title={user.username} className="flex items-center gap-2 rounded-full p-1 hover:bg-surface-2 xl:pr-3">
                 <Avatar src={user.profilePictureUrl} name={user.username} className="size-8 rounded-full text-sm" />
-                <span className="max-w-32 truncate text-sm font-medium">{user.username}</span>
+                <span className="hidden max-w-32 truncate text-sm font-medium xl:block">{user.username}</span>
               </Link>
               <BellLink />
               <Link to="/settings" aria-label="Settings" title="Settings" className="btn btn-ghost btn-sm">
@@ -81,21 +82,21 @@ const Menu = () => {
           )}
         </div>
 
-        {user && <BellLink onClick={close} className="ml-auto md:hidden" />}
+        {user && <BellLink onClick={close} className="ml-auto lg:hidden" />}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? 'Close menu' : 'Open menu'}
-          className={`${user ? '-ml-3' : 'ml-auto'} rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink md:hidden`}
+          className={`${user ? '-ml-3' : 'ml-auto'} rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink lg:hidden`}
         >
           {open ? <CloseIcon className="size-6" /> : <MenuIcon className="size-6" />}
         </button>
       </div>
 
       {open && (
-        <div id="mobile-menu" className="border-t border-line bg-bg md:hidden">
+        <div id="mobile-menu" className="border-t border-line bg-bg lg:hidden">
           <nav aria-label="Mobile" className="container-page flex flex-col gap-1 py-3">
             {NAV.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.to === '/'} className={navClass} onClick={close}>

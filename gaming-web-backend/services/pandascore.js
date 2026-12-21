@@ -1,6 +1,7 @@
 // Brings in Mobile Legends matches, scores, logos and stream links from PandaScore's free plan.
 // Their terms ask for "Source: PandaScore" wherever the data is shown, and forbid passing on the raw data.
 import Match from '../models/Match.js';
+import { notifyMatch, removeNotifications } from './notifications.js';
 
 const API = 'https://api.pandascore.co/mlbb/matches';
 const GAME = 'Mobile Legends';
@@ -58,6 +59,7 @@ async function saveMatch(item, saved) {
   if (item.status === 'canceled') {
     if (!saved || saved.canceled) return null;
     await Match.updateOne({ _id: saved._id }, { canceled: true });
+    await removeNotifications({ match: saved._id });
     return 'updated';
   }
   const fields = toMatch(item);
@@ -65,7 +67,7 @@ async function saveMatch(item, saved) {
 
   if (!saved) {
     try {
-      await Match.create({ ...fields, externalId: String(item.id), source: SOURCE, game: GAME });
+      await notifyMatch(await Match.create({ ...fields, externalId: String(item.id), source: SOURCE, game: GAME }));
       return 'added';
     } catch (error) {
       if (error.code === 11000) return null; // another server added it a moment ago
@@ -83,7 +85,9 @@ async function saveMatch(item, saved) {
   if (Object.keys(changes).length === 0) return null;
   // Only if no admin edited it since it was read; otherwise the next round gets it.
   const { modifiedCount } = await Match.updateOne({ _id: saved._id, edited: saved.edited ?? { $exists: false } }, { $set: changes }, { runValidators: true });
-  return modifiedCount ? 'updated' : null;
+  if (!modifiedCount) return null;
+  if (changes.status && !saved.hidden) await notifyMatch({ ...saved, ...changes });
+  return 'updated';
 }
 
 // Saves a list of their matches. Returns how many were added and changed.

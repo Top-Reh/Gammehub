@@ -1,12 +1,29 @@
 import { Link } from 'react-router-dom';
 import Avatar from '../Avatar';
-import { BellIcon, BoltIcon, CalendarIcon, CommentIcon, ImageIcon, PlayIcon, PlusIcon, ShieldIcon } from '../ui/Icons';
+import { useAuth } from '../auth/useAuth';
+import { BellIcon, BoltIcon, CalendarIcon, CommentIcon, ImageIcon, PlayIcon, PlusIcon, ShieldIcon, TrophyIcon } from '../ui/Icons';
 import { formatWhen, timeAgo } from '../format';
-import { postPath, profilePath, streamPath } from '../paths';
+import { hasScore, winnerOf } from '../match/score';
+import { matchPath, postPath, profilePath, streamPath } from '../paths';
 
 const ICONS = { live: PlayIcon, schedule: CalendarIcon, post: ImageIcon, comment: CommentIcon, like: BoltIcon, follow: PlusIcon, request: ShieldIcon, approved: ShieldIcon, declined: ShieldIcon };
 
+const MATCH_ICONS = { upcoming: CalendarIcon, live: PlayIcon, finished: TrophyIcon };
+
 const Title = ({ children }) => <span className="font-medium">“{children}”</span>;
+
+// A match as it is now: planned, being played, or its result.
+function MatchNews({ match: m }) {
+  const winner = winnerOf(m);
+  if (winner) {
+    const [first, second] = winner === 'a' ? [m.teamA, m.teamB] : [m.teamB, m.teamA];
+    return <><span className="font-semibold">{first}</span> beat {second} {Math.max(m.scoreA, m.scoreB)}–{Math.min(m.scoreA, m.scoreB)}</>;
+  }
+  const teams = <span className="font-semibold">{m.teamA} vs {m.teamB}</span>;
+  if (m.status === 'live') return <>{teams} is live now</>;
+  if (m.status === 'upcoming') return <>{teams}: {formatWhen(m.startTime)}</>;
+  return <>{teams} ended{hasScore(m) && ` ${m.scoreA}–${m.scoreB}`}</>;
+}
 
 // What happened, after the person's name.
 function Message({ n }) {
@@ -35,23 +52,28 @@ function Message({ n }) {
 }
 
 const PAGES = { request: '/admin?tab=Requests', approved: '/settings/admin', declined: '/settings/admin' };
-const linkTo = (n) => PAGES[n.type] ?? (n.stream ? streamPath(n.stream._id) : n.post ? postPath(n.post._id) : profilePath(n.actor.username));
+const linkTo = (n) => PAGES[n.type] ?? (n.match ? matchPath(n.match._id) : n.stream ? streamPath(n.stream._id) : n.post ? postPath(n.post._id) : profilePath(n.actor.username));
 
 export default function NotificationItem({ notification: n }) {
-  const Icon = ICONS[n.type] || BellIcon;
-  const live = n.type === 'live' && n.stream.status === 'live';
+  const { user } = useAuth();
+  const { match } = n;
+  const Icon = (match ? MATCH_ICONS[match.status] : ICONS[n.type]) || BellIcon;
+  const live = (n.stream ?? match)?.status === 'live' && ['live', 'match'].includes(n.type);
+  // For a match: the logo of the team this person follows.
+  const side = match && !user?.followedTeams?.includes(match.teamA) ? 'B' : 'A';
+  const picture = match ? { src: match[`team${side}Logo`], name: match[`team${side}`] } : { src: n.actor.profilePictureUrl, name: n.actor.username };
   return (
     <li className={n.read ? '' : 'bg-brand/5'}>
       <Link to={linkTo(n)} className="flex items-start gap-3 px-4 py-3.5 transition hover:bg-surface-2">
         <span className="relative shrink-0">
-          <Avatar src={n.actor.profilePictureUrl} name={n.actor.username} className="size-10 rounded-full text-sm" />
+          <Avatar {...picture} className={`size-10 text-sm ${match ? 'rounded-lg bg-white/5 ring-1 ring-line' : 'rounded-full'}`} />
           <span className={`absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full ring-2 ring-surface ${live ? 'bg-live text-white' : 'bg-brand text-bg'}`}>
             <Icon className="size-3" />
           </span>
         </span>
         <span className="min-w-0 flex-1">
           <span className="block break-words text-sm text-ink">
-            <span className="font-semibold">{n.actor.username}</span> <Message n={n} />
+            {match ? <MatchNews match={match} /> : <><span className="font-semibold">{n.actor.username}</span> <Message n={n} /></>}
           </span>
           {n.comment && <span className="mt-1 line-clamp-2 break-words text-sm text-muted">{n.comment}</span>}
           <span className="mt-0.5 block text-xs text-subtle">{timeAgo(n.createdAt)}</span>
