@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import connectDB from './config/db.js';
 import { createApp, parseOrigins } from './app.js';
 import { startAutoUpdate } from './services/autoUpdate.js';
+import { moveOldFollows } from './services/teams.js';
 
 dotenv.config();
 
@@ -17,6 +18,7 @@ const startServer = async () => {
   }
   try {
     await connectDB();
+    await moveOldFollows();
     const app = createApp({ corsOrigins: parseOrigins(process.env.CORS_ORIGINS), trustProxy });
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);

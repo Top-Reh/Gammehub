@@ -1,10 +1,19 @@
-// Brings in Mobile Legends matches, scores, logos and stream links from PandaScore's free plan.
+// Brings in matches, scores, logos and stream links from PandaScore's free plan, for each game below.
 // Their terms ask for "Source: PandaScore" wherever the data is shown, and forbid passing on the raw data.
 import Match from '../models/Match.js';
 import { notifyMatch, removeNotifications } from './notifications.js';
 
-const API = 'https://api.pandascore.co/mlbb/matches';
-const GAME = 'Mobile Legends';
+// The tournament tiers worth showing: s and a are the big events, b the strong regional ones.
+// Valorant and League of Legends also have hundreds of small cups, which would bury the rest.
+const BIG = ['s', 'a', 'b'];
+
+// Their name for the game in addresses, ours on the site, and which tiers to bring in (all if none).
+// Each game costs 3 requests per update. PUBG is not here: PandaScore stopped covering it in 2020.
+export const GAMES = [
+  { slug: 'mlbb', name: 'Mobile Legends' },
+  { slug: 'valorant', name: 'Valorant', tiers: BIG },
+  { slug: 'lol', name: 'League of Legends', tiers: BIG }
+];
 const SOURCE = 'PandaScore';
 const MAX_FAILED = 5;
 const STATUS = { not_started: 'upcoming', postponed: 'upcoming', running: 'live', finished: 'finished' };
@@ -64,7 +73,7 @@ export function toMatch(m) {
 const plain = (value) => JSON.stringify(value ?? null);
 
 // Adds their match, or updates the one we have (`saved`). Returns 'added', 'updated' or null.
-async function saveMatch(item, saved) {
+async function saveMatch(item, saved, game) {
   if (item.status === 'canceled') {
     if (!saved || saved.canceled) return null;
     await Match.updateOne({ _id: saved._id }, { canceled: true });
@@ -76,7 +85,7 @@ async function saveMatch(item, saved) {
 
   if (!saved) {
     try {
-      await notifyMatch(await Match.create({ ...fields, externalId: String(item.id), source: SOURCE, game: GAME }));
+      await notifyMatch(await Match.create({ ...fields, externalId: String(item.id), source: SOURCE, game }));
       return 'added';
     } catch (error) {
       if (error.code === 11000) return null; // another server added it a moment ago
@@ -99,8 +108,8 @@ async function saveMatch(item, saved) {
   return 'updated';
 }
 
-// Saves a list of their matches. Returns how many were added and changed.
-export async function importMatches(list) {
+// Saves a list of their matches of one game. Returns how many were added and changed.
+export async function importMatches(list, game = GAMES[0].name) {
   const count = { added: 0, updated: 0 };
   const known = new Map(
     (await Match.find({ externalId: { $in: list.map((m) => String(m.id)) } }).lean()).map((m) => [m.externalId, m])
@@ -108,7 +117,7 @@ export async function importMatches(list) {
   let failed = 0;
   for (const item of list) {
     try {
-      const result = await saveMatch(item, known.get(String(item.id)));
+      const result = await saveMatch(item, known.get(String(item.id)), game);
       if (result) count[result]++;
     } catch (error) {
       // An odd match is skipped, so it can't hold up the others. Many of them means something else is wrong.
@@ -122,13 +131,13 @@ export async function importMatches(list) {
 // Something went wrong on their side. The message is shown on GET /status, so it never holds secrets.
 export class SourceError extends Error {}
 
-async function load(path, token) {
+async function load(slug, path, token) {
   let problem;
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, 1000));
     let res, list;
     try {
-      res = await fetch(`${API}/${path}`, {
+      res = await fetch(`https://api.pandascore.co/${slug}/matches/${path}`, {
         headers: { Authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(20_000)
       });
@@ -143,13 +152,28 @@ async function load(path, token) {
   throw problem;
 }
 
-export async function syncMatches(token) {
+async function syncGame({ slug, name, tiers }, token) {
   const lists = await Promise.all([
-    load('past?sort=-scheduled_at&per_page=100', token),
-    load('upcoming?sort=scheduled_at&per_page=100', token),
-    load('running?per_page=100', token)
+    load(slug, 'past?sort=-scheduled_at&per_page=100', token),
+    load(slug, 'upcoming?sort=scheduled_at&per_page=100', token),
+    load(slug, 'running?per_page=100', token)
   ]);
   // A match that changes state between the requests is in two lists; the later list wins.
   const latest = new Map(lists.flat().map((m) => [m.id, m]));
-  return importMatches([...latest.values()]);
+  const wanted = [...latest.values()].filter((m) => !tiers || tiers.includes(m.tournament?.tier));
+  return importMatches(wanted, name);
+}
+
+// All games at once. When PandaScore fails for one game, the others are still updated.
+export async function syncMatches(token) {
+  const done = await Promise.allSettled(GAMES.map((game) => syncGame(game, token)));
+  const count = { added: 0, updated: 0 };
+  for (const { value } of done) {
+    if (value) for (const key in count) count[key] += value[key];
+  }
+  const failed = done.map((d, i) => d.status === 'rejected' && { game: GAMES[i].name, error: d.reason }).filter(Boolean);
+  if (failed.length === 0) return count;
+  const { error } = failed.find((f) => !(f.error instanceof SourceError)) ?? failed[0];
+  if (!(error instanceof SourceError) || failed.length === GAMES.length) throw error;
+  throw new SourceError(`${error.message} (${failed.map((f) => f.game).join(', ')})`);
 }

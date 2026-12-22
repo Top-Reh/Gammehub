@@ -66,7 +66,7 @@ function Hero({ live, matches }) {
             Every match.<br />Every stream.<br /><span className="text-brand">One place.</span>
           </h1>
           <p className="mt-4 max-w-md text-muted">
-            The home of Mobile Legends esports: who plays next, who won, and a direct link to the official stream.
+            Mobile Legends, Valorant and League of Legends: who plays next, who won, and a direct link to the official stream.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {!quiet && <Link to="/live" className="btn btn-primary">Watch live</Link>}
@@ -119,8 +119,8 @@ const Home = () => {
       <StreamSection status="live" state={live} limit={4} link="/live" showCount hideEmpty />
 
       <div className="grid grid-cols-1 gap-10 empty:hidden lg:grid-cols-2 lg:[&>:only-child]:col-span-2">
-        <MatchList title="Upcoming matches" initial={4} link="/schedule" hideEmpty />
-        <LatestResults perGame={4} hideEmpty />
+        <MatchList title="Upcoming matches" initial={3} link="/schedule" hideEmpty />
+        <LatestResults perGame={3} hideEmpty />
       </div>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">

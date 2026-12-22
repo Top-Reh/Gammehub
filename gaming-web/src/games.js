@@ -25,7 +25,8 @@ export function gameStyle(game) {
   return { short, color: FALLBACK[hash % FALLBACK.length] };
 }
 
-// [[game, items], ...] in the order each game first appears. Items without a game go under "Other".
+// [[game, items], ...]: the main game first, then the others in the order they first appear.
+// Items without a game go under "Other".
 export function groupByGame(items) {
   const groups = new Map();
   for (const item of items) {
@@ -33,7 +34,7 @@ export function groupByGame(items) {
     if (!groups.has(game)) groups.set(game, []);
     groups.get(game).push(item);
   }
-  return [...groups];
+  return [...groups].sort(([a], [b]) => (b === MAIN_GAME) - (a === MAIN_GAME));
 }
 
 // The "All" chip of a game filter.
@@ -43,8 +44,8 @@ export const ALL_GAMES = 'All';
 export function gameChips(items) {
   const counts = new Map();
   for (const item of items) counts.set(item.game || 'Other', (counts.get(item.game || 'Other') ?? 0) + 1);
-  // Most items first; untagged "Other" always last.
-  const rank = ([game, count]) => (game === 'Other' ? -1 : count);
+  // The main game first, then most items first; untagged "Other" always last.
+  const rank = ([game, count]) => (game === MAIN_GAME ? Infinity : game === 'Other' ? -1 : count);
   return [[ALL_GAMES, null], ...[...counts].sort((a, b) => rank(b) - rank(a))];
 }
 
@@ -55,6 +56,6 @@ export const MAIN_GAME = 'Mobile Legends';
 
 // Suggestions in game fields and on the settings page.
 export const GAME_OPTIONS = [
-  MAIN_GAME, 'PUBG Mobile', 'Valorant', 'Free Fire', 'Call of Duty',
-  'League of Legends', 'Dota 2', 'Counter-Strike 2', 'EA FC'
+  MAIN_GAME, 'Valorant', 'League of Legends', 'PUBG Mobile', 'Free Fire', 'Call of Duty',
+  'Dota 2', 'Counter-Strike 2', 'EA FC'
 ];

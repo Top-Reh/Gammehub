@@ -67,7 +67,8 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
   Google allows [100 emails a day](https://developers.google.com/apps-script/guides/services/quotas). `GET /status` says
   whether it is on and whether the last email went out; the backend's log says what went wrong.
 - **Following a team** (on `/teams` or a match page) gives one notification per match, which changes from planned to live to
-  the result.
+  the result. A team belongs to a game: Team Liquid in Valorant and in League of Legends are two teams. Follows made
+  before there were other games are moved to Mobile Legends when the backend starts.
 
 Usernames are 3–30 letters, numbers, `.`, `_` or `-`; passwords are 8 characters to 72 bytes.
 Passwords are stored as bcrypt hashes. Login returns a JWT (valid 7 days) that the frontend
@@ -99,7 +100,10 @@ The host doesn't read your own `.env`: what is only in there works on your compu
 And if your `.env` has the live `MONGO_URI`, a backend on your computer changes the live site.
 
 **Automatic matches:** with a free [PandaScore](https://app.pandascore.co/dashboard) token in `PANDASCORE_TOKEN`, the
-backend brings in Mobile Legends matches, scores, logos and stream links when it starts and every 3 minutes. Fields an
+backend brings in Mobile Legends, Valorant and League of Legends matches, scores, logos and stream links when it starts and
+every 3 minutes (the games are listed in `services/pandascore.js`). For Valorant and League of Legends only the bigger
+tournaments (tiers S, A and B) are brought in; their many small cups would bury the rest. PUBG is not offered: PandaScore
+stopped covering it in 2020. When one game fails, the others are still updated. Fields an
 admin corrects are no longer overwritten, and deleted matches stay away. PandaScore's terms require the text
 "Source: PandaScore" wherever this data is shown.
 
@@ -143,8 +147,8 @@ Don't load demo data into a database used by a public site: the demo password is
 | PUT | `/users/:id/follow` | Bearer | Follow an admin (members can't be followed) → `{ following, followers }` |
 | DELETE | `/users/:id/follow` | Bearer | Unfollow → `{ following, followers }` |
 | GET | `/teams` | – | Teams with recent or planned matches, with their next match |
-| GET | `/teams/:name` | – | One team: logo, followers, upcoming matches and latest results |
-| PUT, DELETE | `/teams/:name/follow` | Bearer | Follow or unfollow a team → `{ following, followers }` |
+| GET | `/teams/:game/:name` | – | One team: logo, followers, upcoming matches and latest results. Teams of matches without a game are under `Other` |
+| PUT, DELETE | `/teams/:game/:name/follow` | Bearer | Follow or unfollow a team → `{ following, followers }` |
 | GET | `/notifications` | Bearer | Your newest 50 → `{ items, unread, newest }`. Followers of an admin hear about new posts, scheduled streams and going live; followers of a team about its matches; authors about comments, likes and new followers. Kept for 30 days |
 | GET | `/notifications/unread` | Bearer | `{ unread }`, for the bell (the site asks once a minute) |
 | POST | `/notifications/read` | Bearer | `{ upTo }` (`newest` from the list) marks them read → `{ unread }` |
@@ -163,8 +167,8 @@ Don't load demo data into a database used by a public site: the demo password is
 | POST | `/streams` | Admin | `{ title, startTime, game?, platform?, thumbnail?, url?, description? }`. `url` is where the stream really runs (YouTube, Twitch, X…); the platform is detected from it when left empty |
 | PATCH | `/streams/:id` | Admin | Edit any of the fields above, and/or `status`: upcoming → live → ended (or upcoming → ended). Going live needs a `url` |
 | DELETE | `/streams/:id` | Admin | Delete stream |
-| GET | `/matches?overdue=1` | – | Upcoming and live matches, soonest first. Upcoming ones more than 3 hours past their start, and ones live for over 12 hours, are only listed with `overdue=1` |
-| GET | `/matches/results?game=&limit=` | – | Finished matches with scores, most recent first (limit 1–100, default 60) |
+| GET | `/matches?overdue=1` | – | Upcoming and live matches, soonest first, up to 50 of each game. Upcoming ones more than 3 hours past their start, and ones live for over 12 hours, are only listed with `overdue=1` |
+| GET | `/matches/results?game=&limit=` | – | Finished matches with scores, most recent first: up to `limit` of each game (1–100, default 60) |
 | GET | `/matches/:id` | – | One match |
 | POST | `/matches` | Admin | `{ teamA, teamB, startTime, teamALogo?, teamBLogo?, game?, competition?, thumbnail?, status?, scoreA?, scoreB? }` |
 | PATCH | `/matches/:id` | Admin | Enter the score (`scoreA`, `scoreB`: 0–99 or `null`), set `status`, or fix any detail. Admins can also do this on the match page |

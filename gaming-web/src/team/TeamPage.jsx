@@ -4,6 +4,7 @@ import GameGroups from '../match/GameGroups';
 import { winnerOf } from '../match/score';
 import SectionStatus from '../SectionStatus';
 import FollowTeamButton from '../ui/FollowTeamButton';
+import GameTag from '../ui/GameTag';
 import SectionHeader from '../ui/SectionHeader';
 import useFetch from '../useFetch';
 
@@ -19,7 +20,7 @@ const outcome = (match, name) => {
 };
 
 function TeamView({ team, onFollowers }) {
-  const { name, logo, followers, upcoming, results } = team;
+  const { game, name, logo, followers, upcoming, results } = team;
   const outcomes = results.map((m) => outcome(m, name)).filter(Boolean);
   const won = outcomes.filter((o) => o === 'W').length;
 
@@ -28,7 +29,7 @@ function TeamView({ team, onFollowers }) {
       <section className="hud flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
         <Avatar whole src={logo} name={name} className="size-24 rounded-xl bg-white/5 p-2 text-3xl ring-1 ring-line sm:size-28" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand">Team</p>
+          {game ? <GameTag game={game} /> : <p className="text-xs font-semibold uppercase tracking-widest text-brand">Team</p>}
           <h1 className="mt-1 break-words font-display text-3xl font-bold sm:text-4xl">{name}</h1>
           <p className="mt-2 text-sm text-muted">
             {followers} {followers === 1 ? 'follower' : 'followers'}
@@ -45,7 +46,7 @@ function TeamView({ team, onFollowers }) {
             </ol>
           )}
         </div>
-        <FollowTeamButton name={name} onFollowers={onFollowers} />
+        <FollowTeamButton team={team} onFollowers={onFollowers} />
       </section>
 
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
@@ -62,17 +63,17 @@ function TeamView({ team, onFollowers }) {
   );
 }
 
-// /teams/:name
+// /teams/:game/:name
 export default function TeamPage() {
-  const { name } = useParams();
-  const { data: team, loading, error, reload, setData } = useFetch(`/teams/${encodeURIComponent(name)}`, { initial: null });
+  const { game, name } = useParams();
+  const { data: team, loading, error, reload, setData } = useFetch(`/teams/${encodeURIComponent(game)}/${encodeURIComponent(name)}`, { initial: null });
 
   return (
     <div className="container-page py-6 sm:py-10">
       {error === 'Team not found' ? (
         <div className="hud px-6 py-16 text-center">
           <h1 className="font-display text-2xl font-semibold">Team not found</h1>
-          <p className="mt-2 text-sm text-muted">There are no matches of “{name}” here.</p>
+          <p className="mt-2 text-sm text-muted">There are no {game === 'Other' ? '' : `${game} `}matches of “{name}” here.</p>
           <Link to="/teams" className="btn btn-primary mt-6">See all teams</Link>
         </div>
       ) : error ? (
@@ -80,7 +81,7 @@ export default function TeamPage() {
       ) : loading || !team ? (
         <div role="status" aria-label="Loading team" className="skeleton h-48" />
       ) : (
-        <TeamView key={team.name} team={team} onFollowers={(followers) => setData((t) => ({ ...t, followers }))} />
+        <TeamView key={`${team.game}/${team.name}`} team={team} onFollowers={(followers) => setData((t) => ({ ...t, followers }))} />
       )}
     </div>
   );

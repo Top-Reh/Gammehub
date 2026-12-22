@@ -47,7 +47,7 @@ const UserProfile = () => {
   const savedPosts = account.savedPosts ?? [];
   const likedPosts = account.likedPosts ?? [];
   const following = account.following ?? [];
-  const teams = account.followedTeams ?? [];
+  const teams = account.teams ?? [];
   const followed = following.length + teams.length;
 
   const user = {
@@ -117,7 +117,7 @@ const UserProfile = () => {
         </div>
       )}
 
-      {active === 'Following' && teams.length > 0 && <div className="mt-5"><FollowedTeams names={teams} /></div>}
+      {active === 'Following' && teams.length > 0 && <div className="mt-5"><FollowedTeams followed={teams} /></div>}
       {active === 'Following' && (
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {followed === 0 && <EmptyState>You're not following anyone yet. Pick your <Link to="/teams" className="text-brand hover:underline">teams</Link>, or open an admin's profile and tap Follow.</EmptyState>}

@@ -8,7 +8,7 @@ import { dailyPostState, runDailyPost } from './dailyPost.js';
 import { mailStatus } from './mail.js';
 import { SourceError, syncMatches } from './pandascore.js';
 
-const EVERY = 3 * 60 * 1000; // 3 requests each time: about 60 an hour, of the 1000 allowed
+const EVERY = 3 * 60 * 1000; // 3 requests per game each time: about 180 an hour for 3 games, of the 1000 allowed
 const GIVE_UP_AFTER = 2 * 60 * 1000; // an update that hangs must not block all later ones
 const UP_TO_DATE = 10 * 60; // seconds: a few updates may fail before /status says so
 

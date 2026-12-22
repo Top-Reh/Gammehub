@@ -15,7 +15,8 @@ const theirs = (id, extra = {}) => ({
   ...extra
 });
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
-const upcoming = (...list) => (url) => json(url.includes('/upcoming') ? list : []);
+// Mobile Legends matches; the other games have none.
+const upcoming = (...list) => (url) => json(url.includes('/mlbb/') && url.includes('/upcoming') ? list : []);
 const status = async (query = '') => (await request(app).get(`/status${query}`)).body;
 
 before(async () => {
@@ -72,7 +73,7 @@ describe('GET /status', () => {
     assert.equal(res.body.matches.error, 'PandaScore answered 401');
     assert.equal(res.body.matches.updatedAt, good.updatedAt);
     assert.equal(res.body.ok, true, 'one failed update is not yet a problem');
-    assert.equal(calls.length, 3, 'a wrong token is not tried again');
+    assert.equal(calls.length, 9, 'a wrong token is not tried again: 3 requests for each of 3 games');
 
     answer = () => json({ message: 'Welcome!' }); // a fine answer, but no matches
     await updateNow(TOKEN);
@@ -103,7 +104,7 @@ describe('the automatic update', () => {
 
   it('runs once at a time', async () => {
     await Promise.all([updateNow(TOKEN), updateNow(TOKEN), updateNow(TOKEN)]);
-    assert.equal(calls.length, 3); // past, upcoming and running, once each
+    assert.equal(calls.length, 9); // past, upcoming and running of each game, once each
   });
 
   it('gives up on an update that hangs, so the next one can run', async () => {
@@ -127,5 +128,20 @@ describe('the automatic update', () => {
     answer = upcoming(...[11, 12, 13, 14, 15, 16, 17].map((id) => theirs(id, { number_of_games: 'five' })));
     await updateNow(TOKEN);
     assert.equal((await status()).matches.error, 'Something went wrong. The server log says what.');
+  });
+
+  it('brings in every game, only the big tournaments of the busy ones', async () => {
+    const tier = (id, t) => theirs(id, { tournament: { tier: t } });
+    answer = (url) => json(!url.includes('/upcoming') ? [] : url.includes('/valorant/') ? [tier(21, 'a'), tier(22, 'd')] : url.includes('/lol/') ? [tier(23, 's'), tier(24, null)] : [tier(25, 'd')]);
+    await updateNow(TOKEN);
+    const saved = await Match.find({ externalId: { $in: ['21', '22', '23', '24', '25'] } }).sort({ externalId: 1 });
+    assert.deepEqual(saved.map((m) => [m.externalId, m.game]), [['21', 'Valorant'], ['23', 'League of Legends'], ['25', 'Mobile Legends']]);
+  });
+
+  it('still updates the other games when one of them fails', async () => {
+    answer = (url) => (url.includes('/lol/') ? json({}, 500) : upcoming(theirs(26))(url));
+    await updateNow(TOKEN);
+    assert.equal((await status()).matches.error, 'PandaScore answered 500 (League of Legends)');
+    assert.ok(await Match.exists({ externalId: '26', game: 'Mobile Legends' }));
   });
 });

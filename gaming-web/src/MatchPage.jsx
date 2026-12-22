@@ -24,9 +24,9 @@ const NotFound = () => (
   </div>
 );
 
-const Team = ({ name, logo, state }) => (
+const Team = ({ game, name, logo, state }) => (
   <div className={`flex min-w-0 flex-col items-center gap-3 text-center ${state === 'lost' ? 'opacity-60' : ''}`}>
-    <Link to={teamPath(name)} className="group flex flex-col items-center gap-3">
+    <Link to={teamPath(game, name)} className="group flex flex-col items-center gap-3">
       <Avatar
         whole
         src={logo}
@@ -86,15 +86,15 @@ function MatchView({ match, onChange }) {
 
             <h1 className="sr-only">{match.teamA} vs {match.teamB}</h1>
             <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-start gap-x-4 gap-y-5 sm:gap-x-10">
-              <Team name={match.teamA} logo={match.teamALogo} state={stateOf('a')} />
+              <Team game={match.game} name={match.teamA} logo={match.teamALogo} state={stateOf('a')} />
               <div className="flex min-h-20 flex-col items-center justify-center gap-3 sm:min-h-28">
                 <Scoreboard match={match} />
                 {match.status === 'live' && <span className="badge-live">LIVE</span>}
                 {finished && <span className="eyebrow">Final</span>}
               </div>
-              <Team name={match.teamB} logo={match.teamBLogo} state={stateOf('b')} />
-              <div className="col-start-1 text-center"><FollowTeamButton name={match.teamA} className="btn-sm" /></div>
-              <div className="col-start-3 text-center"><FollowTeamButton name={match.teamB} className="btn-sm" /></div>
+              <Team game={match.game} name={match.teamB} logo={match.teamBLogo} state={stateOf('b')} />
+              <div className="col-start-1 text-center"><FollowTeamButton team={{ game: match.game, name: match.teamA }} className="btn-sm" /></div>
+              <div className="col-start-3 text-center"><FollowTeamButton team={{ game: match.game, name: match.teamB }} className="btn-sm" /></div>
             </div>
 
             <div className="mx-auto mt-10 max-w-md text-center">

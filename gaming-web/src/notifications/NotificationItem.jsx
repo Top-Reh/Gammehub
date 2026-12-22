@@ -5,6 +5,7 @@ import { BellIcon, BoltIcon, CalendarIcon, CommentIcon, ImageIcon, PlayIcon, Plu
 import { formatWhen, timeAgo } from '../format';
 import { hasScore, winnerOf } from '../match/score';
 import { matchPath, postPath, profilePath, streamPath } from '../paths';
+import { follows } from '../team/following';
 
 const ICONS = { live: PlayIcon, schedule: CalendarIcon, post: ImageIcon, comment: CommentIcon, like: BoltIcon, follow: PlusIcon, request: ShieldIcon, approved: ShieldIcon, declined: ShieldIcon };
 
@@ -60,7 +61,7 @@ export default function NotificationItem({ notification: n }) {
   const Icon = (match ? MATCH_ICONS[match.status] : ICONS[n.type]) || BellIcon;
   const live = (n.stream ?? match)?.status === 'live' && ['live', 'match'].includes(n.type);
   // For a match: the logo of the team this person follows.
-  const side = match && !user?.followedTeams?.includes(match.teamA) ? 'B' : 'A';
+  const side = match && !follows(user, { game: match.game, name: match.teamA }) ? 'B' : 'A';
   const picture = match ? { whole: true, src: match[`team${side}Logo`], name: match[`team${side}`] } : { src: n.actor.profilePictureUrl, name: n.actor.username };
   return (
     <li className={n.read ? '' : 'bg-brand/5'}>

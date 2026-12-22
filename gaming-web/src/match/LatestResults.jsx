@@ -6,7 +6,7 @@ import GameGroups, { GroupSkeleton } from './GameGroups';
 
 // Latest finished matches with their scores, grouped under each game (up to `perGame` each).
 export default function LatestResults({ title = 'Latest results', perGame = 3, link = '/results', hideEmpty = false }) {
-  const { data: results, loading, error, reload } = useFetch('/matches/results', { params: { limit: 30 } });
+  const { data: results, loading, error, reload } = useFetch('/matches/results', { params: { limit: 10 } }); // of each game
 
   if (hideEmpty && !loading && !error && results.length === 0) return null;
   return (
@@ -21,9 +21,9 @@ export default function LatestResults({ title = 'Latest results', perGame = 3, l
         <GameGroups
           matches={results}
           perGame={perGame}
-          moreLink={(game, n) => (
+          moreLink={(game) => (
             <Link to={`/results?game=${encodeURIComponent(game)}`} className="text-xs font-medium text-muted hover:text-brand">
-              {n} more {game} {n === 1 ? 'result' : 'results'}
+              All {game} results
             </Link>
           )}
         />

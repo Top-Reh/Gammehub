@@ -75,8 +75,9 @@ const userSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Userdata'
   }],
-  // Names of teams, exactly as they are written in the matches.
-  followedTeams: [String],
+  // Teams someone follows: the game, and the name exactly as it is written in that game's matches.
+  // Teams such as Team Liquid play several games, and each of those is its own team here.
+  teams: [{ _id: false, game: String, name: String }],
   // A "forgot password" link that was sent (services/passwordReset.js). Only a hash of its secret is kept.
   passwordReset: {
     type: new mongoose.Schema({ hash: String, expires: Date, sentAt: Date }, { _id: false }),
@@ -99,7 +100,7 @@ const userSchema = new mongoose.Schema({
   }
 });
 
-userSchema.index({ followedTeams: 1 });
+userSchema.index({ 'teams.name': 1, 'teams.game': 1 });
 
 const Userdata = mongoose.model("Userdata", userSchema);
 export default Userdata;

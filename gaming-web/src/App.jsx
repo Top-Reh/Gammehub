@@ -16,6 +16,7 @@ import MatchPage from './MatchPage'
 import PostPage from './PostPage'
 import ResultsPage from './ResultsPage'
 import TeamPage from './team/TeamPage'
+import OldTeamPage from './team/OldTeamPage'
 import TeamsPage from './team/TeamsPage'
 import ForgotPasswordPage from './password/ForgotPasswordPage'
 import ResetPasswordPage from './password/ResetPasswordPage'
@@ -62,7 +63,8 @@ function App() {
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/results" element={<ResultsPage />} />
             <Route path="/teams" element={<TeamsPage />} />
-            <Route path="/teams/:name" element={<TeamPage />} />
+            <Route path="/teams/:game/:name" element={<TeamPage />} />
+            <Route path="/teams/:name" element={<OldTeamPage />} />
             <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
             <Route path="/admin/official" element={<ProtectedRoute adminOnly><OfficialProfile /></ProtectedRoute>} />

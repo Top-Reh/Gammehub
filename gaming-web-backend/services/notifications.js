@@ -48,10 +48,10 @@ export const notifyStreamStatus = quietly(async (stream) => {
 
 // --- to people who follow one of the teams. A match has one line, which goes back to the top, unread,
 // when the match goes live and when it ends. Call it for a new match and when the status changed.
-export const notifyMatch = quietly(async ({ _id, teamA, teamB, status, startTime }) => {
+export const notifyMatch = quietly(async ({ _id, game, teamA, teamB, status, startTime }) => {
   // The result of an old match that is only added now is not news.
   if (Date.now() - new Date(startTime) > MATCH_NEWS_DAYS * 24 * 60 * 60 * 1000) return;
-  const fans = await Userdata.find({ followedTeams: { $in: [teamA, teamB] } }, '_id').lean();
+  const fans = await Userdata.find({ teams: { $elemMatch: { game: game ?? '', name: { $in: [teamA, teamB] } } } }, '_id').lean();
   if (fans.length === 0) return;
   await Notification.bulkWrite(
     fans.map((fan) => ({
@@ -122,7 +122,7 @@ export const listNotifications = async (recipient) => {
       .populate('actor', 'username profilePictureUrl')
       .populate('post', 'caption likedBy')
       .populate('stream', 'title status startTime')
-      .populate({ path: 'match', match: VISIBLE, select: 'teamA teamB teamALogo teamBLogo status startTime scoreA scoreB source' })
+      .populate({ path: 'match', match: VISIBLE, select: 'game teamA teamB teamALogo teamBLogo status startTime scoreA scoreB source' })
       .lean(),
     unreadCount(recipient)
   ]);

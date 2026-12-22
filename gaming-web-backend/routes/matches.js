@@ -19,19 +19,27 @@ router.param('id', (req, res, next, id) => {
   next();
 });
 
-// GET /matches?overdue=1 — upcoming and live matches, soonest first. Matches whose time has
+// Up to `limit` matches of each game, by start time (direction 1: soonest first, -1: latest first).
+// So a game with many matches can't push the other games off the page.
+async function eachGame(filter, direction, limit) {
+  const games = await Match.distinct('game', filter);
+  const lists = await Promise.all(games.map((game) => Match.find({ ...filter, game }).sort({ startTime: direction }).limit(limit)));
+  return lists.flat().sort((a, b) => direction * (a.startTime - b.startTime));
+}
+
+// GET /matches?overdue=1 — upcoming and live matches, soonest first, up to 50 per game. Matches whose time has
 // passed without a result are left out, unless overdue=1 (the admin dashboard, to enter scores).
 router.get('/', validate({ query: matchQuerySchema }), async (req, res) => {
   const filter = req.valid.query.overdue ? { status: { $ne: 'finished' } } : currentMatches();
-  res.json(await Match.find({ ...VISIBLE, ...filter }).sort({ startTime: 1 }).limit(50));
+  res.json(await eachGame({ ...VISIBLE, ...filter }, 1, 50));
 });
 
-// GET /matches/results?game=&limit= — finished matches, most recent first.
+// GET /matches/results?game=&limit= — finished matches, most recent first: `limit` of each game.
 router.get('/results', validate({ query: resultsQuerySchema }), async (req, res) => {
   const { game, limit } = req.valid.query;
   const filter = { ...VISIBLE, status: 'finished' };
   if (game) filter.game = game;
-  res.json(await Match.find(filter).sort({ startTime: -1 }).limit(limit));
+  res.json(await eachGame(filter, -1, limit));
 });
 
 // GET /matches/:id — one match (finished ones too), for its detail page.

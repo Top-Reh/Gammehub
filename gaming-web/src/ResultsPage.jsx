@@ -8,7 +8,7 @@ import { ALL_GAMES, gameChips, matchesGame } from './games';
 // /results — every finished match with its score, grouped under its game.
 // The chosen game is kept in the URL (?game=Valorant) so a filtered view can be shared.
 export default function ResultsPage() {
-  const { data: results, loading, error, reload } = useFetch('/matches/results', { params: { limit: 100 } });
+  const { data: results, loading, error, reload } = useFetch('/matches/results', { params: { limit: 50 } }); // of each game
   const [params, setParams] = useSearchParams();
   const games = gameChips(results);
   const wanted = params.get('game') || ALL_GAMES;

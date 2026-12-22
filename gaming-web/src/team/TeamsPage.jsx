@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/useAuth';
+import { ALL_GAMES, gameChips, matchesGame } from '../games';
+import GameChips from '../ui/GameChips';
+import { follows, teamKey } from './following';
 import MatchSource from '../match/MatchSource';
 import SectionStatus from '../SectionStatus';
 import useFetch from '../useFetch';
@@ -10,13 +13,18 @@ export default function TeamsPage() {
   const { user } = useAuth();
   const { data: teams, loading, error, reload } = useFetch('/teams');
   const [search, setSearch] = useState('');
+  const [chosen, setChosen] = useState(ALL_GAMES);
   // Decided once per visit, so a card doesn't jump away when its Follow button is tapped.
   const [first, setFirst] = useState(null);
-  if (user && !first) setFirst(user.followedTeams ?? []);
+  if (user && !first) setFirst({ teams: user.teams ?? [] });
 
+  const games = gameChips(teams);
+  const game = games.some(([g]) => g === chosen) ? chosen : ALL_GAMES;
   const wanted = search.trim().toLowerCase();
-  const rank = (t) => (first?.includes(t.name) ? 0 : 1);
-  const shown = teams.filter((t) => t.name.toLowerCase().includes(wanted)).sort((a, b) => rank(a) - rank(b));
+  const rank = (t) => (follows(first, t) ? 0 : 1);
+  const shown = teams
+    .filter((t) => matchesGame(t, game) && t.name.toLowerCase().includes(wanted))
+    .sort((a, b) => rank(a) - rank(b));
 
   return (
     <div className="container-page py-8 sm:py-10">
@@ -29,6 +37,12 @@ export default function TeamsPage() {
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} maxLength={60} placeholder="Find a team" aria-label="Find a team" className="input sm:max-w-64" />
       </header>
 
+      {games.length > 2 && (
+        <div className="mb-6">
+          <GameChips games={games} active={game} onChange={setChosen} />
+        </div>
+      )}
+
       {loading && teams.length === 0 ? (
         <div role="status" aria-label="Loading teams" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="skeleton h-24" />)}
@@ -39,7 +53,7 @@ export default function TeamsPage() {
       {shown.length > 0 && (
         <>
           <ul aria-label="Teams" className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((t) => <TeamCard key={t.name} team={t} />)}
+            {shown.map((t) => <TeamCard key={teamKey(t)} team={t} />)}
           </ul>
           <MatchSource matches={shown} />
         </>

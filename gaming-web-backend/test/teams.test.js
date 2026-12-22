@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { setup, teardown, bearer, signup, signupAdmin } from './helpers.js';
 
-let app, admin, fan, other, Match, Notification, Userdata, importMatches;
+let app, admin, fan, other, Match, Notification, Userdata, importMatches, moveOldFollows;
 
 before(async () => {
   app = await setup();
@@ -11,13 +11,14 @@ before(async () => {
   ({ default: Notification } = await import('../models/Notification.js'));
   ({ default: Userdata } = await import('../models/Userdata.js'));
   ({ importMatches } = await import('../services/pandascore.js'));
+  ({ moveOldFollows } = await import('../services/teams.js'));
   await Promise.all([Match.init(), Notification.init()]);
   admin = await signupAdmin(app, 'caster');
   fan = await signup(app, 'fan.one');
   other = await signup(app, 'fan.two');
 });
 after(teardown);
-beforeEach(() => Promise.all([Match.deleteMany({}), Notification.deleteMany({}), Userdata.updateMany({}, { followedTeams: [] })]));
+beforeEach(() => Promise.all([Match.deleteMany({}), Notification.deleteMany({}), Userdata.updateMany({}, { teams: [] })]));
 
 const HOUR = 3_600_000;
 const inHours = (h) => new Date(Date.now() + h * HOUR);
@@ -27,7 +28,9 @@ const as = (who, method, path, body) => {
   const req = request(app)[method](path).set(bearer(who.token));
   return body ? req.send(body) : req;
 };
-const follow = (who, name, method = 'put') => as(who, method, `/teams/${encodeURIComponent(name)}/follow`);
+const ML = 'Mobile Legends';
+const teamUrl = (name, game = ML) => `/teams/${encodeURIComponent(game)}/${encodeURIComponent(name)}`;
+const follow = (who, name, method = 'put', game = ML) => as(who, method, `${teamUrl(name, game)}/follow`);
 const news = async (who) => (await as(who, 'get', '/notifications')).body;
 const lines = async (who) => (await news(who)).items.map((n) => [n.type, n.match?.status, n.read]);
 
@@ -41,38 +44,40 @@ describe('GET /teams', () => {
     const { body } = await request(app).get('/teams');
     assert.deepEqual(body.map((t) => [t.name, t.matches, t.next?.opponent ?? null]), [['ONIC', 3, 'Echo'], ['Echo', 2, 'ONIC'], ['RRQ', 1, null]]);
     assert.equal(body[0].logo, 'https://cdn.example/onic.png');
+    assert.equal(body[0].game, ML);
     assert.equal(new Date(body[0].next.startTime) < inHours(30), true, 'the soonest one');
   });
 });
 
-describe('GET /teams/:name', () => {
+describe('GET /teams/:game/:name', () => {
   it('shows one team with its schedule, results and followers', async () => {
     await match('Team Liquid ID', 'RRQ', -30, done(3, 1));
     await match('RRQ', 'Team Liquid ID', 5);
     await match('RRQ', 'Echo', 6);
     await match('RRQ', 'Team Liquid ID', -20); // never got a result: not shown as upcoming
     await follow(fan, 'Team Liquid ID');
-    const { body } = await request(app).get('/teams/Team%20Liquid%20ID');
+    const { body } = await request(app).get(teamUrl('Team Liquid ID'));
     assert.deepEqual([body.name, body.followers, body.upcoming.length, body.results.length], ['Team Liquid ID', 1, 1, 1]);
   });
 
   it('404s for a team without matches, whatever the name', async () => {
     await match('ONIC', 'RRQ', 5);
-    for (const name of ['nobody', 'onic', '%24ne', 'ONIC%00', '.*']) assert.equal((await request(app).get(`/teams/${name}`)).status, 404, name);
+    for (const name of ['nobody', 'onic', '%24ne', 'ONIC%00', '.*']) assert.equal((await request(app).get(`/teams/Mobile%20Legends/${name}`)).status, 404, name);
+    assert.equal((await request(app).get('/teams/Valorant/ONIC')).status, 404, 'ONIC plays Mobile Legends');
   });
 });
 
 describe('following a team', () => {
   it('needs a login and a real team, and counts everyone once', async () => {
     await match('ONIC', 'A/B Team', 5);
-    assert.equal((await request(app).put('/teams/ONIC/follow')).status, 401);
+    assert.equal((await request(app).put(`/teams/Mobile%20Legends/ONIC/follow`)).status, 401);
     assert.equal((await follow(fan, 'Nobody')).status, 404);
     await follow(fan, 'ONIC');
     assert.deepEqual((await follow(fan, 'ONIC')).body, { following: true, followers: 1 });
     assert.deepEqual((await follow(other, 'ONIC')).body, { following: true, followers: 2 });
     assert.equal((await follow(fan, 'A/B Team')).status, 200);
-    assert.deepEqual((await as(fan, 'get', '/me')).body.followedTeams, ['ONIC', 'A/B Team']);
-    assert.equal((await request(app).get('/users/fan.one')).body.followedTeams, undefined, 'not public');
+    assert.deepEqual((await as(fan, 'get', '/me')).body.teams, [{ game: ML, name: 'ONIC' }, { game: ML, name: 'A/B Team' }]);
+    assert.equal((await request(app).get('/users/fan.one')).body.teams, undefined, 'not public');
   });
 
   it('can always be undone, also when the team is gone', async () => {
@@ -84,7 +89,7 @@ describe('following a team', () => {
 
   it('has a limit', async () => {
     await match('ONIC', 'RRQ', 5);
-    await Userdata.updateOne({ _id: fan.user._id }, { followedTeams: ['ONIC', ...Array.from({ length: 49 }, (_, i) => `Team ${i}`)] });
+    await Userdata.updateOne({ _id: fan.user._id }, { teams: ['ONIC', ...Array.from({ length: 49 }, (_, i) => `Team ${i}`)].map((name) => ({ game: ML, name })) });
     assert.equal((await follow(fan, 'RRQ')).status, 409);
     assert.equal((await follow(fan, 'ONIC')).status, 200);
   });
@@ -150,10 +155,47 @@ describe('news about a followed team', () => {
   });
 
   it('also comes for matches an admin adds and changes', async () => {
-    const { body: m } = await as(admin, 'post', '/matches', { teamA: 'Echo', teamB: 'ONIC', startTime: inHours(1).toISOString() });
+    const { body: m } = await as(admin, 'post', '/matches', { teamA: 'Echo', teamB: 'ONIC', game: ML, startTime: inHours(1).toISOString() });
     assert.deepEqual(await lines(fan), [['match', 'upcoming', false]]);
     await as(admin, 'patch', `/matches/${m._id}`, { competition: 'Friendly' });
     await as(admin, 'patch', `/matches/${m._id}`, { status: 'finished', scoreA: 0, scoreB: 2 });
     assert.deepEqual(await lines(fan), [['match', 'finished', false]]);
+  });
+});
+
+describe('teams in several games', () => {
+  it('keeps a team of one game apart from its namesake in another', async () => {
+    await match('Team Liquid', 'RRQ', 5);
+    await match('Team Liquid', 'Fnatic', 6, { game: 'Valorant' });
+    await match('Team Liquid', 'G2', -30, { game: 'Valorant', ...done(2, 0) });
+    const { body: list } = await request(app).get('/teams');
+    assert.deepEqual(list.filter((t) => t.name === 'Team Liquid').map((t) => [t.game, t.matches, t.next.opponent]), [['Valorant', 2, 'Fnatic'], [ML, 1, 'RRQ']]);
+    const { body } = await request(app).get(teamUrl('Team Liquid', 'Valorant'));
+    assert.deepEqual([body.game, body.upcoming.map((m) => m.teamB), body.results.length], ['Valorant', ['Fnatic'], 1]);
+
+    assert.deepEqual((await follow(fan, 'Team Liquid', 'put', 'Valorant')).body, { following: true, followers: 1 });
+    assert.equal((await request(app).get(teamUrl('Team Liquid'))).body.followers, 0, 'not the Mobile Legends one');
+    const theirs = (id, game) => [[{ id, status: 'running', scheduled_at: inHours(-1).toISOString(), opponents: [{ opponent: { id: 1, name: 'Team Liquid' } }, { opponent: { id: 2, name: 'Echo' } }] }], game];
+    await importMatches(...theirs(50, ML));
+    assert.deepEqual(await lines(fan), [], 'no news about the Mobile Legends team');
+    await importMatches(...theirs(51, 'Valorant'));
+    assert.deepEqual(await lines(fan), [['match', 'live', false]]);
+    assert.equal((await news(fan)).items[0].match.game, 'Valorant');
+  });
+
+  it('shows teams of matches without a game under "Other"', async () => {
+    await match('Home', 'Away', 5, { game: '' });
+    assert.equal((await request(app).get('/teams/Other/Home')).body.upcoming.length, 1);
+    assert.deepEqual((await follow(fan, 'Away', 'put', 'Other')).body, { following: true, followers: 1 });
+  });
+
+  it('moves the teams people followed before there were other games', async () => {
+    await Userdata.collection.updateOne({ username: 'fan.one' }, { $set: { followedTeams: ['ONIC', 'RRQ'] }, $unset: { teams: '' } });
+    await Userdata.collection.updateOne({ username: 'fan.two' }, { $set: { followedTeams: ['Echo'], teams: [{ game: 'Valorant', name: 'Fnatic' }] } });
+    await moveOldFollows();
+    await moveOldFollows(); // again, as on every start
+    const [one, two] = await Promise.all(['fan.one', 'fan.two'].map((username) => Userdata.collection.findOne({ username })));
+    assert.deepEqual([one.teams, one.followedTeams], [[{ game: ML, name: 'ONIC' }, { game: ML, name: 'RRQ' }], undefined]);
+    assert.deepEqual(two.teams, [{ game: 'Valorant', name: 'Fnatic' }, { game: ML, name: 'Echo' }]);
   });
 });

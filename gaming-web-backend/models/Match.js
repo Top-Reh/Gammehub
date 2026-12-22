@@ -41,6 +41,8 @@ const matchSchema = new mongoose.Schema({
 // Matches added by hand have no externalId, so the index only covers the others.
 matchSchema.index({ externalId: 1 }, { unique: true, partialFilterExpression: { externalId: { $type: 'string' } } });
 
+matchSchema.index({ game: 1, startTime: 1 });
+
 // Filter for matches that exist as far as anyone using the site is concerned.
 export const VISIBLE = { hidden: { $ne: true }, canceled: { $ne: true } };
 
