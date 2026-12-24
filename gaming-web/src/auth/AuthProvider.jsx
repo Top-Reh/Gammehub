@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, TOKEN_KEY } from '../api';
+import { turnOffPush } from '../app/pwa';
 import { AuthContext } from './useAuth';
 
 export function AuthProvider({ children }) {
@@ -34,6 +35,9 @@ export function AuthProvider({ children }) {
   );
 
   const logout = useCallback(() => {
+    // This phone stops getting the account's notifications; the token is still needed to say so.
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) void turnOffPush(token);
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
   }, []);

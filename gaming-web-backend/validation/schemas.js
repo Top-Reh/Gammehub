@@ -2,6 +2,7 @@
 // so route handlers receive clean values in req.valid.
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { isPushEndpoint } from '../services/push.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -86,6 +87,15 @@ export const loginSchema = z.object({
 });
 
 export const forgotPasswordSchema = z.object({ email });
+
+// --- phone notifications (services/push.js)
+const pushEndpoint = str('Endpoint').max(1000, 'Endpoint is too long').refine(isPushEndpoint, 'This is not a push service address');
+const pushKey = (label) => str(label).min(1, `${label} is required`).max(200, `${label} is too long`).regex(/^[A-Za-z0-9_=-]+$/, `${label} is not valid`);
+export const pushEndpointSchema = z.object({ endpoint: pushEndpoint });
+export const pushSubscriptionSchema = z.object({
+  endpoint: pushEndpoint,
+  keys: z.object({ p256dh: pushKey('p256dh'), auth: pushKey('auth') }, { error: 'Keys are required' })
+});
 export const resetPasswordSchema = z.object({
   token: str('Link').min(1, 'Link is required').max(200, 'This link no longer works. Please ask for a new one.'),
   password: newPassword

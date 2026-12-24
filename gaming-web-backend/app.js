@@ -13,6 +13,7 @@ import notificationRoutes from './routes/notifications.js';
 import officialRoutes from './routes/official.js';
 import passwordRoutes from './routes/password.js';
 import teamRoutes from './routes/teams.js';
+import pushRoutes from './routes/push.js';
 import { updateStatus } from './services/autoUpdate.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 import { saveUploads, serveUpload, uploadImage, UPLOAD_DIR } from './middleware/upload.js';
@@ -108,6 +109,7 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
   app.use('/admin/official', officialRoutes({ upload: uploadLimiter }));
   app.use('/admin', adminRoutes);
   app.use('/notifications', notificationRoutes);
+  app.use('/push', pushRoutes);
 
   // POST /uploads (multipart: image) — stores one image for a thumbnail or logo. Admins only;
   // everyone else's pictures go through PATCH /me, which also cleans up the old ones.

@@ -3,6 +3,7 @@ import Notification from '../models/Notification.js';
 import Userdata from '../models/Userdata.js';
 import { endForgottenStreams } from './freshness.js';
 import { ownerId } from './official.js';
+import { pushTo } from './push.js';
 
 const LIST_SIZE = 50;
 const MATCH_NEWS_DAYS = 3;
@@ -21,14 +22,16 @@ const quietly = (fn) => async (...args) => {
 const put = ({ recipient, key, ...fields }) =>
   Notification.updateOne({ recipient, key }, { $set: { ...fields, read: false, createdAt: new Date() } }, { upsert: true });
 
+// Returns the ids of the followers.
 const notifyFollowers = async (author, fields) => {
-  if (!author) return; // old sample content has no account behind it
+  if (!author) return []; // old sample content has no account behind it
   const followers = await Userdata.find({ following: author }, '_id').lean();
-  if (followers.length === 0) return;
+  if (followers.length === 0) return [];
   await Notification.insertMany(
     followers.map(({ _id }) => ({ ...fields, recipient: _id, actor: author })),
     { ordered: false }
   );
+  return followers.map((f) => f._id);
 };
 
 // --- to followers
@@ -42,17 +45,35 @@ export const notifyScheduled = quietly((stream) =>
 export const notifyStreamStatus = quietly(async (stream) => {
   await Notification.deleteMany({ stream: stream._id, type: 'schedule' });
   if (stream.status === 'live') {
-    await notifyFollowers(stream.author, { type: 'live', key: `live:${stream._id}`, stream: stream._id });
+    const fans = await notifyFollowers(stream.author, { type: 'live', key: `live:${stream._id}`, stream: stream._id });
+    void pushTo(fans, { title: `${stream.username || 'An admin you follow'} is live`, body: stream.title, path: `/streams/${stream._id}`, tag: `live:${stream._id}` });
   }
 });
 
 // --- to people who follow one of the teams. A match has one line, which goes back to the top, unread,
 // when the match goes live and when it ends. Call it for a new match and when the status changed.
-export const notifyMatch = quietly(async ({ _id, game, teamA, teamB, status, startTime }) => {
+// What the phone shows; nothing for a match that is only planned.
+const matchMessage = ({ teamA, teamB, status, scoreA, scoreB, competition, game }) => {
+  const where = competition || game || '';
+  if (status === 'live') return { title: `${teamA} vs ${teamB} is live`, body: where };
+  if (status !== 'finished') return null;
+  const scored = scoreA != null && scoreB != null && scoreA !== scoreB;
+  const [won, lost] = scoreA > scoreB ? [teamA, teamB] : [teamB, teamA];
+  return {
+    title: scored ? `${won} beat ${lost} ${Math.max(scoreA, scoreB)}–${Math.min(scoreA, scoreB)}` : `${teamA} vs ${teamB} has ended`,
+    body: where
+  };
+};
+
+export const notifyMatch = quietly(async (match) => {
+  const { _id, game, teamA, teamB, status, startTime } = match;
   // The result of an old match that is only added now is not news.
   if (Date.now() - new Date(startTime) > MATCH_NEWS_DAYS * 24 * 60 * 60 * 1000) return;
   const fans = await Userdata.find({ teams: { $elemMatch: { game: game ?? '', name: { $in: [teamA, teamB] } } } }, '_id').lean();
   if (fans.length === 0) return;
+  const key = `match:${_id}`;
+  // Only people who don't have this news yet get it on their phone.
+  const told = new Set((await Notification.find({ key, matchStatus: status, recipient: { $in: fans.map((f) => f._id) } }, 'recipient').lean()).map((n) => String(n.recipient)));
   await Notification.bulkWrite(
     fans.map((fan) => ({
       updateOne: {
@@ -64,7 +85,12 @@ export const notifyMatch = quietly(async ({ _id, game, teamA, teamB, status, sta
       }
     })),
     { ordered: false }
-  );
+  ).catch((error) => {
+    if (error.code !== 11000) throw error; // 11000: those who were told already; the others got their line
+  });
+  const message = matchMessage(match);
+  const fresh = fans.filter((f) => !told.has(String(f._id))).map((f) => f._id);
+  if (message) void pushTo(fresh, { ...message, path: `/matches/${_id}`, tag: key });
 });
 
 // --- to the author of a post

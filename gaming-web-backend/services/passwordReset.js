@@ -3,6 +3,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import Userdata from '../models/Userdata.js';
 import { sendMail } from './mail.js';
+import { forgetPhones } from './push.js';
+import { siteUrl } from './site.js';
 
 const VALID_FOR = 60 * 60 * 1000;
 const SEND_AGAIN_AFTER = 5 * 60 * 1000; // so nobody can flood someone's inbox
@@ -10,8 +12,6 @@ const SEND_AGAIN_AFTER = 5 * 60 * 1000; // so nobody can flood someone's inbox
 // The database only holds this, so a copy of it can't be used to open anyone's account.
 const hashOf = (secret) => createHash('sha256').update(secret).digest('hex');
 
-// Never taken from the request: a forged one could send the secret to another site.
-const siteUrl = () => (process.env.SITE_URL?.trim() || 'https://top-reh.github.io/Gammehub').replace(/\/+$/, '');
 
 // Does nothing when no account uses the address, or when it just got a link.
 export async function sendResetLink(email) {
@@ -52,12 +52,15 @@ GamingWeb`
 // Sets the password and logs out every device. Returns false when the link is wrong, used or too old.
 export async function resetPassword(secret, password) {
   const link = { 'passwordReset.hash': hashOf(secret), 'passwordReset.expires': { $gt: new Date() }, banned: { $ne: true } };
-  if (!(await Userdata.exists(link))) return false;
+  const found = await Userdata.exists(link);
+  if (!found) return false;
   const { modifiedCount } = await Userdata.updateOne(link, {
     $set: { password: await bcrypt.hash(password, 10) },
     $inc: { tokenVersion: 1 },
     $unset: { passwordReset: 1 }
   });
+  // Someone else may have had the account: their phones stop getting its notifications.
+  if (modifiedCount) await forgetPhones(found._id);
   return modifiedCount > 0;
 }
 

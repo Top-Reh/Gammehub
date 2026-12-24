@@ -69,6 +69,15 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
 - **Following a team** (on `/teams` or a match page) gives one notification per match, which changes from planned to live to
   the result. A team belongs to a game: Team Liquid in Valorant and in League of Legends are two teams. Follows made
   before there were other games are moved to Mobile Legends when the backend starts.
+- **Phone notifications** (Settings > Notifications & app) arrive even when the site is closed, but only for news that
+  can't wait: a followed team goes live or has a result, or a followed admin goes live. Everything else stays in the bell.
+  To switch them on, run `npm run push-keys` in `gaming-web-backend`: it adds `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` to
+  `.env` without printing them. Copy both to the host. Keep the private one secret, and keep the same pair: new keys
+  stop every phone that signed up before. Logging out, resetting the password and deleting the account stop them too.
+  On iPhones they work once the site is added to the Home Screen (iOS 16.4 or newer).
+- **The app:** the site can be installed on a phone or computer (`public/manifest.webmanifest`, `public/sw.js`). Phones see
+  a small "Get the app" card at the bottom; Settings > Notifications & app has the button too.
+- **Privacy and terms** are at `/privacy` and `/terms`; sign-up says that accounts are for people aged 13 and older.
 
 Usernames are 3–30 letters, numbers, `.`, `_` or `-`; passwords are 8 characters to 72 bytes.
 Passwords are stored as bcrypt hashes. Login returns a JWT (valid 7 days) that the frontend
@@ -95,7 +104,7 @@ overrides it.
 **Backend: a Node host** (Render, Railway...), because Pages only serves static files. Root directory
 `gaming-web-backend`, build `npm install`, start `npm start`, and these environment variables:
 `MONGO_URI`, `JWT_SECRET`, `CORS_ORIGINS=https://top-reh.github.io`, `TRUST_PROXY=1`,
-and optionally `PANDASCORE_TOKEN` (see below) and `MAIL_SCRIPT_URL` (see Accounts).
+and optionally `PANDASCORE_TOKEN` (see below), `MAIL_SCRIPT_URL`, and `VAPID_PUBLIC_KEY` with `VAPID_PRIVATE_KEY` (see Accounts).
 The host doesn't read your own `.env`: what is only in there works on your computer and not on the live site.
 And if your `.env` has the live `MONGO_URI`, a backend on your computer changes the live site.
 
@@ -124,6 +133,9 @@ Don't load demo data into a database used by a public site: the demo password is
 | GET | `/password` | – | `{ byEmail }`: whether the site can send "forgot password" links |
 | POST | `/password/forgot` | – | `{ email }`. Sends a link if an account uses it; the answer is always the same |
 | POST | `/password/reset` | – | `{ token, password }`, with the token from the link. Logs out every device |
+| GET | `/push` | – | `{ publicKey }` for phone notifications; `''` when they are off on this server |
+| PUT | `/push/subscription` | Bearer | `{ endpoint, keys: { p256dh, auth } }` from the browser. Only push services of browser makers are accepted |
+| DELETE | `/push/subscription` | Bearer | `{ endpoint }`: this phone stops getting phone notifications |
 | GET | `/me` | Bearer | Current user with saved/liked posts and following |
 | PATCH | `/me` | Bearer | Multipart: `username?`, `userBio?`, `favoriteGames?` (JSON list), `avatar?` / `cover?` files, or `avatarUrl?` / `coverUrl?` links (`''` removes) |
 | PUT | `/me/email` | Bearer | `{ email, currentPassword }` |

@@ -3,12 +3,14 @@ import { useAuth } from '../auth/useAuth';
 import { profilePath } from '../paths';
 import ProfileSettings from './ProfileSettings';
 import AdminRequest from './AdminRequest';
+import AppSettings from './AppSettings';
 import { AccountSettings, SecuritySettings } from './AccountSettings';
 
 const SECTIONS = {
   profile: { label: 'Profile', about: 'Name, photos, bio and games', Panel: ProfileSettings },
   account: { label: 'Account', about: 'Email and deleting your account', Panel: AccountSettings },
   security: { label: 'Security', about: 'Password and devices', Panel: SecuritySettings },
+  app: { label: 'Notifications & app', about: 'Phone notifications, installing', Panel: AppSettings },
   admin: { label: 'Become an admin', about: 'Ask to post on this site', Panel: AdminRequest, membersOnly: true }
 };
 

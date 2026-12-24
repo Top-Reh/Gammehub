@@ -17,6 +17,9 @@ import PostPage from './PostPage'
 import ResultsPage from './ResultsPage'
 import TeamPage from './team/TeamPage'
 import OldTeamPage from './team/OldTeamPage'
+import PrivacyPage from './legal/PrivacyPage'
+import TermsPage from './legal/TermsPage'
+import InstallBanner from './app/InstallBanner'
 import TeamsPage from './team/TeamsPage'
 import ForgotPasswordPage from './password/ForgotPasswordPage'
 import ResetPasswordPage from './password/ResetPasswordPage'
@@ -32,14 +35,16 @@ import { BASE_PATH } from './paths'
 function Footer() {
   return (
     <footer className="mt-16 border-t border-line">
-      <div className="container-page flex flex-col items-center justify-between gap-4 py-8 text-sm text-muted sm:flex-row">
+      <div className="container-page flex flex-col items-center justify-between gap-4 py-8 text-sm text-muted lg:flex-row">
         <Logo />
-        <nav aria-label="Footer" className="flex gap-5">
+        <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
           <Link to="/live" className="hover:text-ink">Live</Link>
           <Link to="/schedule" className="hover:text-ink">Schedule</Link>
           <Link to="/results" className="hover:text-ink">Results</Link>
           <Link to="/teams" className="hover:text-ink">Teams</Link>
           <Link to="/signup" className="hover:text-ink">Join</Link>
+          <Link to="/privacy" className="hover:text-ink">Privacy</Link>
+          <Link to="/terms" className="hover:text-ink">Terms</Link>
         </nav>
         <p>© 2026 Top Reh. All rights reserved.</p>
       </div>
@@ -65,6 +70,8 @@ function App() {
             <Route path="/teams" element={<TeamsPage />} />
             <Route path="/teams/:game/:name" element={<TeamPage />} />
             <Route path="/teams/:name" element={<OldTeamPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
             <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
             <Route path="/admin/official" element={<ProtectedRoute adminOnly><OfficialProfile /></ProtectedRoute>} />
@@ -83,6 +90,7 @@ function App() {
           </Routes>
         </main>
         <Footer />
+        <InstallBanner />
       </div>
       </NotificationsProvider>
       </AuthProvider>

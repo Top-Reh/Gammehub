@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { errorMessage } from './api';
 import { useAuth } from './auth/useAuth';
 import AuthLayout, { AuthLink } from './ui/AuthLayout';
@@ -75,6 +75,9 @@ function SignupPage() {
         <button className='btn btn-primary w-full' type='submit' disabled={submitting}>
           {submitting ? 'Creating account…' : 'Create account'}
         </button>
+        <p className='text-center text-xs text-subtle'>
+          By creating an account you confirm you are 13 or older and agree to the <Link to='/terms' className='text-muted underline hover:text-ink'>terms</Link> and <Link to='/privacy' className='text-muted underline hover:text-ink'>privacy</Link> rules.
+        </p>
       </form>
     </AuthLayout>
   )
