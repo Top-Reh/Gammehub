@@ -259,3 +259,20 @@ export const resultsQuerySchema = z.object({
   game: editText('Game', 100),
   limit: z.coerce.number({ error: 'Limit must be a number' }).int().min(1).max(100).optional().default(60)
 });
+
+// --- pick'em
+// PUT /predictions/:matchId
+export const pickSchema = z.object({ pick: z.enum(['a', 'b'], { error: 'Pick a or b' }) });
+
+// GET /predictions?matches=id,id,...
+export const crowdQuerySchema = z.object({
+  matches: str('Matches')
+    .transform((v) => [...new Set(v.split(',').map((s) => s.trim()).filter(Boolean))])
+    .refine((ids) => ids.length > 0 && ids.length <= 100, 'Give 1 to 100 match ids')
+    .refine((ids) => ids.every((id) => mongoose.isValidObjectId(id) && /^[a-f0-9]{24}$/i.test(id)), 'Invalid match id')
+});
+
+// GET /predictions/leaderboard
+export const leaderboardQuerySchema = z.object({
+  period: z.enum(['month', 'all'], { error: 'Period must be month or all' }).optional().default('month')
+});

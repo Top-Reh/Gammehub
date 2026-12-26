@@ -7,6 +7,7 @@ import { validate } from '../middleware/validate.js';
 import { currentMatches } from '../services/freshness.js';
 import { notifyMatch, removeNotifications } from '../services/notifications.js';
 import { SYNCED } from '../services/pandascore.js';
+import { forgetPicks } from '../services/predictions.js';
 import { createMatchSchema, matchQuerySchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
 
 const router = Router();
@@ -88,7 +89,8 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     (await Match.findOneAndUpdate({ ...VISIBLE, _id: id, externalId: { $type: 'string' } }, { hidden: true })) ??
     (await Match.findOneAndDelete({ _id: id, externalId: { $exists: false } }));
   if (!match) return res.status(404).json({ message: 'Match not found' });
-  await Promise.all([releaseUploads(imagesOf(match)), removeNotifications({ match: match._id })]);
+  // Picks for a hidden match stay, so they come back if it does; they don't count meanwhile.
+  await Promise.all([releaseUploads(imagesOf(match)), removeNotifications({ match: match._id }), match.externalId ? null : forgetPicks({ match: match._id })]);
   res.status(204).end();
 });
 

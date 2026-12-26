@@ -14,6 +14,7 @@ import officialRoutes from './routes/official.js';
 import passwordRoutes from './routes/password.js';
 import teamRoutes from './routes/teams.js';
 import pushRoutes from './routes/push.js';
+import predictionRoutes from './routes/predictions.js';
 import { updateStatus } from './services/autoUpdate.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 import { saveUploads, serveUpload, uploadImage, UPLOAD_DIR } from './middleware/upload.js';
@@ -123,6 +124,7 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
   app.use('/streams', streamRoutes);
   app.use('/matches', matchRoutes);
   app.use('/teams', teamRoutes);
+  app.use('/predictions', predictionRoutes);
   app.use('/users', userRoutes);
 
   app.use((req, res) => {

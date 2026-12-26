@@ -15,6 +15,7 @@ import { gameStyle } from './games';
 import { formatLongDate, formatTime } from './format';
 import { teamPath } from './paths';
 import FollowTeamButton from './ui/FollowTeamButton';
+import MatchPicks from './pickem/MatchPicks';
 
 const NotFound = () => (
   <div className="hud px-6 py-16 text-center">
@@ -124,6 +125,10 @@ function MatchView({ match, onChange }) {
             <ResultEditor key={match._id} match={match} onSaved={onChange} />
           </aside>
         )}
+      </div>
+
+      <div className="mx-auto mt-6 max-w-2xl">
+        <MatchPicks match={match} />
       </div>
 
       <div className="mt-12">

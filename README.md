@@ -77,6 +77,13 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
   On iPhones they work once the site is added to the Home Screen (iOS 16.4 or newer).
 - **The app:** the site can be installed on a phone or computer (`public/manifest.webmanifest`, `public/sw.js`). Phones see
   a small "Get the app" card at the bottom; Settings > Notifications & app has the button too.
+- **Pick'em** (`/pickem`, and on every match page): people guess who wins a match, and can change their guess until it
+  starts. Every right pick is 1 point. The leaderboard counts this month (UTC) or all time; draws, canceled and deleted
+  matches count for nobody, and a corrected score corrects the points. Admins can play but are not ranked, because they
+  can enter results. Suspended accounts are left out.
+- **Share pictures:** the Share button on a match page and "Share my rank" on the leaderboard draw a 1080 × 1350 picture
+  in the browser (`src/share/cards.js`). Phones open their own share menu (Instagram, WhatsApp, TikTok...); computers
+  save the picture. Nothing extra runs on the server.
 - **Privacy and terms** are at `/privacy` and `/terms`; sign-up says that accounts are for people aged 13 and older.
 
 Usernames are 3–30 letters, numbers, `.`, `_` or `-`; passwords are 8 characters to 72 bytes.
@@ -136,6 +143,11 @@ Don't load demo data into a database used by a public site: the demo password is
 | GET | `/push` | – | `{ publicKey }` for phone notifications; `''` when they are off on this server |
 | PUT | `/push/subscription` | Bearer | `{ endpoint, keys: { p256dh, auth } }` from the browser. Only push services of browser makers are accepted |
 | DELETE | `/push/subscription` | Bearer | `{ endpoint }`: this phone stops getting phone notifications |
+| GET | `/predictions?matches=id,id` | optional | `{ [matchId]: { a, b, mine } }`: how many picked each team, and your pick. 1–100 ids |
+| GET | `/predictions/leaderboard?period=month\|all` | optional | `{ period, from, people, rows: [{ rank, user, points, picks }], me }`: the top 50 and your own place |
+| GET | `/predictions/mine` | Bearer | `{ points, picks, open, items: [{ match, pick, result }] }`, result `right`, `wrong`, `open` or `void` |
+| PUT | `/predictions/:matchId` | Bearer | `{ pick: 'a' \| 'b' }` (teamA or teamB). 409 once the match has started |
+| DELETE | `/predictions/:matchId` | Bearer | Takes your pick back, until the match starts |
 | GET | `/me` | Bearer | Current user with saved/liked posts and following |
 | PATCH | `/me` | Bearer | Multipart: `username?`, `userBio?`, `favoriteGames?` (JSON list), `avatar?` / `cover?` files, or `avatarUrl?` / `coverUrl?` links (`''` removes) |
 | PUT | `/me/email` | Bearer | `{ email, currentPassword }` |

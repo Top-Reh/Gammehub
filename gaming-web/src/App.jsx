@@ -21,6 +21,7 @@ import PrivacyPage from './legal/PrivacyPage'
 import TermsPage from './legal/TermsPage'
 import InstallBanner from './app/InstallBanner'
 import TeamsPage from './team/TeamsPage'
+import PickemPage from './pickem/PickemPage'
 import ForgotPasswordPage from './password/ForgotPasswordPage'
 import ResetPasswordPage from './password/ResetPasswordPage'
 import SettingsPage from './settings/SettingsPage'
@@ -42,6 +43,7 @@ function Footer() {
           <Link to="/schedule" className="hover:text-ink">Schedule</Link>
           <Link to="/results" className="hover:text-ink">Results</Link>
           <Link to="/teams" className="hover:text-ink">Teams</Link>
+          <Link to="/pickem" className="hover:text-ink">Pick'em</Link>
           <Link to="/signup" className="hover:text-ink">Join</Link>
           <Link to="/privacy" className="hover:text-ink">Privacy</Link>
           <Link to="/terms" className="hover:text-ink">Terms</Link>
@@ -68,6 +70,7 @@ function App() {
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/results" element={<ResultsPage />} />
             <Route path="/teams" element={<TeamsPage />} />
+            <Route path="/pickem" element={<PickemPage />} />
             <Route path="/teams/:game/:name" element={<TeamPage />} />
             <Route path="/teams/:name" element={<OldTeamPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />

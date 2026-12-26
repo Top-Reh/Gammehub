@@ -11,7 +11,8 @@ const NAV = [
   { to: '/live', label: 'Live' },
   { to: '/schedule', label: 'Schedule' },
   { to: '/results', label: 'Results' },
-  { to: '/teams', label: 'Teams' }
+  { to: '/teams', label: 'Teams' },
+  { to: '/pickem', label: "Pick'em" }
 ];
 
 const navClass = ({ isActive }) =>

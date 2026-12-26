@@ -9,7 +9,7 @@ import PostFeed from './PostFeed'
 import SectionHeader from './ui/SectionHeader'
 import { mediaUrl } from './api'
 import { compactNumber, formatWhen } from './format'
-import { CalendarIcon, EyeIcon } from './ui/Icons'
+import { CalendarIcon, EyeIcon, TrophyIcon } from './ui/Icons'
 import { useAuth } from './auth/useAuth'
 import Countdown from './ui/Countdown'
 
@@ -127,6 +127,11 @@ const Home = () => {
         <PostFeed />
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <StreamList status="upcoming" layout="list" limit={5} title="Coming up" link="/schedule" linkText="All" hideEmpty />
+          <Link to="/pickem" className="hud group block p-5">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-brand"><TrophyIcon className="size-4" /> Pick'em</p>
+            <p className="mt-2 font-display text-lg font-semibold group-hover:text-brand">Who wins? Make your picks</p>
+            <p className="mt-1 text-sm text-muted">Guess the winners of upcoming matches, earn points and climb the leaderboard.</p>
+          </Link>
           {!user && (
             <div className="card p-5">
               <SectionHeader title="Join the community" as="h3" />
