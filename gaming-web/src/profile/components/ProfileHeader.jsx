@@ -28,7 +28,7 @@ export default function ProfileHeader({ user, children }) {
           <div className="min-w-0 pb-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate font-display text-2xl font-semibold text-ink">{user.username}</h1>
-              {user.official && <VerifiedIcon className="size-5 shrink-0 text-brand" aria-label="Verified" role="img" />}
+              {user.official && <span title="Verified game account" className="shrink-0 text-brand"><VerifiedIcon className="size-5" /><span className="sr-only">Verified game account</span></span>}
             </div>
             <p className="mt-1 max-w-md whitespace-pre-line break-words text-sm text-muted">{user.bio || 'No bio yet.'}</p>
             {user.favoriteGames?.length > 0 && (

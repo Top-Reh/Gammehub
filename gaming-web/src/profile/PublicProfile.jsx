@@ -11,6 +11,7 @@ import PostCard from './components/PostCard';
 import FollowButton from '../ui/FollowButton';
 import { postPath } from '../paths';
 import { gamePath } from '../gamehub/useGames';
+import { MAIN_GAME } from '../games';
 
 const monthYear = (iso) => new Date(iso).toLocaleDateString([], { month: 'short', year: 'numeric' });
 
@@ -101,9 +102,15 @@ function ProfileView({ profile, onFollowers }) {
   );
 }
 
-// /u/:username — anyone's public profile.
+// /u/:username — anyone's public profile. Game accounts open their game's page.
 export default function PublicProfile() {
   const { username } = useParams();
+  // The site's own account was called GamingWeb before it became the Mobile Legends account: old links still work.
+  if (username.toLowerCase() === 'gamingweb') return <Navigate to={gamePath(MAIN_GAME)} replace />;
+  return <Profile username={username} />;
+}
+
+function Profile({ username }) {
   const { data: profile, loading, error, reload, setData } = useFetch(`/users/${encodeURIComponent(username)}`, { initial: null });
 
   return (

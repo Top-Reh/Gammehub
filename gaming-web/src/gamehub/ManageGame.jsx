@@ -102,7 +102,10 @@ function Banner({ game, account, children }) {
             <p className="text-xs font-semibold uppercase tracking-widest text-[var(--game)]">Manage</p>
             <h1 className="flex items-center gap-2 font-display text-2xl font-bold sm:text-3xl">
               {game}
-              <VerifiedIcon className="size-5 shrink-0 text-brand" aria-label="Verified" role="img" />
+              <span title="Verified game account" className="shrink-0 text-brand">
+                <VerifiedIcon className="size-5" />
+                <span className="sr-only">Verified game account</span>
+              </span>
             </h1>
           </div>
         </div>

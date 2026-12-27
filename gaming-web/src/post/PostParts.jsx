@@ -6,8 +6,8 @@ import { BoltIcon, BookmarkIcon, CommentIcon, SendIcon, ShareIcon, TrashIcon, Ve
 import { compactNumber, timeAgo } from '../format';
 import { postPath } from '../paths';
 
-// Avatar + name (with the official tick) + time. Only admins can post, so posts with an
-// account behind them are official.
+// Avatar + name (with the verified tick) + time. Posts come from the games' accounts, so posts with an
+// account behind them are verified.
 export function PostAuthor({ post, size = 'size-10' }) {
   return (
     <div className="flex min-w-0 items-center gap-3">

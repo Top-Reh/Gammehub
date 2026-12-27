@@ -17,7 +17,7 @@ const NAV = [
 ];
 
 const navClass = ({ isActive }) =>
-  `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+  `rounded-lg px-2.5 py-2 text-sm font-medium xl:px-3 transition-colors ${
     isActive ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'
   }`;
 
@@ -59,9 +59,9 @@ const Menu = () => {
           {user ? (
             <>
               {isAdmin && (
-                <Link to="/admin" title="Dashboard" className="btn btn-ghost btn-sm">
+                <Link to="/admin" title="Dashboard" aria-label="Dashboard" className="btn btn-ghost btn-sm">
                   <ShieldIcon className="size-4" />
-                  Dashboard
+                  <span className="hidden xl:inline">Dashboard</span>
                 </Link>
               )}
               <Link to="/user" title={user.username} className="flex items-center gap-2 rounded-full p-1 hover:bg-surface-2 xl:pr-3">

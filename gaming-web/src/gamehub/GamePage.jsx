@@ -60,7 +60,10 @@ function Banner({ item, followers, onFollowers }) {
             <p className="text-xs font-semibold uppercase tracking-widest text-[var(--game)]">Esports</p>
             <h1 className="flex items-center gap-2 font-display text-3xl font-bold leading-tight sm:text-4xl">
               {game}
-              <VerifiedIcon className="size-6 shrink-0 text-brand" aria-label="Verified" role="img" />
+              <span title="Verified game account" className="shrink-0 text-brand">
+                <VerifiedIcon className="size-6" />
+                <span className="sr-only">Verified game account</span>
+              </span>
             </h1>
             <p className="mt-1 max-w-xl text-sm text-muted">{account.userBio}</p>
           </div>

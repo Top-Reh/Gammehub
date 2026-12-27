@@ -32,7 +32,8 @@ function FeedPost({ post, onChange }) {
       <div className="p-4 sm:p-5">
         <header className="flex items-start justify-between gap-3">
           <PostAuthor post={post} />
-          <GameTag game={post.game} className="mt-1" />
+          {/* A game's own post already shows the game's name as its author. */}
+          {post.game !== post.username && <GameTag game={post.game} className="mt-1" />}
         </header>
 
         <h3 className="mt-4 break-words font-display text-xl font-semibold leading-snug sm:text-[1.375rem]">
