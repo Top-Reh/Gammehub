@@ -69,7 +69,6 @@ const UserProfile = () => {
       <ProfileHeader user={user}>
         <Link to="/settings" className="btn btn-primary">Edit profile</Link>
         <Link to={profilePath(user.username)} className="btn btn-ghost">View public profile</Link>
-        {!user.isAdmin && <Link to="/settings/admin" className="btn btn-ghost">Become an admin</Link>}
       </ProfileHeader>
       <StatStrip stats={stats} />
 
@@ -120,7 +119,7 @@ const UserProfile = () => {
       {active === 'Following' && teams.length > 0 && <div className="mt-5"><FollowedTeams followed={teams} /></div>}
       {active === 'Following' && (
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {followed === 0 && <EmptyState>You're not following anyone yet. Pick your <Link to="/teams" className="text-brand hover:underline">teams</Link>, or open an admin's profile and tap Follow.</EmptyState>}
+          {followed === 0 && <EmptyState>You're not following anyone yet. Pick your <Link to="/teams" className="text-brand hover:underline">teams</Link>, or open a <Link to="/games" className="text-brand hover:underline">game</Link> and tap Follow.</EmptyState>}
           {following.map((f) => (
             <div key={f._id} className="card flex items-center gap-3 p-4">
               <UserLink username={f.username} author={f._id} className="flex min-w-0 flex-1 items-center gap-3 font-semibold">

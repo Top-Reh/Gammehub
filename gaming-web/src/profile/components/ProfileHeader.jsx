@@ -1,7 +1,7 @@
 import Avatar from '../../Avatar';
 import { mediaUrl } from '../../api';
 import GameTag from '../../ui/GameTag';
-import { ShieldIcon } from '../../ui/Icons';
+import { VerifiedIcon } from '../../ui/Icons';
 
 // Cover photo (or a plain banner) + avatar + name. `children` renders buttons on the right (e.g. admin actions).
 export default function ProfileHeader({ user, children }) {
@@ -28,11 +28,7 @@ export default function ProfileHeader({ user, children }) {
           <div className="min-w-0 pb-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate font-display text-2xl font-semibold text-ink">{user.username}</h1>
-              {user.isAdmin && (
-                <span className="chip border-brand/40 text-brand">
-                  <ShieldIcon className="size-3.5" /> {user.official ? 'Official' : 'Admin'}
-                </span>
-              )}
+              {user.official && <VerifiedIcon className="size-5 shrink-0 text-brand" aria-label="Verified" role="img" />}
             </div>
             <p className="mt-1 max-w-md whitespace-pre-line break-words text-sm text-muted">{user.bio || 'No bio yet.'}</p>
             {user.favoriteGames?.length > 0 && (

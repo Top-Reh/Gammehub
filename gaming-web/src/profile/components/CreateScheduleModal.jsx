@@ -3,37 +3,37 @@ import { api, errorMessage } from '../../api';
 import { toLocalInput } from '../../format';
 import { MAIN_GAME } from '../../games';
 import { uploadImage } from '../../images';
-import GameInput from '../../ui/GameInput';
+import GameSelect from '../../gamehub/GameSelect';
 import ImagePicker from '../../ui/ImagePicker';
 import Modal from '../../ui/Modal';
 import { hostOf, platformOf, safeUrl } from '../../platforms';
 
 const EMPTY_FORM = { title: '', game: MAIN_GAME, platform: '', startTime: '', thumbnail: '', url: '', description: '' };
 
-const formFrom = (stream) =>
+const formFrom = (stream, game = MAIN_GAME) =>
   stream
     ? {
         title: stream.title ?? '',
-        game: stream.game ?? '',
+        game: stream.game || MAIN_GAME,
         platform: stream.platform ?? '',
         startTime: toLocalInput(stream.startTime),
         thumbnail: stream.thumbnail ?? '',
         url: stream.url ?? '',
         description: stream.description ?? ''
       }
-    : EMPTY_FORM;
+    : { ...EMPTY_FORM, game };
 
 // Schedule a new stream, or edit one when `stream` is given. `notice` is shown as the first message.
-// `onSaved(stream)` receives the stream as the server returns it.
-export default function CreateScheduleModal({ open, stream, notice, onClose, onSaved }) {
+// `onSaved(stream)` receives the stream as the server returns it. `game` is the game chosen at first.
+export default function CreateScheduleModal({ open, stream, notice, game, onClose, onSaved }) {
   if (!open) return null;
   // Keyed so the form starts fresh each time it opens for a different stream.
-  return <ScheduleForm key={stream?._id ?? 'new'} stream={stream} notice={notice} onClose={onClose} onSaved={onSaved} />;
+  return <ScheduleForm key={stream?._id ?? 'new'} stream={stream} notice={notice} game={game} onClose={onClose} onSaved={onSaved} />;
 }
 
-function ScheduleForm({ stream, notice = '', onClose, onSaved }) {
+function ScheduleForm({ stream, notice = '', game, onClose, onSaved }) {
   const editing = Boolean(stream);
-  const [form, setForm] = useState(() => formFrom(stream));
+  const [form, setForm] = useState(() => formFrom(stream, game));
   const [error, setError] = useState(notice);
   const [submitting, setSubmitting] = useState(false);
 
@@ -107,12 +107,10 @@ function ScheduleForm({ stream, notice = '', onClose, onSaved }) {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <GameInput id="stream-game" value={form.game} onChange={set('game')} />
-        <div>
-          <label className="label" htmlFor="stream-start">Start time</label>
-          <input id="stream-start" type="datetime-local" value={form.startTime} onChange={set('startTime')} className="input [color-scheme:dark]" />
-        </div>
+      <GameSelect name="stream-game" label="Stream on" value={form.game} onChange={(g) => setForm((prev) => ({ ...prev, game: g }))} />
+      <div>
+        <label className="label" htmlFor="stream-start">Start time</label>
+        <input id="stream-start" type="datetime-local" value={form.startTime} onChange={set('startTime')} className="input [color-scheme:dark]" />
       </div>
 
       <div>

@@ -44,7 +44,7 @@ describe('the daily post', () => {
     assert.deepEqual(post.matches.map((m) => m.teamB), ['Falcon', 'Falcon', 'RRQ']);
     assert.equal(post.automatic, true);
     assert.equal(post.auto, undefined);
-    assert.equal(post.username, 'GamingWeb');
+    assert.equal(post.username, 'Mobile Legends', "the game's own account writes it");
   });
 
   it('only posts once when two servers run together', async () => {
@@ -139,11 +139,29 @@ describe('the daily post', () => {
     assert.deepEqual((await request(app).get(path).set(bearer(admin.token))).body, { on: true, lastDay: '2026-12-19' });
   });
 
+  it("posts once a day for every game, each from that game's account", async () => {
+    await match('ONIC', 'Falcon', '2026-12-19T15:00');
+    await match('Fnatic', 'G2', '2026-12-19T18:00', { game: 'Valorant', competition: 'Masters', stage: '' });
+    assert.equal(await run(NOON), 'posted');
+    assert.equal(await run(NOON), null);
+    const list = await posts();
+    assert.deepEqual(list.map((p) => [p.username, p.game, p.caption]).sort(), [
+      ['Mobile Legends', 'Mobile Legends', 'M8, Playoffs: 1 match on Saturday 19 December'],
+      ['Valorant', 'Valorant', 'Masters: 1 match on Saturday 19 December']
+    ]);
+    // A game with nothing to say posts nothing; tomorrow Valorant posts again without Mobile Legends.
+    await match('Fnatic', 'Sentinels', '2026-12-20T18:00', { game: 'Valorant', competition: 'Masters', stage: '' });
+    await Match.deleteMany({ game: 'Mobile Legends' });
+    assert.equal(await run(at('2026-12-20T12:00')), 'posted');
+    assert.equal((await posts()).filter((p) => p.username === 'Valorant').length, 2);
+    await Userdata.deleteMany({ bot: true, game: 'Valorant' });
+  });
+
   it('posts from an account nobody can log in to', async () => {
     const bots = await Userdata.find({ bot: true });
     assert.equal(bots.length, 1);
     for (const password of ['!', '']) {
-      assert.notEqual((await request(app).post('/login').send({ username: 'GamingWeb', password })).status, 200);
+      assert.notEqual((await request(app).post('/login').send({ username: 'Mobile Legends', password })).status, 200);
     }
     const res = await request(app).post('/signup').send({ username: 'sneaky', email: 'sneaky@test.io', password: 'supersecret1', bot: true });
     assert.equal((await Userdata.findById(res.body.user._id)).bot, undefined);

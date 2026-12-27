@@ -40,7 +40,7 @@ export function NotificationList({ path, onRead }) {
       <p className="mt-5 rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
         {isAdmin
           ? 'Nothing yet. Likes, comments and new followers will show up here.'
-          : "Nothing yet. Follow a team or an admin and you'll hear about matches, streams and posts."}
+          : "Nothing yet. Follow a game or a team and you'll hear about matches, streams and posts."}
       </p>
     );
   }

@@ -15,16 +15,16 @@ const SECTIONS = [
         'anything illegal, sexual, or that shares someone else\'s private information',
         'content that pretends to be another person, team or organisation'
       ],
-      'Admins may remove such content and block accounts that break these rules.'
+      'GamingWeb may remove such content and block accounts that break these rules.'
     ]
   },
   {
-    title: 'Admins and their posts',
-    body: ['Admins are responsible for what they post. GamingWeb does not host streams: links go to the original channels, which belong to their owners.']
+    title: 'Posts and streams',
+    body: ['Posts and streams on the games\' pages are written by GamingWeb. GamingWeb is not linked to the game makers, and their names and logos belong to them. GamingWeb does not host streams: links go to the original channels, which belong to their owners.']
   },
   {
     title: 'Matches and scores',
-    body: ['Match data comes from PandaScore and from admins. It can be late or wrong. GamingWeb is not for betting, and there is no gambling of any kind on the site.']
+    body: ['Match data comes from PandaScore and from GamingWeb. It can be late or wrong. GamingWeb is not for betting, and there is no gambling of any kind on the site.']
   },
   {
     title: 'Names and logos',

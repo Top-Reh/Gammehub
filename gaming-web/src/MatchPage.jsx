@@ -16,6 +16,7 @@ import { formatLongDate, formatTime } from './format';
 import { teamPath } from './paths';
 import FollowTeamButton from './ui/FollowTeamButton';
 import MatchPicks from './pickem/MatchPicks';
+import Wallpaper from './gamehub/Wallpaper';
 
 const NotFound = () => (
   <div className="hud px-6 py-16 text-center">
@@ -144,6 +145,8 @@ export default function MatchPage() {
   const { data: match, loading, error, reload, setData } = useFetch(`/matches/${id}`, { initial: null });
 
   return (
+    <div className="relative isolate">
+    {match?.game && <Wallpaper game={match.game} />}
     <div className="container-page py-6 sm:py-10">
       {error === 'Match not found' || error === 'Invalid match id' ? (
         <NotFound />
@@ -154,6 +157,7 @@ export default function MatchPage() {
       ) : (
         <MatchView key={match._id} match={match} onChange={setData} />
       )}
+    </div>
     </div>
   );
 }

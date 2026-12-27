@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import Stream from '../models/Stream.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { accountForGame } from '../services/official.js';
 import { releaseUploads } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { endForgottenStreams, notOverdue } from '../services/freshness.js';
@@ -49,12 +50,16 @@ router.get('/:id', async (req, res) => {
 // The platform is filled in from the link when it's left empty.
 router.post('/', requireAuth, requireAdmin, validate({ body: createStreamSchema }), async (req, res) => {
   const { thumbnail, ...fields } = req.valid.body;
+  // Streams come from the account of their game, like posts.
+  const author = await accountForGame(fields.game);
+  if (!author) return res.status(400).json({ message: 'Choose which game this stream is about' });
   const stream = await Stream.create({
     ...fields,
+    game: author.game,
     platform: fields.platform || detectPlatform(fields.url),
-    author: req.user._id,
-    username: req.user.username,
-    thumbnail: thumbnail || req.user.profilePictureUrl || ''
+    author: author._id,
+    username: author.username,
+    thumbnail: thumbnail || author.profilePictureUrl || ''
   });
   await notifyScheduled(stream);
   res.status(201).json(stream);
@@ -72,6 +77,12 @@ router.patch('/:id', requireAuth, requireAdmin, validate({ body: updateStreamSch
   }
 
   const oldThumbnail = stream.thumbnail;
+  if (details.game !== undefined && details.game !== stream.game) {
+    const author = await accountForGame(details.game);
+    if (!author) return res.status(400).json({ message: 'Choose which game this stream is about' });
+    Object.assign(stream, { author: author._id, username: author.username });
+    details.game = author.game;
+  }
   for (const [key, value] of Object.entries(details)) {
     if (value !== undefined) stream[key] = value;
   }

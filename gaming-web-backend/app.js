@@ -15,6 +15,7 @@ import passwordRoutes from './routes/password.js';
 import teamRoutes from './routes/teams.js';
 import pushRoutes from './routes/push.js';
 import predictionRoutes from './routes/predictions.js';
+import gameRoutes from './routes/games.js';
 import { updateStatus } from './services/autoUpdate.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
 import { saveUploads, serveUpload, uploadImage, UPLOAD_DIR } from './middleware/upload.js';
@@ -107,7 +108,9 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
     '/password',
     passwordRoutes({ forgot: limiter(rate.forgot, 'Too many requests for a link, please try again in an hour'), password: passwordLimiter })
   );
-  app.use('/admin/official', officialRoutes({ upload: uploadLimiter }));
+  const accountRoutes = officialRoutes({ upload: uploadLimiter });
+  app.use('/admin/official', accountRoutes);
+  app.use('/admin/games/:game', accountRoutes);
   app.use('/admin', adminRoutes);
   app.use('/notifications', notificationRoutes);
   app.use('/push', pushRoutes);
@@ -125,6 +128,7 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
   app.use('/matches', matchRoutes);
   app.use('/teams', teamRoutes);
   app.use('/predictions', predictionRoutes);
+  app.use('/games', gameRoutes);
   app.use('/users', userRoutes);
 
   app.use((req, res) => {

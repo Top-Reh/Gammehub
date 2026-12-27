@@ -5,10 +5,9 @@ import { requireAuth, signToken } from '../middleware/auth.js';
 import { releaseUploads, saveUploads, uploadProfileImages } from '../middleware/upload.js';
 import { check, validate } from '../middleware/validate.js';
 import { deleteAccount, duplicateField, loadProfile, syncAuthor } from '../services/accounts.js';
-import { notifyAdminRequest, removeNotifications } from '../services/notifications.js';
 import { forgetResetLink } from '../services/passwordReset.js';
+import { isReservedName } from '../services/official.js';
 import {
-  adminRequestSchema,
   changeEmailSchema,
   changePasswordSchema,
   deleteAccountSchema,
@@ -22,6 +21,11 @@ export const patchProfile = async (req, res) => {
   if (error) return res.status(400).json(error);
 
   const user = req.account ?? req.user;
+  // A game's account keeps the game's name.
+  if (user.bot) delete data.username;
+  if (data.username && data.username !== user.username && isReservedName(data.username)) {
+    return res.status(409).json({ message: 'That username belongs to a game on this site' });
+  }
   const taken = data.username && data.username !== user.username && (await Userdata.exists({ username: data.username }));
   if (taken) return res.status(409).json({ message: 'That username is already taken' });
 
@@ -75,41 +79,6 @@ export default function meRoutes({ upload: uploadLimiter, password: passwordLimi
   // PATCH /me (multipart: username?, userBio?, favoriteGames? (JSON list), avatar? / cover? files,
   // avatarUrl? / coverUrl? links, '' removes the picture)
   router.patch('/', uploadLimiter, uploadProfileImages, patchProfile);
-
-  // POST /me/admin-request { message } — asks the owner to become an admin.
-  router.post('/admin-request', validate({ body: adminRequestSchema }), async (req, res) => {
-    const now = new Date();
-    // Only matches someone who may ask now, so two quick clicks send one request.
-    const { modifiedCount } = await Userdata.updateOne(
-      {
-        _id: req.user._id,
-        usertype: 'user',
-        'adminRequest.status': { $ne: 'pending' },
-        $or: [{ 'adminRequest.retryAt': null }, { 'adminRequest.retryAt': { $lte: now } }]
-      },
-      { adminRequest: { message: req.valid.body.message, status: 'pending', askedAt: now } }
-    );
-    if (!modifiedCount) {
-      const { usertype, adminRequest } = await Userdata.findById(req.user._id);
-      const message =
-        usertype === 'admin' ? 'You are already an admin'
-        : adminRequest?.status === 'pending' ? 'You already sent a request'
-        : 'You can ask again later';
-      return res.status(409).json({ message });
-    }
-    await notifyAdminRequest(req.user._id);
-    res.status(201).json(await loadProfile(req.user._id));
-  });
-
-  // DELETE /me/admin-request — takes back a request nobody answered yet.
-  router.delete('/admin-request', async (req, res) => {
-    const { modifiedCount } = await Userdata.updateOne(
-      { _id: req.user._id, 'adminRequest.status': 'pending' },
-      { $unset: { adminRequest: 1 } }
-    );
-    if (modifiedCount) await removeNotifications({ key: `request:${req.user._id}` });
-    res.json(await loadProfile(req.user._id));
-  });
 
   // PUT /me/email { email, currentPassword }
   router.put('/email', sensitive(changeEmailSchema), async (req, res) => {

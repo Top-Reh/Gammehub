@@ -1,9 +1,9 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
-import { setup, teardown, bearer, signup, signupAdmin, PASSWORD } from './helpers.js';
+import { setup, teardown, bearer, signup, signupAdmin, PASSWORD, gameAccountOf } from './helpers.js';
 
-let app, admin, fan, fan2, stranger, Notification;
+let app, admin, fan, fan2, stranger, ml, Notification;
 
 before(async () => {
   app = await setup();
@@ -13,6 +13,7 @@ before(async () => {
   fan = await signup(app, 'fan.one');
   fan2 = await signup(app, 'fan.two');
   stranger = await signup(app, 'stranger');
+  ml = await gameAccountOf('Mobile Legends');
 });
 after(teardown);
 
@@ -23,6 +24,10 @@ const as = (who, method, path, body) => {
 const list = async (who) => (await as(who, 'get', '/notifications')).body;
 const unread = async (who) => (await as(who, 'get', '/notifications/unread')).body.unread;
 const types = async (who) => (await list(who)).items.map((n) => n.type);
+// What the Mobile Legends account was told, as the owner sees it on its dashboard.
+const listGame = async () => (await as(admin, 'get', '/admin/official/notifications')).body;
+const unreadGame = async () => (await as(admin, 'get', '/admin/official')).body.unread;
+const typesGame = async () => (await listGame()).items.map((n) => n.type);
 const post = async (caption) => (await request(app).post('/posts').set(bearer(admin.token)).field('caption', caption)).body;
 const schedule = async (title) =>
   (await as(admin, 'post', '/streams', { title, url: 'https://youtu.be/abc', startTime: new Date(Date.now() + 3600_000).toISOString() })).body;
@@ -35,16 +40,17 @@ describe('notifications', () => {
     assert.equal((await request(app).post('/notifications/read')).status, 401);
   });
 
-  it('tell an admin about a new follower once, and forget it on unfollow', async () => {
-    const path = `/users/${admin.user._id}/follow`;
+  it('tell a game account about a new follower once, and forget it on unfollow', async () => {
+    const path = `/users/${ml._id}/follow`;
     await as(fan, 'put', path);
     await as(fan, 'put', path);
     await as(fan2, 'put', path);
-    const { items } = await list(admin);
+    const { items } = await listGame();
     assert.deepEqual(items.map((n) => [n.type, n.actor.username]), [['follow', 'fan.two'], ['follow', 'fan.one']]);
     assert.equal(items[0].actor.email, undefined);
     await as(fan2, 'delete', path);
-    assert.equal(await unread(admin), 1);
+    assert.equal(await unreadGame(), 1);
+    assert.equal(await unread(admin), 0, 'the owner is not told as themselves');
     await as(fan2, 'put', path);
   });
 
@@ -54,7 +60,7 @@ describe('notifications', () => {
     const { items } = await list(fan);
     assert.equal(items.length, 1);
     assert.deepEqual(items[0].post, { _id: p._id, caption: 'Big news' });
-    assert.equal(items[0].actor.username, 'caster');
+    assert.equal(items[0].actor.username, 'Mobile Legends');
     assert.equal(await unread(stranger), 0);
     assert.equal(await unread(admin), 0);
     await as(admin, 'delete', `/posts/${p._id}`);
@@ -83,31 +89,30 @@ describe('notifications', () => {
     assert.deepEqual(await types(fan), []);
   });
 
-  it('tell the author about comments, not about their own', async () => {
+  it('tell the game account about comments, and forget deleted ones', async () => {
     const p = await post('Comment here');
     await reset();
-    await as(admin, 'post', `/posts/${p._id}/comments`, { comment: 'First' });
     const { body } = await as(fan, 'post', `/posts/${p._id}/comments`, { comment: 'GG' });
-    const { items } = await list(admin);
+    const { items } = await listGame();
     assert.deepEqual(items.map((n) => [n.type, n.actor.username, n.comment]), [['comment', 'fan.one', 'GG']]);
     await as(fan, 'delete', `/posts/${p._id}/comments/${body.comments.at(-1)._id}`);
-    assert.deepEqual(await types(admin), []);
+    assert.deepEqual(await typesGame(), []);
   });
 
   it('group likes into one line per post', async () => {
     const p = await post('Like this');
     await reset();
     const like = (who) => as(who, 'post', `/posts/${p._id}/like`);
-    for (const who of [admin, fan, fan2, stranger]) await like(who);
-    let { items } = await list(admin);
+    for (const who of [fan, fan2, stranger]) await like(who);
+    let { items } = await listGame();
     assert.deepEqual(items.map((n) => [n.actor.username, n.others]), [['stranger', 2]]);
     assert.equal(JSON.stringify(items).includes('likedBy'), false);
     await like(stranger);
-    ({ items } = await list(admin));
+    ({ items } = await listGame());
     assert.deepEqual(items.map((n) => [n.actor.username, n.others]), [['fan.two', 1]]);
     await like(fan2);
     await like(fan);
-    assert.deepEqual(await types(admin), []); // only the author's own like is left
+    assert.deepEqual(await typesGame(), []); // nobody likes it any more
   });
 
   it('are marked read up to what was shown', async () => {
@@ -124,10 +129,10 @@ describe('notifications', () => {
 
   it('go away with an account', async () => {
     await reset();
-    await as(stranger, 'put', `/users/${admin.user._id}/follow`);
+    await as(stranger, 'put', `/users/${ml._id}/follow`);
     await post('Bye');
     await as(stranger, 'delete', '/me', { currentPassword: PASSWORD });
-    assert.equal(await unread(admin), 0);
+    assert.equal(await unreadGame(), 0);
     assert.equal(await Notification.countDocuments({ recipient: stranger.user._id }), 0);
   });
 });

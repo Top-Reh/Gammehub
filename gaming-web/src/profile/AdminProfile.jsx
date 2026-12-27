@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import ProfileHeader from './components/ProfileHeader';
 import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
@@ -12,16 +11,16 @@ import MatchesTab from './admin/MatchesTab';
 import MembersTab from './admin/MembersTab';
 import CommentsTab from './admin/CommentsTab';
 import PostActions from './admin/PostActions';
-import RequestsTab from './admin/RequestsTab';
 import useFetch from '../useFetch';
 import { api, errorMessage } from '../api';
-import { useAuth } from '../auth/useAuth';
 import { CalendarIcon, PencilIcon, PlusIcon, TrashIcon } from '../ui/Icons';
 import { Link, useSearchParams } from 'react-router-dom';
-import { profilePath } from '../paths';
+import Avatar from '../Avatar';
+import { gameStyle } from '../games';
+import { useGames } from '../gamehub/useGames';
+import { GameBadge } from '../ui/GameTag';
 
 const TABS = ['Posts', 'Schedule', 'Matches', 'Members', 'Comments', 'Notifications'];
-const OWNER_TABS = [...TABS.slice(0, 4), 'Requests', ...TABS.slice(4)];
 
 const EmptyState = ({ children }) => (
   <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted sm:col-span-2 lg:col-span-3">
@@ -29,33 +28,51 @@ const EmptyState = ({ children }) => (
   </p>
 );
 
-// Own content, or everyone's: admins can manage both.
-const ScopeToggle = ({ everyone, onChange }) => (
-  <div className="mt-5 flex gap-1" role="group" aria-label="Show">
-    {[[false, 'Mine'], [true, 'Everyone']].map(([value, label]) => (
-      <button
-        key={label}
-        type="button"
-        aria-pressed={everyone === value}
-        onClick={() => onChange(value)}
-        className={`btn btn-sm ${everyone === value ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'}`}
-      >
-        {label}
-      </button>
-    ))}
-  </div>
-);
+// The top of the dashboard: one tile per game account, like the game tiles on the home page.
+function ManageHeader({ children }) {
+  const { games } = useGames();
+  return (
+    <section className="hud p-5 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand">Dashboard</p>
+          <h1 className="font-display text-3xl font-bold">Manage GamingWeb</h1>
+          <p className="mt-1 text-sm text-muted">Everything you post comes from a game's account. Choose one to manage its page.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">{children}</div>
+      </div>
+      <ul aria-label="Game accounts" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {games.map(({ game, account, followers, posts }) => (
+          <li key={game}>
+            <Link
+              to={`/admin/games/${encodeURIComponent(game)}`}
+              style={{ '--game': gameStyle(game).color }}
+              className="group flex items-center gap-3 rounded-xl border border-line bg-bg/60 p-3 transition hover:border-[var(--game)]"
+            >
+              {account.profilePictureUrl
+                ? <Avatar whole src={account.profilePictureUrl} name={game} className="size-11 rounded-lg bg-surface p-1" />
+                : <GameBadge game={game} className="size-11 rounded-lg" />}
+              <span className="min-w-0">
+                <span className="block truncate font-display font-semibold group-hover:text-[var(--game)]">{game}</span>
+                <span className="block text-xs text-muted">{followers} followers · {posts} posts</span>
+              </span>
+              <span className="ml-auto text-sm text-subtle group-hover:text-ink">Manage →</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 // Rendered inside <ProtectedRoute adminOnly>, so the user is always an admin.
 export default function AdminProfile() {
-  const { user } = useAuth();
   const { unread } = useNotifications();
-  const tabs = user.owner ? OWNER_TABS : TABS;
+  const tabs = TABS;
   // The open tab is in the address, so a notification can link to it.
   const [params, setParams] = useSearchParams();
   const active = tabs.includes(params.get('tab')) ? params.get('tab') : 'Posts';
   const setActive = (tab) => setParams({ tab }, { replace: true, preventScrollReset: true });
-  const [everyone, setEveryone] = useState(false);
   const { data: site, reload: reloadSite } = useFetch('/admin/stats', { initial: null });
   // null = closed, 'new' = write a post, or the post being edited.
   const [postModal, setPostModal] = useState(null);
@@ -68,8 +85,7 @@ export default function AdminProfile() {
 
   useEffect(() => {
     let cancelled = false;
-    const params = everyone ? {} : { author: user._id };
-    Promise.all([api.get('/posts', { params }), api.get('/streams', { params })])
+    Promise.all([api.get('/posts'), api.get('/streams')])
       .then(([postRes, streamRes]) => {
         if (cancelled) return;
         setPosts(postRes.data);
@@ -79,7 +95,7 @@ export default function AdminProfile() {
     return () => {
       cancelled = true;
     };
-  }, [user._id, everyone]);
+  }, []);
 
   const deletePost = async (post) => {
     if (!window.confirm(`Delete "${post.caption}"? This cannot be undone.`)) return;
@@ -117,14 +133,6 @@ export default function AdminProfile() {
     }
   };
 
-  const header = {
-    username: user.username,
-    profilePictureUrl: user.profilePictureUrl || '',
-    coverPictureUrl: user.coverPictureUrl || '',
-    bio: user.userBio || '',
-    favoriteGames: user.favoriteGames,
-    isAdmin: true
-  };
   // The whole site, not just this admin.
   const stats = {
     members: site?.members ?? '–',
@@ -176,17 +184,15 @@ export default function AdminProfile() {
 
   return (
     <div className="container-page py-6 sm:py-10">
-      <ProfileHeader user={header}>
+      <ManageHeader>
         <button onClick={() => setPostModal('new')} className="btn btn-primary">
           <PlusIcon className="size-4" /> New post
         </button>
         <button onClick={() => setScheduleModal('new')} className="btn btn-ghost">
           <CalendarIcon className="size-4" /> Schedule stream
         </button>
-        {user.owner && <Link to="/admin/official" className="btn btn-ghost">GamingWeb account</Link>}
-        <Link to="/settings" className="btn btn-ghost">Edit profile</Link>
-        <Link to={profilePath(user.username)} className="btn btn-ghost">View public profile</Link>
-      </ProfileHeader>
+        <Link to="/settings" className="btn btn-ghost">My settings</Link>
+      </ManageHeader>
       <StatStrip stats={stats} />
 
       {error && (
@@ -199,14 +205,12 @@ export default function AdminProfile() {
         tabs={tabs}
         active={active}
         onChange={setActive}
-        counts={{ Posts: posts.length, Schedule: streams.length, Requests: site?.adminRequests || null, Notifications: unread || null }}
+        counts={{ Posts: posts.length, Schedule: streams.length, Notifications: unread || null }}
       />
-
-      {(active === 'Posts' || active === 'Schedule') && <ScopeToggle everyone={everyone} onChange={setEveryone} />}
 
       {active === 'Posts' && (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.length === 0 && <EmptyState>{everyone ? 'No posts yet.' : "You haven't posted yet."}</EmptyState>}
+          {posts.length === 0 && <EmptyState>No posts yet.</EmptyState>}
           {posts.map((p) => (
             <PostCard
               key={p._id}
@@ -228,7 +232,6 @@ export default function AdminProfile() {
 
       {active === 'Matches' && <MatchesTab onChange={reloadSite} />}
       {active === 'Members' && <MembersTab onChange={reloadSite} />}
-      {active === 'Requests' && <RequestsTab onChange={reloadSite} />}
       {active === 'Comments' && <CommentsTab onChange={reloadSite} />}
       {active === 'Notifications' && <NotificationPanel />}
 

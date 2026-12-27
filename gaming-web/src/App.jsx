@@ -9,7 +9,7 @@ import SignupPage from './SignupPage'
 import NotFound from './NotFound'
 import UserProfile from './profile/UserProfile'
 import AdminProfile from './profile/AdminProfile'
-import OfficialProfile from './profile/OfficialProfile'
+import ManageGame from './gamehub/ManageGame'
 import PublicProfile from './profile/PublicProfile'
 import StreamPage from './StreamPage'
 import MatchPage from './MatchPage'
@@ -22,6 +22,9 @@ import TermsPage from './legal/TermsPage'
 import InstallBanner from './app/InstallBanner'
 import TeamsPage from './team/TeamsPage'
 import PickemPage from './pickem/PickemPage'
+import GamesProvider from './gamehub/GamesProvider'
+import GamePage from './gamehub/GamePage'
+import GamesPage from './gamehub/GamesPage'
 import ForgotPasswordPage from './password/ForgotPasswordPage'
 import ResetPasswordPage from './password/ResetPasswordPage'
 import SettingsPage from './settings/SettingsPage'
@@ -39,6 +42,7 @@ function Footer() {
       <div className="container-page flex flex-col items-center justify-between gap-4 py-8 text-sm text-muted lg:flex-row">
         <Logo />
         <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <Link to="/games" className="hover:text-ink">Games</Link>
           <Link to="/live" className="hover:text-ink">Live</Link>
           <Link to="/schedule" className="hover:text-ink">Schedule</Link>
           <Link to="/results" className="hover:text-ink">Results</Link>
@@ -60,6 +64,7 @@ function App() {
     <BrowserRouter basename={BASE_PATH || '/'}>
       <ScrollToTop />
       <AuthProvider>
+      <GamesProvider>
       <NotificationsProvider>
       <div className="flex min-h-screen flex-col">
         <Menu />
@@ -71,13 +76,16 @@ function App() {
             <Route path="/results" element={<ResultsPage />} />
             <Route path="/teams" element={<TeamsPage />} />
             <Route path="/pickem" element={<PickemPage />} />
+            <Route path="/games" element={<GamesPage />} />
+            <Route path="/games/:game" element={<GamePage />} />
+            <Route path="/admin/games/:game" element={<ProtectedRoute adminOnly><ManageGame /></ProtectedRoute>} />
             <Route path="/teams/:game/:name" element={<TeamPage />} />
             <Route path="/teams/:name" element={<OldTeamPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
-            <Route path="/admin/official" element={<ProtectedRoute adminOnly><OfficialProfile /></ProtectedRoute>} />
+            <Route path="/admin/official" element={<ProtectedRoute adminOnly><ManageGame /></ProtectedRoute>} />
             <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/settings/:section?" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="/streams/:id" element={<StreamPage />} />
@@ -96,6 +104,7 @@ function App() {
         <InstallBanner />
       </div>
       </NotificationsProvider>
+      </GamesProvider>
       </AuthProvider>
     </BrowserRouter>
   )

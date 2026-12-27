@@ -12,6 +12,9 @@ import { compactNumber, formatWhen } from './format'
 import { CalendarIcon, EyeIcon, TrophyIcon } from './ui/Icons'
 import { useAuth } from './auth/useAuth'
 import Countdown from './ui/Countdown'
+import GameTiles from './gamehub/GameTiles'
+import Wallpaper from './gamehub/Wallpaper'
+import { MAIN_GAME } from './games'
 
 // Shown in the hero while nobody is live: whatever starts first, a match or a stream.
 function NextUp({ matches }) {
@@ -40,6 +43,25 @@ function NextUp({ matches }) {
       <Countdown to={next.startTime}><p className="text-sm text-muted">{next.kind === 'Match on now' ? 'Being played right now' : 'Starting any minute now…'}</p></Countdown>
       {next.source && <p className="mt-4 text-xs text-subtle">Source: {next.source}</p>}
     </Link>
+  )
+}
+
+// The top of the home page, after esports apps: the site's name, then a tile for every game.
+function SiteHeader() {
+  return (
+    <section aria-label="GamingWeb Esports" className="space-y-5">
+      <div className="flex items-center gap-4">
+        <svg viewBox="0 0 32 32" className="size-12 shrink-0 sm:size-14" aria-hidden="true">
+          <path d="M16 2 28.1 9v14L16 30 3.9 23V9Z" className="fill-brand" />
+          <path d="M13 11v10l8-5Z" className="fill-brand-ink" />
+        </svg>
+        <div className="min-w-0">
+          <p className="font-display text-2xl font-bold leading-tight sm:text-4xl">GamingWeb Esports</p>
+          <p className="text-sm text-muted sm:text-base">Esports matches, results, streams and predictions, all in one place.</p>
+        </div>
+      </div>
+      <GameTiles />
+    </section>
   )
 }
 
@@ -113,7 +135,10 @@ const Home = () => {
   const matches = useFetch('/matches')
 
   return (
+    <div className="relative isolate">
+    <Wallpaper game={MAIN_GAME} className="h-[44rem]" />
     <div className="container-page space-y-16 py-8 sm:py-10">
+      <SiteHeader />
       <Hero live={live} matches={matches} />
 
       <StreamSection status="live" state={live} limit={4} link="/live" showCount hideEmpty />
@@ -141,6 +166,7 @@ const Home = () => {
           )}
         </aside>
       </div>
+    </div>
     </div>
   )
 }

@@ -105,13 +105,14 @@ describe('what is sent to the phone', () => {
     assert.deepEqual(titles(), ['ONIC vs RRQ is live', 'RRQ beat ONIC 3–1']);
   });
 
-  it('an admin you follow going live', async () => {
-    await as(fan, 'put', `/users/${admin.user._id}/follow`);
+  it('a game account you follow going live', async () => {
+    const { gameAccount } = await import('../services/official.js');
+    await as(fan, 'put', `/users/${(await gameAccount('Mobile Legends'))._id}/follow`);
     await addPhone(fan, 1);
-    const { body: s } = await as(admin, 'post', '/streams', { title: 'Grand finals watch party', game: 'MLBB', platform: 'YouTube', url: 'https://youtu.be/abc', startTime: inHours(1).toISOString() });
+    const { body: s } = await as(admin, 'post', '/streams', { title: 'Grand finals watch party', game: 'Mobile Legends', platform: 'YouTube', url: 'https://youtu.be/abc', startTime: inHours(1).toISOString() });
     await as(admin, 'patch', `/streams/${s._id}`, { status: 'live' });
     await settle();
-    assert.deepEqual(sent.map((x) => [x.message.title, x.message.body]), [['caster is live', 'Grand finals watch party']]);
+    assert.deepEqual(sent.map((x) => [x.message.title, x.message.body]), [['Mobile Legends is live', 'Grand finals watch party']]);
   });
 
   it('forgets a phone the push service says is gone, and phones of a deleted account', async () => {

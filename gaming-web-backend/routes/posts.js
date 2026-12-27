@@ -6,7 +6,7 @@ import { optionalAuth, requireAuth, requireAdmin } from '../middleware/auth.js';
 import { MAX_IMAGES, releaseUploads, saveUploads, uploadImages } from '../middleware/upload.js';
 import { check, validate } from '../middleware/validate.js';
 import { notifyComment, notifyLike, notifyPost, removeNotifications } from '../services/notifications.js';
-import { isOwner, officialAccount } from '../services/official.js';
+import { accountForGame } from '../services/official.js';
 import { commentSchema, createPostSchema, postQuerySchema, updatePostSchema } from '../validation/schemas.js';
 
 const router = Router();
@@ -43,18 +43,16 @@ router.get('/:id', optionalAuth, async (req, res) => {
   res.json(serializePost(post, req.user));
 });
 
-// POST /posts (multipart: caption, body, game, images[], official?) — admins only.
-// official=1 posts as GamingWeb, which only the owner can do.
-// requireAdmin runs before the upload so other users can't put files on the server.
+// POST /posts (multipart: caption, body, game, images[]) — admins only. The post comes from the
+// account of its game (Mobile Legends when none is given). requireAdmin runs before the upload so
+// other users can't put files on the server.
 router.post('/', requireAuth, requireAdmin, uploadImages, async (req, res) => {
   // Validated after the upload because multipart fields only exist once multer has run.
   const { data, error } = check(createPostSchema, req.body);
   if (error) return res.status(400).json(error);
 
-  if (data.official && !(await isOwner(req.user))) {
-    return res.status(403).json({ message: 'Only the owner can do this' });
-  }
-  const author = data.official ? await officialAccount() : req.user;
+  const author = await accountForGame(data.game);
+  if (!author) return res.status(400).json({ message: 'Choose which game this post is about' });
 
   const post = await Post.create({
     author: author._id,
@@ -62,7 +60,7 @@ router.post('/', requireAuth, requireAdmin, uploadImages, async (req, res) => {
     thumbnail: author.profilePictureUrl,
     caption: data.caption,
     body: data.body,
-    game: data.game,
+    game: author.game,
     images: await saveUploads(req.files ?? [], author._id)
   });
 
@@ -87,8 +85,14 @@ router.patch('/:id', requireAuth, requireAdmin, uploadImages, async (req, res) =
   }
 
   const changes = { images: [...kept, ...(await saveUploads(files, req.user._id))] };
-  for (const key of ['caption', 'body', 'game']) {
+  for (const key of ['caption', 'body']) {
     if (data[key] !== undefined) changes[key] = data[key];
+  }
+  // Another game: the post moves to that game's account.
+  if (data.game !== undefined && data.game !== post.game) {
+    const author = await accountForGame(data.game);
+    if (!author) return res.status(400).json({ message: 'Choose which game this post is about' });
+    Object.assign(changes, { game: author.game, author: author._id, username: author.username, thumbnail: author.profilePictureUrl || '' });
   }
   if (post.auto) changes['auto.edited'] = true; // the site stops updating a post an admin changed
   // $set only these fields, so likes and comments arriving meanwhile are not overwritten.

@@ -73,7 +73,8 @@ const postSchema = new mongoose.Schema({
   }
 });
 
-postSchema.index({ 'auto.day': 1 }, { unique: true, partialFilterExpression: { 'auto.day': { $type: 'string' } } });
+// One automatic post a day for each game.
+postSchema.index({ game: 1, 'auto.day': 1 }, { unique: true, partialFilterExpression: { 'auto.day': { $type: 'string' } } });
 
 // Every way of loading a post brings its matches along.
 postSchema.pre(/^find/, function () {
@@ -81,5 +82,12 @@ postSchema.pre(/^find/, function () {
 });
 
 const Post = mongoose.model('Post', postSchema);
+
+// Before there were several games, the rule was one automatic post a day for the whole site.
+export async function dropOldPostIndexes() {
+  const old = (await Post.collection.indexes().catch(() => [])).find((i) => i.name === 'auto.day_1');
+  if (old) await Post.collection.dropIndex('auto.day_1');
+  await Post.createIndexes();
+}
 
 export default Post;

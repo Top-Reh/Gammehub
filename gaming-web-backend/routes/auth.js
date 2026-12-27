@@ -4,6 +4,7 @@ import Userdata from '../models/Userdata.js';
 import { signToken } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { duplicateField, loadProfile } from '../services/accounts.js';
+import { isReservedName } from '../services/official.js';
 import { loginSchema, signupSchema } from '../validation/schemas.js';
 
 // limiters: { login, signup } rate-limit middleware, supplied by app.js.
@@ -12,6 +13,8 @@ export default function authRoutes({ login: loginLimiter, signup: signupLimiter 
 
   router.post('/signup', signupLimiter, validate({ body: signupSchema }), async (req, res) => {
     const { username, email, password, profilePictureUrl } = req.valid.body;
+
+    if (isReservedName(username)) return res.status(409).json({ message: 'That username belongs to a game on this site' });
 
     const existingUser = await Userdata.findOne({ $or: [{ email }, { username }] });
     if (existingUser) {

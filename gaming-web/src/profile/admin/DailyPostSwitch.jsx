@@ -25,7 +25,7 @@ export default function DailyPostSwitch() {
     <div className="card mt-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
         <p id="daily-post" className="text-sm font-semibold">Automatic daily post</p>
-        <p className="text-xs text-muted">Written every day from real matches and results, and updated as scores come in. If you edit one, it stays the way you left it.</p>
+        <p className="text-xs text-muted">Each game's account posts one every day, written from real matches and results and updated as scores come in. It's one switch for all games. If you edit one, it stays the way you left it.</p>
         {status?.ok === false && <p className="mt-1 text-xs text-danger">Matches and this post are not being updated{status.matches.error && `: ${status.matches.error}`}.</p>}
         {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
       </div>

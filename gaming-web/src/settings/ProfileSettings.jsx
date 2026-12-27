@@ -30,7 +30,8 @@ export default function ProfileSettings() {
 }
 
 // Edits the profile of `user`, saved at `path`. `onSaved` receives the updated account.
-export function ProfileForm({ user, path, onSaved, nameHint }) {
+// `game` is set for a game's account: it keeps the game's name, and its pictures are a logo and a wallpaper.
+export function ProfileForm({ user, path, onSaved, nameHint, game }) {
   const [form, setForm] = useState(() => formFrom(user));
   const { status, run, fail, clear } = useSave();
 
@@ -47,7 +48,7 @@ export function ProfileForm({ user, path, onSaved, nameHint }) {
     set('favoriteGames', form.favoriteGames.includes(game) ? form.favoriteGames.filter((g) => g !== game) : [...form.favoriteGames, game]);
 
   const save = () => {
-    if (!/^[A-Za-z0-9_.-]{3,30}$/.test(form.username.trim())) {
+    if (!game && !/^[A-Za-z0-9_.-]{3,30}$/.test(form.username.trim())) {
       return fail('Usernames are 3 to 30 letters, numbers, dots, dashes or underscores.');
     }
     return run(async () => {
@@ -63,17 +64,26 @@ export function ProfileForm({ user, path, onSaved, nameHint }) {
 
   return (
     <SettingsCard
-      title="Profile"
-      about="This is what everyone sees on your public profile."
+      title={game ? `${game} page` : 'Profile'}
+      about={game ? `What everyone sees on the ${game} page and its tile.` : 'This is what everyone sees on your public profile.'}
       onSubmit={save}
       button="Save changes"
       disabled={Object.keys(changes).length === 0}
       {...status}
     >
-      <ImagePicker id="cover" label="Cover photo" shape="cover" hint="A wide picture works best." value={form.cover} onChange={(v) => set('cover', v)} />
-      <ImagePicker id="avatar" label="Profile picture" shape="avatar" maxSide={512} value={form.avatar} onChange={(v) => set('avatar', v)} />
+      {game ? (
+        <>
+          <ImagePicker id="cover" label="Wallpaper" shape="cover" hint="Shown behind the game's page and on its tile. Use a wide picture (about 1920 × 1080) from the game's official media kit." value={form.cover} onChange={(v) => set('cover', v)} />
+          <ImagePicker id="avatar" label="Logo" shape="avatar" maxSide={512} hint="The game's logo, best on a see-through background (PNG)." value={form.avatar} onChange={(v) => set('avatar', v)} />
+        </>
+      ) : (
+        <>
+          <ImagePicker id="cover" label="Cover photo" shape="cover" hint="A wide picture works best." value={form.cover} onChange={(v) => set('cover', v)} />
+          <ImagePicker id="avatar" label="Profile picture" shape="avatar" maxSide={512} value={form.avatar} onChange={(v) => set('avatar', v)} />
+        </>
+      )}
 
-      <div>
+      {!game && <div>
         <label className="label" htmlFor="settings-username">Username</label>
         <input
           id="settings-username"
@@ -87,7 +97,7 @@ export function ProfileForm({ user, path, onSaved, nameHint }) {
         <p id="username-hint" className="mt-1.5 text-xs text-subtle">
           {nameHint}
         </p>
-      </div>
+      </div>}
 
       <div>
         <label className="label" htmlFor="settings-bio">Bio</label>
@@ -97,13 +107,13 @@ export function ProfileForm({ user, path, onSaved, nameHint }) {
           onChange={(e) => set('userBio', e.target.value)}
           maxLength={MAX_BIO}
           rows={3}
-          placeholder="Which team do you support? What do you play?"
+          placeholder={game ? `What is ${game} about?` : 'Which team do you support? What do you play?'}
           className="input resize-none"
         />
         <p className="mt-1 text-right text-xs tabular-nums text-subtle">{form.userBio.length}/{MAX_BIO}</p>
       </div>
 
-      <fieldset>
+      {!game && <fieldset>
         <legend className="label">Favourite games <span className="font-normal text-subtle">(up to {MAX_GAMES})</span></legend>
         <div className="flex flex-wrap gap-2">
           {games.map((game) => {
@@ -125,7 +135,7 @@ export function ProfileForm({ user, path, onSaved, nameHint }) {
             );
           })}
         </div>
-      </fieldset>
+      </fieldset>}
     </SettingsCard>
   );
 }

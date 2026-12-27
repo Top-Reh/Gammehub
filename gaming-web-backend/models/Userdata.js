@@ -46,6 +46,8 @@ const userSchema = new mongoose.Schema({
   },
   // The site's own account, which writes the daily post. Never set from a request.
   bot: Boolean,
+  // On a game's account (a bot): which game, e.g. "Valorant". Its username is the game's name.
+  game: String,
   // Decides who is an admin and runs the site's own account (services/official.js).
   owner: Boolean,
   // Asking to become an admin. Removed when it is approved or withdrawn.

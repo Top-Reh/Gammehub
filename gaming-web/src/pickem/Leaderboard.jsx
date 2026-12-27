@@ -83,7 +83,7 @@ export default function Leaderboard({ period, onPeriod }) {
           {user && !mine && !isAdmin && (
             <p className="text-sm text-muted">You are not on this board yet: your picks count once their matches have a result.</p>
           )}
-          {isAdmin && <p className="text-sm text-muted">Admins are not ranked, because they can enter results.</p>}
+          {isAdmin && <p className="text-sm text-muted">You are not ranked, because you can enter results.</p>}
         </>
       )}
     </div>

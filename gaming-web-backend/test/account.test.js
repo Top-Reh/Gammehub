@@ -65,10 +65,23 @@ describe('PATCH /me', () => {
     assert.deepEqual(names, ['fan_two', 'other']);
     assert.equal((await request(app).get('/users/fan')).status, 404);
 
-    const stream = (await request(app).post('/streams').set(bearer(admin.token)).send({ title: 'S', startTime: soon() })).body;
-    await patch(admin.token).field('username', 'boss_two');
-    assert.equal((await request(app).get(`/posts/${post._id}`)).body.username, 'boss_two');
-    assert.equal((await request(app).get(`/streams/${stream._id}`)).body.username, 'boss_two');
+  });
+
+  it("a game account keeps its game's name, and its new logo shows on its posts", async () => {
+    const res = await request(app).patch('/admin/official').set(bearer(admin.token)).field('username', 'renamed').attach('avatar', PNG, png);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.username, 'Mobile Legends');
+    const shown = (await request(app).get(`/posts/${post._id}`)).body;
+    assert.deepEqual([shown.username, shown.thumbnail], ['Mobile Legends', res.body.profilePictureUrl]);
+  });
+
+  it("nobody can take a game's name", async () => {
+    for (const username of ['Valorant', 'valorant', 'Mobile_Legends', 'League.of.Legends', 'gamingweb']) {
+      assert.equal((await patch(other.token).field('username', username)).status, 409, username);
+      const res = await request(app).post('/signup').send({ username, email: `${username}@x.io`, password: PASSWORD });
+      assert.equal(res.status, 409, username);
+      assert.match(res.body.message, /belongs to a game/);
+    }
   });
 });
 
@@ -104,7 +117,7 @@ describe('email, password and sessions', () => {
     const { default: Userdata } = await import('../models/Userdata.js');
     await Userdata.updateOne({ _id: other.user._id }, { following: [admin.user._id] });
     const [followed] = (await me(other.token)).body.following;
-    assert.equal(followed.username, 'boss_two');
+    assert.equal(followed.username, 'boss');
     assert.equal(followed.email, undefined);
   });
 });
@@ -150,7 +163,8 @@ describe('admin tools', () => {
     assert.equal((await as(admin, 'patch', self).send({ usertype: 'user' })).status, 409);
     assert.equal((await as(admin, 'delete', self)).status, 409);
     const url = `/admin/users/${other.user._id}`;
-    assert.equal((await as(admin, 'patch', url).send({ usertype: 'admin' })).body.usertype, 'admin');
+    const made = await as(admin, 'patch', url).send({ usertype: 'admin' });
+    assert.equal(made.body.usertype, 'admin', JSON.stringify(made.body));
     assert.equal((await as(other, 'get', '/admin/stats')).status, 200);
     assert.equal((await as(admin, 'patch', url).send({ banned: true })).status, 409);
     assert.equal((await as(admin, 'delete', url)).status, 409);
@@ -176,8 +190,9 @@ describe('admin tools', () => {
     assert.equal(await uploadedFileExists(thumb), false);
   });
 
-  it('deleting a stream keeps the picture it borrowed from its host', async () => {
-    const avatar = (await as(admin, 'patch', '/me').attach('avatar', PNG, png)).body.profilePictureUrl;
+  it("deleting a stream keeps the picture it borrowed from its game's account", async () => {
+    const avatar = (await as(admin, 'get', '/admin/official')).body.account.profilePictureUrl;
+    assert.ok(avatar);
     const stream = (await as(admin, 'post', '/streams').send({ title: 'S', startTime: soon() })).body;
     assert.equal(stream.thumbnail, avatar);
     await as(admin, 'delete', `/streams/${stream._id}`);

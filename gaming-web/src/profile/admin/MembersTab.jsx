@@ -8,9 +8,9 @@ import { profilePath } from '../../paths';
 import SectionStatus from '../../SectionStatus';
 import useFetch from '../../useFetch';
 
-const FILTERS = [['all', 'Everyone'], ['admins', 'Admins'], ['suspended', 'Suspended']];
+const FILTERS = [['all', 'Everyone'], ['suspended', 'Suspended']];
 
-// Search members, change who is an admin, suspend or delete accounts.
+// Search members, suspend or delete accounts. Game accounts are not listed: they are managed on their own pages.
 export default function MembersTab({ onChange }) {
   const { user: me } = useAuth();
   const [typed, setTyped] = useState('');
@@ -35,18 +35,15 @@ export default function MembersTab({ onChange }) {
 
   const actions = (m) => {
     if (m._id === me._id) return <span className="text-xs text-subtle">This is you</span>;
-    if (m.official) return me.owner ? <Link to="/admin/official" className="btn btn-ghost btn-sm">Manage</Link> : null;
     const button = (label, question, request, className = '') => (
       <button type="button" disabled={busy === m._id} aria-label={`${label} ${m.username}`} className={`btn btn-ghost btn-sm ${className}`} onClick={() => act(m, question, request)}>
         {label}
       </button>
     );
     const patch = (body) => () => api.patch(`/admin/users/${m._id}`, body);
-    // Only the owner changes who is an admin.
-    if (m.usertype === 'admin') return me.owner && button('Remove admin', `Remove ${m.username} as an admin?`, patch({ usertype: 'user' }));
+    if (m.usertype === 'admin') return <span className="text-xs text-subtle">Runs the site</span>;
     return (
       <>
-        {me.owner && !m.banned && button('Make admin', `Make ${m.username} an admin? They can post, change scores, and suspend or delete members.`, patch({ usertype: 'admin' }))}
         {m.banned
           ? button('Restore', '', patch({ banned: false }))
           : button('Suspend', `Suspend ${m.username}? They are logged out and can't log in until you restore them.`, patch({ banned: true }))}
@@ -88,7 +85,7 @@ export default function MembersTab({ onChange }) {
                 <span className="min-w-0">
                   <span className="flex items-center gap-2">
                     <span className="truncate text-sm font-semibold">{m.username}</span>
-                    {m.usertype === 'admin' && <span className="chip border-brand/40 text-brand">{m.official ? 'Official' : m.owner ? 'Owner' : 'Admin'}</span>}
+                    {m.usertype === 'admin' && <span className="chip border-brand/40 text-brand">Owner</span>}
                     {m.banned && <span className="chip border-danger/40 text-danger">Suspended</span>}
                   </span>
                   <span className="block text-xs text-subtle">Joined {timeAgo(m.createdAt)}</span>

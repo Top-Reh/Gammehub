@@ -11,15 +11,13 @@ import { dailyPostState, switchDailyPost } from '../services/dailyPost.js';
 import { endForgottenStreams } from '../services/freshness.js';
 import { notifyAdminDecision } from '../services/notifications.js';
 import { isOwner, requireOwner } from '../services/official.js';
-import { adminUpdateUserSchema, adminUsersQuerySchema, dailyPostSchema, decideRequestSchema } from '../validation/schemas.js';
+import { adminUpdateUserSchema, adminUsersQuerySchema, dailyPostSchema } from '../validation/schemas.js';
 
 const router = Router();
 const PAGE_SIZE = 20;
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 // Never includes emails: admins don't need them to moderate.
 const USER_FIELDS = 'username usertype profilePictureUrl banned createdAt owner bot';
-const ASK_AGAIN_AFTER = 14 * 24 * 60 * 60 * 1000;
-const WAITING = { 'adminRequest.status': 'pending', usertype: 'user', banned: { $ne: true } };
 
 router.use(requireAuth, requireAdmin);
 
@@ -33,7 +31,7 @@ router.param('id', (req, res, next, id) => {
 // GET /admin/stats — numbers for the whole site.
 router.get('/stats', async (req, res) => {
   await endForgottenStreams();
-  const [members, newMembers, posts, totals, live, upcomingMatches, finishedMatches, adminRequests] = await Promise.all([
+  const [members, newMembers, posts, totals, live, upcomingMatches, finishedMatches] = await Promise.all([
     Userdata.countDocuments({ bot: { $ne: true } }),
     Userdata.countDocuments({ bot: { $ne: true }, createdAt: { $gte: new Date(Date.now() - WEEK) } }),
     Post.countDocuments(),
@@ -42,14 +40,13 @@ router.get('/stats', async (req, res) => {
     ]),
     Stream.countDocuments({ status: 'live' }),
     Match.countDocuments({ ...VISIBLE, status: { $ne: 'finished' } }),
-    Match.countDocuments({ ...VISIBLE, status: 'finished' }),
-    Userdata.countDocuments(WAITING)
+    Match.countDocuments({ ...VISIBLE, status: 'finished' })
   ]);
   const { likes = 0, comments = 0 } = totals[0] ?? {};
-  res.json({ members, newMembers, posts, likes, comments, live, upcomingMatches, finishedMatches, adminRequests });
+  res.json({ members, newMembers, posts, likes, comments, live, upcomingMatches, finishedMatches });
 });
 
-// GET /admin/daily-post, PATCH /admin/daily-post { on } — the post GamingWeb writes every day. Owner only.
+// GET /admin/daily-post, PATCH /admin/daily-post { on } — the post each game's account writes every day. Owner only.
 router.get('/daily-post', requireOwner, async (req, res) => {
   res.json(await dailyPostState());
 });
@@ -57,29 +54,10 @@ router.patch('/daily-post', requireOwner, validate({ body: dailyPostSchema }), a
   res.json(await switchDailyPost(req.valid.body.on));
 });
 
-// GET /admin/requests — members who asked to become an admin, longest waiting first. Owner only.
-router.get('/requests', requireOwner, async (req, res) => {
-  res.json(await Userdata.find(WAITING, 'username profilePictureUrl createdAt adminRequest').sort({ 'adminRequest.askedAt': 1 }).limit(100));
-});
-
-// PATCH /admin/requests/:id { approve } — :id is the member. Owner only.
-router.patch('/requests/:id', requireOwner, validate({ body: decideRequestSchema }), async (req, res) => {
-  const { approve } = req.valid.body;
-  const member = await Userdata.findOneAndUpdate(
-    { _id: req.params.id, ...WAITING },
-    approve
-      ? { $set: { usertype: 'admin' }, $unset: { adminRequest: 1 } }
-      : { $set: { 'adminRequest.status': 'declined', 'adminRequest.retryAt': new Date(Date.now() + ASK_AGAIN_AFTER) } }
-  );
-  if (!member) return res.status(404).json({ message: 'This request is no longer open' });
-  await notifyAdminDecision(member._id, req.user._id, approve);
-  res.status(204).end();
-});
-
 // GET /admin/users?q=&filter=all|admins|suspended&page=
 router.get('/users', validate({ query: adminUsersQuerySchema }), async (req, res) => {
   const { q, filter, page } = req.valid.query;
-  const where = {};
+  const where = { bot: { $ne: true } }; // game accounts are managed on their own pages
   if (q) where.username = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
   if (filter === 'admins') where.usertype = 'admin';
   if (filter === 'suspended') where.banned = true;
@@ -97,7 +75,7 @@ const loadMember = async (req, res, next) => {
   }
   req.member = await Userdata.findById(req.params.id);
   if (!req.member) return res.status(404).json({ message: 'User not found' });
-  if (req.member.bot) return res.status(409).json({ message: "The site's own account cannot be changed here" });
+  if (req.member.bot) return res.status(409).json({ message: 'A game account cannot be changed here' });
   next();
 };
 

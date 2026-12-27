@@ -191,7 +191,7 @@ describe('creating and deleting posts', () => {
     assert.equal(res.status, 201);
     assert.equal(res.body.caption, 'Match day');
     assert.equal(res.body.game, 'Valorant');
-    assert.equal(res.body.username, 'boss');
+    assert.equal(res.body.username, 'Valorant', "comes from the game's account");
     assert.equal(res.body.images.length, 2);
     for (const p of res.body.images) assert.ok(p.startsWith('/uploads/') && (await uploadedFileExists(p)));
 

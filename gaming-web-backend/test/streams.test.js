@@ -1,15 +1,16 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
-import { setup, teardown, bearer, signup, signupAdmin } from './helpers.js';
+import { setup, teardown, bearer, signup, signupAdmin, gameAccountOf } from './helpers.js';
 
-let app, admin, fan;
+let app, admin, fan, ml;
 const soon = () => new Date(Date.now() + 86_400_000).toISOString();
 
 before(async () => {
   app = await setup();
   admin = await signupAdmin(app, 'boss');
   fan = await signup(app, 'fan');
+  ml = await gameAccountOf('Mobile Legends');
 });
 after(teardown);
 
@@ -32,18 +33,27 @@ describe('streams', () => {
     const res = await request(app)
       .post('/streams')
       .set(bearer(admin.token))
-      .send({ title: ' ONIC vs RRQ ', game: 'MLBB', platform: 'YouTube', url: 'https://youtu.be/abc', startTime: soon() });
+      .send({ title: ' ONIC vs RRQ ', game: 'Mobile Legends', platform: 'YouTube', url: 'https://youtu.be/abc', startTime: soon() });
     assert.equal(res.status, 201);
     assert.equal(res.body.title, 'ONIC vs RRQ');
     assert.equal(res.body.status, 'upcoming');
-    assert.equal(res.body.username, 'boss');
+    assert.equal(res.body.username, 'Mobile Legends', "comes from the game's account");
     stream = res.body;
+  });
+
+  it('comes from the account of its game, and only for games of the site', async () => {
+    const post = (game) => request(app).post('/streams').set(bearer(admin.token)).send({ title: 'x', game, startTime: soon() });
+    const val = await post('Valorant');
+    assert.deepEqual([val.body.username, val.body.author], ['Valorant', String((await gameAccountOf('Valorant'))._id)]);
+    assert.equal((await post('Chess')).status, 400);
+    assert.equal((await request(app).patch(`/streams/${val.body._id}`).set(bearer(admin.token)).send({ game: 'League of Legends' })).body.username, 'League of Legends');
+    await request(app).delete(`/streams/${val.body._id}`).set(bearer(admin.token));
   });
 
   it('lists and filters streams', async () => {
     assert.equal((await request(app).get('/streams?status=upcoming')).body.length, 1);
     assert.equal((await request(app).get('/streams?status=live')).body.length, 0);
-    assert.equal((await request(app).get(`/streams?author=${admin.user._id}`)).body.length, 1);
+    assert.equal((await request(app).get(`/streams?author=${ml._id}`)).body.length, 1);
     assert.equal((await request(app).get('/streams?status=bogus')).status, 400);
     assert.equal((await request(app).get('/streams?author=bad')).status, 400);
   });
@@ -73,14 +83,14 @@ describe('streams', () => {
 
   it('edits details without touching other fields', async () => {
     const created = (await request(app).post('/streams').set(bearer(admin.token))
-      .send({ title: 'Edit me', game: 'MLBB', startTime: soon() })).body;
+      .send({ title: 'Edit me', game: 'Mobile Legends', startTime: soon() })).body;
     const patch = (body, token = admin.token) => request(app).patch(`/streams/${created._id}`).set(bearer(token)).send(body);
 
     let res = await patch({ url: 'https://www.twitch.tv/somechannel' });
     assert.equal(res.status, 200);
     assert.equal(res.body.url, 'https://www.twitch.tv/somechannel');
     assert.equal(res.body.platform, 'Twitch');
-    assert.equal(res.body.game, 'MLBB', 'fields left out are kept');
+    assert.equal(res.body.game, 'Mobile Legends', 'fields left out are kept');
     assert.equal(res.body.title, 'Edit me');
 
     res = await patch({ title: 'Renamed', description: 'New info', status: 'live' });

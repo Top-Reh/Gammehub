@@ -7,6 +7,7 @@ import FollowTeamButton from '../ui/FollowTeamButton';
 import GameTag from '../ui/GameTag';
 import SectionHeader from '../ui/SectionHeader';
 import useFetch from '../useFetch';
+import Wallpaper from '../gamehub/Wallpaper';
 
 const FORM = 5;
 const WORDS = { W: 'Won', D: 'Drew', L: 'Lost' };
@@ -69,6 +70,8 @@ export default function TeamPage() {
   const { data: team, loading, error, reload, setData } = useFetch(`/teams/${encodeURIComponent(game)}/${encodeURIComponent(name)}`, { initial: null });
 
   return (
+    <div className="relative isolate">
+    {game !== 'Other' && <Wallpaper game={game} />}
     <div className="container-page py-6 sm:py-10">
       {error === 'Team not found' ? (
         <div className="hud px-6 py-16 text-center">
@@ -83,6 +86,7 @@ export default function TeamPage() {
       ) : (
         <TeamView key={`${team.game}/${team.name}`} team={team} onFollowers={(followers) => setData((t) => ({ ...t, followers }))} />
       )}
+    </div>
     </div>
   );
 }

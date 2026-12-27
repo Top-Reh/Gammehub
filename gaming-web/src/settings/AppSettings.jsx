@@ -57,7 +57,7 @@ function PhoneNotifications() {
 
   return (
     <Card title="Phone notifications">
-      <p>Get a notification when a team you follow goes live or has a result, and when an admin you follow starts a stream. Everything else stays in the bell.</p>
+      <p>Get a notification when a team you follow goes live or has a result, and when a game you follow starts a stream. Everything else stays in the bell.</p>
       <p role="status" className="text-ink">{text}</p>
       {button}
       {error && <p role="alert" className="text-danger">{error}</p>}

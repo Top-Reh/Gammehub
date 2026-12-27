@@ -65,3 +65,9 @@ export const uploadedFileExists = async (publicPath) => {
   const { default: Image } = await import('../models/Image.js');
   return Boolean(await Image.exists({ name: path.basename(publicPath) }));
 };
+
+// The account of a game ("Mobile Legends", "Valorant", ...), which posts and streams for it.
+export async function gameAccountOf(game = 'Mobile Legends') {
+  const { gameAccount } = await import('../services/official.js');
+  return gameAccount(game);
+}

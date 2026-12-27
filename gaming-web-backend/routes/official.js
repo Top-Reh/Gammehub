@@ -5,21 +5,24 @@ import { requireAuth } from '../middleware/auth.js';
 import { uploadProfileImages } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 import { listNotifications, markRead, unreadCount } from '../services/notifications.js';
-import { officialAccount, requireOwner } from '../services/official.js';
+import { gameAccount, isGameName, MAIN_GAME, requireOwner } from '../services/official.js';
 import { readNotificationsSchema } from '../validation/schemas.js';
 import { patchProfile } from './me.js';
 
-// The owner's dashboard for the GamingWeb account. Posting as GamingWeb is POST /posts with official=1.
+// The owner's dashboard for one game's account, at /admin/games/:game (and /admin/official for the
+// main game, as before). Posting as a game's account is POST /posts with that game.
 export default function officialRoutes({ upload: uploadLimiter }) {
-  const router = Router();
+  const router = Router({ mergeParams: true });
   router.use(requireAuth, requireOwner, async (req, res, next) => {
-    req.account = await officialAccount();
+    const game = req.params.game ?? MAIN_GAME;
+    if (!isGameName(game)) return res.status(404).json({ message: 'Game not found' });
+    req.account = await gameAccount(game);
     next();
   });
 
   // GET /admin/official
   router.get('/', async (req, res) => {
-    const { _id, username, profilePictureUrl = '', coverPictureUrl = '', userBio = '', favoriteGames } = req.account;
+    const { _id, username, game, profilePictureUrl = '', coverPictureUrl = '', userBio = '', favoriteGames } = req.account;
     const [followers, posts, [totals], unread] = await Promise.all([
       Userdata.countDocuments({ following: _id }),
       Post.countDocuments({ author: _id }),
@@ -30,7 +33,7 @@ export default function officialRoutes({ upload: uploadLimiter }) {
       unreadCount(_id)
     ]);
     res.json({
-      account: { _id, username, profilePictureUrl, coverPictureUrl, userBio, favoriteGames },
+      account: { _id, username, game, profilePictureUrl, coverPictureUrl, userBio, favoriteGames },
       followers,
       posts,
       likes: totals?.likes ?? 0,
@@ -42,7 +45,7 @@ export default function officialRoutes({ upload: uploadLimiter }) {
   // PATCH /admin/official — the same fields as PATCH /me.
   router.patch('/', uploadLimiter, uploadProfileImages, patchProfile);
 
-  // Likes, comments and new followers of GamingWeb.
+  // Likes, comments and new followers of this account.
   router.get('/notifications', async (req, res) => {
     res.json(await listNotifications(req.account._id));
   });

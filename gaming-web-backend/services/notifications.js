@@ -2,7 +2,6 @@ import { VISIBLE } from '../models/Match.js';
 import Notification from '../models/Notification.js';
 import Userdata from '../models/Userdata.js';
 import { endForgottenStreams } from './freshness.js';
-import { ownerId } from './official.js';
 import { pushTo } from './push.js';
 
 const LIST_SIZE = 50;
@@ -123,11 +122,6 @@ export const notifyLike = quietly(async (post, actor, liked) => {
 export const notifyFollow = quietly((recipient, actor) => put({ recipient, key: `follow:${actor}`, type: 'follow', actor }));
 
 // --- becoming an admin
-export const notifyAdminRequest = quietly(async (actor) => {
-  const recipient = await ownerId();
-  if (recipient) await put({ recipient, key: `request:${actor}`, type: 'request', actor });
-});
-
 export const notifyAdminDecision = quietly(async (recipient, actor, approved) => {
   await Notification.deleteMany({ key: `request:${recipient}` });
   await put({ recipient, key: 'admin-request', type: approved ? 'approved' : 'declined', actor });

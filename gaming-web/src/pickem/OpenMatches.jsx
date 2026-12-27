@@ -13,10 +13,10 @@ import usePicks, { picksOpen } from './usePicks';
 
 const PER_GAME = 6;
 
-// The matches you can still pick, grouped under their game.
-export default function OpenMatches() {
+// The matches you can still pick, grouped under their game; only `game`'s when it is given.
+export default function OpenMatches({ game: only }) {
   const { data, loading, error, reload } = useFetch('/matches');
-  const open = data.filter(picksOpen);
+  const open = data.filter((m) => picksOpen(m) && (!only || m.game === only));
   const [game, setGame] = useState(ALL_GAMES);
   const [more, setMore] = useState({}); // game -> show all
   const games = gameChips(open);
@@ -33,7 +33,7 @@ export default function OpenMatches() {
 
   return (
     <div className="space-y-6">
-      {games.length > 2 && <GameChips games={games} active={active} onChange={setGame} />}
+      {!only && games.length > 2 && <GameChips games={games} active={active} onChange={setGame} />}
       {groups.map(([g, list]) => {
         const rows = more[g] ? list : list.slice(0, PER_GAME);
         return (

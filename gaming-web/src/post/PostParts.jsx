@@ -18,9 +18,9 @@ export function PostAuthor({ post, size = 'size-10' }) {
         <p className="flex items-center gap-1 text-sm">
           <UserLink username={post.username} author={post.author} className="truncate font-semibold">{post.username}</UserLink>
           {post.author && (
-            <span title="Official account" className="text-brand">
+            <span title="Verified game account" className="text-brand">
               <VerifiedIcon className="size-4" />
-              <span className="sr-only">Official account</span>
+              <span className="sr-only">Verified game account</span>
             </span>
           )}
         </p>

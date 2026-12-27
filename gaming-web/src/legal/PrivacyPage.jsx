@@ -9,7 +9,7 @@ const SECTIONS = [
     body: [[
       <>{b('Your account:')} username, email address and password. The password is stored only in a scrambled form that can't be turned back into the password.</>,
       <>{b('Your profile:')} pictures, bio and favourite games, if you add them.</>,
-      <>{b('What you do here:')} the people and teams you follow, posts you like or save, your comments, and a request to become an admin.</>,
+      <>{b('What you do here:')} the games and teams you follow, posts you like or save, your comments and your Pick'em picks.</>,
       <>{b('Phone notifications:')} if you turn them on, an address from your browser's push service so we can send them.</>,
       <>{b('Technical data:')} your IP address passes through our server for a short time, to stop abuse such as too many login attempts.</>
     ]]
@@ -17,7 +17,7 @@ const SECTIONS = [
   {
     title: 'What other people can see',
     body: [
-      'Your username, profile pictures, bio, favourite games, the admins you follow, and your comments are public.',
+      'Your username, profile pictures, bio, favourite games, the games and teams you follow, and your comments are public.',
       'Your email address, the teams you follow, your saved posts and your notifications are private.'
     ]
   },
@@ -53,7 +53,7 @@ const SECTIONS = [
     body: [[
       <>Change your profile and email in <Link to="/settings" className="text-brand hover:underline">Settings</Link>.</>,
       'Turn phone notifications off in Settings > Notifications & app, or in your browser.',
-      <>Delete your account in Settings &gt; Account. This removes your account, likes, comments, notifications and phones. Posts by admins stay, without their name.</>
+      <>Delete your account in Settings &gt; Account. This removes your account, likes, comments, notifications and phones. Posts on the games' pages stay.</>
     ]]
   },
   {

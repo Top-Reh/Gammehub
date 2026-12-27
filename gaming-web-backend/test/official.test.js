@@ -19,9 +19,6 @@ const as = (who, method, path, body) => {
   return body ? req.send(body) : req;
 };
 const status = async (...args) => (await as(...args)).status;
-const types = async (who) => (await as(who, 'get', '/notifications')).body.items.map((n) => n.type);
-const ASK = '/me/admin-request';
-const message = 'I cast Mobile Legends games every weekend.';
 
 describe('the owner', () => {
   it('is the first admin, and the only one who changes roles', async () => {
@@ -44,104 +41,65 @@ describe('the owner', () => {
 });
 
 describe('asking to become an admin', () => {
-  it('needs a real message and works once at a time', async () => {
-    assert.equal((await request(app).post(ASK).send({ message })).status, 401);
-    assert.equal(await status(fan, 'post', ASK, { message: 'pls' }), 400);
-    assert.equal(await status(helper, 'post', ASK, { message }), 409);
-    const codes = await Promise.all([1, 2, 3].map(() => status(fan, 'post', ASK, { message })));
-    assert.deepEqual(codes.sort(), [201, 409, 409]);
-    assert.deepEqual(await types(owner), ['request']);
-    assert.deepEqual(await types(helper), []);
-  });
-
-  it('can be taken back', async () => {
-    assert.equal((await as(fan, 'delete', ASK)).body.adminRequest, undefined);
-    assert.deepEqual(await types(owner), []);
-    assert.equal(await status(fan, 'post', ASK, { message }), 201);
-  });
-
-  it('is only shown to and decided by the owner', async () => {
-    const url = `/admin/requests/${fan.user._id}`;
-    assert.equal(await status(helper, 'get', '/admin/requests'), 403);
-    assert.equal(await status(helper, 'patch', url, { approve: true }), 403);
-    assert.equal(await status(fan, 'patch', url, { approve: true }), 403);
-    const { body } = await as(owner, 'get', '/admin/requests');
-    assert.deepEqual(body.map((r) => [r.username, r.adminRequest.message, r.email]), [['fan.one', message, undefined]]);
-    assert.equal((await as(owner, 'get', '/admin/stats')).body.adminRequests, 1);
-    assert.equal((await request(app).get('/users/fan.one')).body.adminRequest, undefined);
-  });
-
-  it('declined: they are told, and have to wait', async () => {
-    const url = `/admin/requests/${fan.user._id}`;
-    assert.equal(await status(owner, 'patch', url, { approve: 'no' }), 400);
-    assert.equal(await status(owner, 'patch', url, { approve: false }), 204);
-    assert.equal(await status(owner, 'patch', url, { approve: true }), 404);
-    assert.deepEqual(await types(fan), ['declined']);
-    assert.deepEqual(await types(owner), []);
-    assert.equal(await status(fan, 'post', ASK, { message }), 409);
-    assert.equal((await as(fan, 'delete', ASK)).body.adminRequest.status, 'declined'); // no way around the wait
-    await Userdata.updateOne({ _id: fan.user._id }, { 'adminRequest.retryAt': new Date(Date.now() - 1000) });
-    assert.equal(await status(fan, 'post', ASK, { message }), 201);
-  });
-
-  it('a suspended member cannot be approved', async () => {
-    await as(owner, 'patch', `/admin/users/${fan.user._id}`, { banned: true });
-    assert.equal((await as(owner, 'get', '/admin/requests')).body.length, 0);
-    assert.equal(await status(owner, 'patch', `/admin/requests/${fan.user._id}`, { approve: true }), 404);
-    await as(owner, 'patch', `/admin/users/${fan.user._id}`, { banned: false });
-  });
-
-  it('approved: they are an admin straight away, but not the owner', async () => {
-    assert.equal(await status(owner, 'patch', `/admin/requests/${fan.user._id}`, { approve: true }), 204);
-    const { body } = await as(fan, 'get', '/me');
-    assert.deepEqual([body.usertype, body.owner, body.adminRequest], ['admin', undefined, undefined]);
-    assert.deepEqual(await types(fan), ['approved']);
-    assert.equal(await status(fan, 'get', '/admin/stats'), 200);
-    assert.equal(await status(fan, 'get', '/admin/official'), 403);
+  it('is gone: only game accounts post on the site', async () => {
+    assert.equal(await status(fan, 'post', '/me/admin-request', { message: 'I cast Mobile Legends games every weekend.' }), 404);
+    assert.equal(await status(owner, 'get', '/admin/requests'), 404);
+    assert.equal((await as(owner, 'get', '/admin/stats')).body.adminRequests, undefined);
   });
 });
 
-describe('the GamingWeb account', () => {
-  const BASE = '/admin/official';
+describe('the game accounts', () => {
+  const BASE = '/admin/official'; // the main game's, as before
+  const VAL = '/admin/games/Valorant';
 
-  it('is closed to everyone but the owner', async () => {
+  it('are closed to everyone but the owner', async () => {
     assert.equal((await request(app).get(BASE)).status, 401);
-    for (const [method, path, body] of [['get', BASE], ['patch', BASE], ['get', `${BASE}/notifications`], ['patch', '/admin/daily-post', { on: false }]]) {
+    for (const [method, path, body] of [['get', BASE], ['patch', BASE], ['get', VAL], ['get', `${BASE}/notifications`], ['patch', '/admin/daily-post', { on: false }]]) {
       assert.equal(await status(helper, method, path, body), 403, `${method} ${path}`);
     }
-    const res = await request(app).post('/posts').set(bearer(helper.token)).field('caption', 'Fake news').field('official', '1');
-    assert.equal(res.status, 403);
-    assert.equal(await Post.countDocuments(), 0);
+    assert.equal(await status(owner, 'get', '/admin/games/Chess'), 404);
   });
 
-  it('is created once, also when asked for twice together', async () => {
+  it('are created once each, also when asked for twice together', async () => {
     const all = await Promise.all([1, 2, 3].map(() => as(owner, 'get', BASE)));
     assert.equal(new Set(all.map((r) => r.body.account._id)).size, 1);
-    assert.equal(all[0].body.account.username, 'GamingWeb');
+    assert.deepEqual([all[0].body.account.username, all[0].body.account.game], ['Mobile Legends', 'Mobile Legends']);
     assert.equal(JSON.stringify(all[0].body).includes('bot.invalid'), false);
+    assert.equal((await as(owner, 'get', VAL)).body.account.username, 'Valorant');
   });
 
-  it('can post, and its name and picture change everywhere', async () => {
-    const { body: post } = await request(app).post('/posts').set(bearer(owner.token)).field('caption', 'Hello').field('official', '1');
-    assert.equal(post.username, 'GamingWeb');
-    const { body } = await request(app).patch(BASE).set(bearer(owner.token)).field('username', 'GamingWebHQ').field('userBio', 'Official').attach('avatar', PNG, 'a.png');
-    assert.equal(body.username, 'GamingWebHQ');
+  it('post for their game, and keep their name while the rest changes everywhere', async () => {
+    const { body: post } = await request(app).post('/posts').set(bearer(owner.token)).field('caption', 'Hello').field('game', 'Valorant');
+    assert.equal(post.username, 'Valorant');
+    assert.equal((await request(app).post('/posts').set(bearer(owner.token)).field('caption', 'x').field('game', 'Chess')).status, 400);
+    const { body } = await request(app).patch(VAL).set(bearer(owner.token)).field('username', 'ValorantHQ').field('userBio', 'Riot shooter').attach('avatar', PNG, 'a.png').attach('cover', PNG, 'c.png');
+    assert.deepEqual([body.username, body.userBio], ['Valorant', 'Riot shooter']);
+    assert.ok(body.coverPictureUrl, 'the wallpaper');
     const after = (await request(app).get(`/posts/${post._id}`)).body;
-    assert.deepEqual([after.username, after.thumbnail], ['GamingWebHQ', body.profilePictureUrl]);
+    assert.deepEqual([after.username, after.thumbnail], ['Valorant', body.profilePictureUrl]);
     assert.equal((await as(owner, 'get', '/me')).body.username, 'the.owner');
-    assert.equal((await request(app).patch(BASE).set(bearer(owner.token)).field('username', 'helper')).status, 409);
   });
 
-  it('is marked official, and has its own followers and activity', async () => {
-    const { body: profile } = await request(app).get('/users/GamingWebHQ');
-    assert.equal(profile.official, true);
+  it('are listed for everyone with their logo, wallpaper and what is on', async () => {
+    const { body } = await request(app).get('/games');
+    assert.deepEqual(body.map((g) => g.game), ['Mobile Legends', 'Valorant', 'League of Legends']);
+    const val = body[1];
+    assert.equal(val.account.userBio, 'Riot shooter');
+    assert.ok(val.account.coverPictureUrl);
+    assert.deepEqual([val.posts, val.followers, val.live, val.upcoming], [1, 0, 0, 0]);
+    assert.equal(JSON.stringify(body).includes('bot.invalid'), false);
+  });
+
+  it('have their own followers and activity', async () => {
+    const { body: profile } = await request(app).get('/users/Valorant');
+    assert.deepEqual([profile.official, profile.usertype, profile.game], [true, 'game', 'Valorant']);
     assert.equal((await request(app).get('/users/helper')).body.official, false);
     await as(helper, 'put', `/users/${profile._id}/follow`);
-    const { body } = await as(owner, 'get', BASE);
+    const { body } = await as(owner, 'get', VAL);
     assert.deepEqual([body.followers, body.posts, body.unread], [1, 1, 1]);
-    const list = (await as(owner, 'get', `${BASE}/notifications`)).body;
+    const list = (await as(owner, 'get', `${VAL}/notifications`)).body;
     assert.deepEqual(list.items.map((n) => [n.type, n.actor.username]), [['follow', 'helper']]);
-    assert.deepEqual((await as(owner, 'post', `${BASE}/notifications/read`, { upTo: list.newest })).body, { unread: 0 });
+    assert.deepEqual((await as(owner, 'post', `${VAL}/notifications/read`, { upTo: list.newest })).body, { unread: 0 });
   });
 
   it('cannot be demoted, suspended or deleted', async () => {

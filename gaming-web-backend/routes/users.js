@@ -8,7 +8,8 @@ import { notifyFollow, removeNotifications } from '../services/notifications.js'
 const router = Router();
 
 // Same characters signup allows; anything else can't be a username.
-const USERNAME_RE = /^[A-Za-z0-9_.-]{1,30}$/;
+// Game accounts are named after their game, which may have spaces ("Mobile Legends").
+const USERNAME_RE = /^[A-Za-z0-9_. -]{1,40}$/;
 
 // GET /users/:username — a public profile. Only fields that anyone may see:
 // no email, saved or liked posts, and only counts for followers / following.
@@ -18,7 +19,7 @@ router.get('/:username', async (req, res) => {
     return res.status(404).json({ message: 'User not found' });
   }
 
-  const user = await Userdata.findOne({ username }, 'username usertype profilePictureUrl coverPictureUrl userBio favoriteGames following createdAt bot');
+  const user = await Userdata.findOne({ username }, 'username profilePictureUrl coverPictureUrl userBio favoriteGames following createdAt bot game');
   if (!user) {
     return res.status(404).json({ message: 'User not found' });
   }
@@ -31,8 +32,10 @@ router.get('/:username', async (req, res) => {
   res.json({
     _id: user._id,
     username: user.username,
-    usertype: user.usertype,
-    official: Boolean(user.bot), // the site's own account
+    // Visitors never see who runs the site: an account is a game's account or a member.
+    usertype: user.bot ? 'game' : 'user',
+    official: Boolean(user.bot),
+    game: user.bot ? user.game : undefined,
     profilePictureUrl: user.profilePictureUrl || '',
     coverPictureUrl: user.coverPictureUrl || '',
     userBio: user.userBio || '',
@@ -53,23 +56,23 @@ const validId = (req, res, next) => {
 
 const followState = async (id, following) => ({ following, followers: await Userdata.countDocuments({ following: id }) });
 
-// PUT /users/:id/follow — only admins post and stream, so only they can be followed.
+// PUT /users/:id/follow — only game accounts post and stream, so only they can be followed.
 router.put('/:id/follow', requireAuth, validId, async (req, res) => {
   const { id } = req.params;
   if (req.user._id.equals(id)) {
     return res.status(400).json({ message: "You can't follow yourself" });
   }
-  const target = await Userdata.findById(id, 'usertype');
+  const target = await Userdata.findById(id, 'bot');
   if (!target) return res.status(404).json({ message: 'User not found' });
-  if (target.usertype !== 'admin') {
-    return res.status(403).json({ message: 'Only admins can be followed' });
+  if (!target.bot) {
+    return res.status(403).json({ message: 'Only game accounts can be followed' });
   }
   const { modifiedCount } = await Userdata.updateOne({ _id: req.user._id }, { $addToSet: { following: target._id } });
   if (modifiedCount) await notifyFollow(target._id, req.user._id);
   res.json(await followState(target._id, true));
 });
 
-// DELETE /users/:id/follow — always allowed, also when that person is no longer an admin.
+// DELETE /users/:id/follow — always allowed, also for an account that can no longer be followed.
 router.delete('/:id/follow', requireAuth, validId, async (req, res) => {
   const { id } = req.params;
   await Userdata.updateOne({ _id: req.user._id }, { $pull: { following: id } });

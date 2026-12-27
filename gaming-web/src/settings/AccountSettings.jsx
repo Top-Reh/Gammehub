@@ -53,7 +53,7 @@ function DeleteAccount() {
       title="Delete account"
       about={
         isAdmin
-          ? 'Admin accounts cannot be deleted here. Ask another admin to make you a member first.'
+          ? 'The owner\'s account cannot be deleted here, because it runs the site.'
           : 'This removes your profile, photos, comments, likes and saved posts for good.'
       }
       onSubmit={remove}

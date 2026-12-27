@@ -2,16 +2,20 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import request from 'supertest';
-import { setup, teardown, bearer, signup, signupAdmin } from './helpers.js';
+import { setup, teardown, bearer, signup, signupAdmin, gameAccountOf } from './helpers.js';
 
-let app, admin, admin2, fan, other;
+let app, admin, fan, other, ml, val, Userdata, Post, moveToGameAccounts;
 
 before(async () => {
   app = await setup();
+  ({ default: Userdata } = await import('../models/Userdata.js'));
+  ({ default: Post } = await import('../models/Post.js'));
+  ({ moveToGameAccounts } = await import('../services/official.js'));
   admin = await signupAdmin(app, 'caster');
-  admin2 = await signupAdmin(app, 'host.two');
   fan = await signup(app, 'fan.one');
   other = await signup(app, 'fan.two');
+  ml = await gameAccountOf('Mobile Legends');
+  val = await gameAccountOf('Valorant');
 });
 after(teardown);
 
@@ -21,40 +25,62 @@ const followingOf = async (who) => (await request(app).get('/me').set(bearer(who
 
 describe('following', () => {
   it('needs a login', async () => {
-    assert.equal((await request(app).put(`/users/${admin.user._id}/follow`)).status, 401);
-    assert.equal((await request(app).delete(`/users/${admin.user._id}/follow`)).status, 401);
+    assert.equal((await request(app).put(`/users/${ml._id}/follow`)).status, 401);
+    assert.equal((await request(app).delete(`/users/${ml._id}/follow`)).status, 401);
   });
 
-  it('follows an admin once, however often it is asked', async () => {
-    assert.deepEqual((await follow(fan, admin.user._id)).body, { following: true, followers: 1 });
-    await Promise.all([1, 2, 3].map(() => follow(fan, admin.user._id)));
-    assert.deepEqual((await follow(fan, admin.user._id)).body, { following: true, followers: 1 });
-    assert.deepEqual(await followingOf(fan), ['caster']);
-    assert.equal((await request(app).get('/users/caster')).body.followers, 1);
+  it('follows a game account once, however often it is asked', async () => {
+    assert.deepEqual((await follow(fan, ml._id)).body, { following: true, followers: 1 });
+    await Promise.all([1, 2, 3].map(() => follow(fan, ml._id)));
+    assert.deepEqual((await follow(fan, ml._id)).body, { following: true, followers: 1 });
+    assert.deepEqual(await followingOf(fan), ['Mobile Legends']);
+    assert.equal((await request(app).get('/users/Mobile Legends')).body.followers, 1);
   });
 
-  it('counts followers from different people, admins included', async () => {
-    assert.equal((await follow(other, admin.user._id)).body.followers, 2);
-    assert.equal((await follow(admin2, admin.user._id)).body.followers, 3);
+  it('counts followers from different people, the owner included', async () => {
+    assert.equal((await follow(other, ml._id)).body.followers, 2);
+    assert.equal((await follow(admin, ml._id)).body.followers, 3);
+    assert.equal((await follow(fan, val._id)).body.followers, 1, 'each game has its own followers');
   });
 
-  it('refuses members, yourself, unknown and invalid ids', async () => {
+  it('refuses members, the people who run the site, yourself, unknown and invalid ids', async () => {
     assert.equal((await follow(fan, other.user._id)).status, 403);
+    assert.equal((await follow(fan, admin.user._id)).status, 403);
     assert.equal((await follow(admin, admin.user._id)).status, 400);
     assert.equal((await follow(fan, new mongoose.Types.ObjectId())).status, 404);
     assert.equal((await follow(fan, 'nope')).status, 400);
-    assert.deepEqual(await followingOf(fan), ['caster']);
+    assert.deepEqual(await followingOf(fan), ['Mobile Legends', 'Valorant']);
   });
 
   it('unfollows, and unfollowing again is harmless', async () => {
-    assert.deepEqual((await unfollow(fan, admin.user._id)).body, { following: false, followers: 2 });
-    assert.deepEqual((await unfollow(fan, admin.user._id)).body, { following: false, followers: 2 });
-    assert.deepEqual(await followingOf(fan), []);
+    assert.deepEqual((await unfollow(fan, ml._id)).body, { following: false, followers: 2 });
+    assert.deepEqual((await unfollow(fan, ml._id)).body, { following: false, followers: 2 });
+    assert.deepEqual(await followingOf(fan), ['Valorant']);
+  });
+});
+
+describe('moving to game accounts', () => {
+  it('moves what admins posted and who followed them to the game accounts, once', async () => {
+    const host = await signupAdmin(app, 'old.host');
+    await Userdata.updateOne({ _id: other.user._id }, { $set: { following: [host.user._id] } });
+    const p1 = await Post.create({ author: host.user._id, username: 'old.host', caption: 'About Valorant', game: 'Valorant' });
+    const p2 = await Post.create({ author: host.user._id, username: 'old.host', caption: 'Something else', game: 'Chess' });
+    await moveToGameAccounts();
+    await moveToGameAccounts();
+    const [a, b] = await Promise.all([Post.findById(p1._id), Post.findById(p2._id)]);
+    assert.deepEqual([a.username, b.username, b.game], ['Valorant', 'Mobile Legends', 'Mobile Legends']);
+    assert.deepEqual(await followingOf(other), ['Mobile Legends']);
   });
 
-  it('can still unfollow someone who is no longer an admin', async () => {
-    await follow(fan, admin2.user._id);
-    await request(app).patch(`/admin/users/${admin2.user._id}`).set(bearer(admin.token)).send({ usertype: 'user' });
-    assert.deepEqual((await unfollow(fan, admin2.user._id)).body, { following: false, followers: 0 });
+  it('turns the old GamingWeb account into the Mobile Legends one', async () => {
+    // A fresh site that only had GamingWeb: no Mobile Legends account yet.
+    await Userdata.deleteOne({ _id: ml._id });
+    const old = await Userdata.create({ username: 'GamingWeb', email: 'x@bot.invalid', password: '!', usertype: 'admin', bot: true, profilePictureUrl: 'https://top-reh.github.io/Gammehub/favicon.svg' });
+    await Post.create({ author: old._id, username: 'GamingWeb', thumbnail: old.profilePictureUrl, caption: 'Daily', game: 'Mobile Legends' });
+    await moveToGameAccounts();
+    const now = await Userdata.findById(old._id);
+    assert.deepEqual([now.username, now.game, now.profilePictureUrl], ['Mobile Legends', 'Mobile Legends', undefined]);
+    assert.equal(await Post.countDocuments({ username: 'GamingWeb' }), 0);
+    assert.equal(await Userdata.countDocuments({ bot: true, game: 'Mobile Legends' }), 1);
   });
 });

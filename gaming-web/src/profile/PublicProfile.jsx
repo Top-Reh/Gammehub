@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import useFetch from '../useFetch';
 import { useAuth } from '../auth/useAuth';
 import SectionStatus from '../SectionStatus';
@@ -10,6 +10,7 @@ import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
 import FollowButton from '../ui/FollowButton';
 import { postPath } from '../paths';
+import { gamePath } from '../gamehub/useGames';
 
 const monthYear = (iso) => new Date(iso).toLocaleDateString([], { month: 'short', year: 'numeric' });
 
@@ -19,7 +20,7 @@ const EmptyState = ({ children }) => (
   </p>
 );
 
-// An admin's posts, newest first.
+// A game account's posts, newest first.
 function PostsTab({ profile }) {
   const { data: posts, loading, error, reload } = useFetch('/posts', { params: { author: profile._id } });
   if (loading && posts.length === 0) {
@@ -42,7 +43,7 @@ function PostsTab({ profile }) {
   );
 }
 
-// An admin's live and upcoming streams.
+// A game account's live and upcoming streams.
 function StreamsTab({ profile }) {
   return (
     <div className="mt-5 space-y-10">
@@ -54,7 +55,7 @@ function StreamsTab({ profile }) {
 
 function ProfileView({ profile, onFollowers }) {
   const { user } = useAuth();
-  const isAdmin = profile.usertype === 'admin';
+  const isAdmin = profile.official;
   const isMe = user?._id === profile._id;
   const [active, setActive] = useState('Posts');
 
@@ -71,12 +72,10 @@ function ProfileView({ profile, onFollowers }) {
           coverPictureUrl: profile.coverPictureUrl,
           bio: profile.userBio,
           favoriteGames: profile.favoriteGames,
-          isAdmin,
           official: profile.official
         }}
       >
         <FollowButton profile={profile} onFollowers={onFollowers} />
-        {profile.official && user?.owner && <Link to="/admin/official" className="btn btn-ghost">Manage this account</Link>}
         {isMe && (
           <>
             <Link to="/settings" className="btn btn-primary">Edit profile</Link>
@@ -94,7 +93,7 @@ function ProfileView({ profile, onFollowers }) {
       ) : (
         <div className="mt-8">
           <EmptyState>
-            {profile.username} is part of the community: they follow admins, like and comment, but only admins post.
+            {profile.username} is part of the community: they follow games, like, comment and make picks.
           </EmptyState>
         </div>
       )}
@@ -125,6 +124,7 @@ export default function PublicProfile() {
           </div>
         </div>
       ) : (
+        profile.official && profile.game ? <Navigate to={gamePath(profile.game)} replace /> :
         <ProfileView key={profile._id} profile={profile} onFollowers={(followers) => setData((p) => ({ ...p, followers }))} />
       )}
     </div>

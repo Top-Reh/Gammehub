@@ -1,6 +1,6 @@
 # Gaming Web
 
-Esports community site: live streams, match schedules, posts, and user/admin profiles.
+Esports community site: live streams, match schedules, posts, Pick'em, and a page for each game.
 
 - `gaming-web/` – React 19 + Vite + Tailwind frontend
 - `gaming-web-backend/` – Express 5 + MongoDB (Mongoose) API
@@ -24,7 +24,8 @@ npm test               # API tests (in-memory MongoDB, no .env needed)
 `npm run seed:demo` creates 2 admins (`arena_admin`, `caster_nova`) and 6 fans (e.g. `mlbb_maniac`),
 plus posts tagged by game, streams with source links, and matches with results in four games,
 all with the password `demo-password` (or `DEMO_PASSWORD` from `.env`). Running it again replaces
-only the demo content. Run it after `npm run seed`, which clears matches.
+only the demo content. Run it after `npm run seed`, which clears matches. When the backend starts, the admins' posts and
+streams move to the game accounts.
 
 The first `npm test` downloads a MongoDB binary (a few hundred MB) for the in-memory database.
 
@@ -43,11 +44,16 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
 
 - Sign up at `/signup`. Every new account is a normal `user`.
 - Everyone can change their name, photos, bio, email and password at `/settings`.
-- Members can ask to become an admin under Settings → Become an admin. The owner approves or declines under
-  Dashboard → Requests, and can also promote or demote anyone under Members.
-- The owner is the first admin of the site. Only the owner changes who is an admin and runs the site's own GamingWeb
-  account (`/admin/official`): post as it, edit its profile, see its activity, switch the daily post.
-- To make the first admin (needed for `/admin`):
+- **Game accounts:** each game (Mobile Legends, Valorant, League of Legends) has one account, named just after the game.
+  It is what people follow, and every post and stream comes from one of them. Its public page is `/games/<game>`
+  (banner, matches, results, tournaments, teams, Pick'em, posts, streams); `/games` and the home page show the game
+  tiles. Member accounts can't be followed, and nobody can sign up with a game's name.
+- **The owner** runs the site and all game accounts from `/admin` (hidden: their own profile shows no posts). Under
+  Dashboard → a game (`/admin/games/<game>`) they post as it, schedule its streams, see its activity, and upload its
+  logo and wallpaper (the picture behind its page and tile; until then it gets a dark design in the game's colour).
+  Use pictures you may use, e.g. from the game's official media kit. When the backend starts it turns the old GamingWeb
+  account into the Mobile Legends account and moves posts, streams and follows of admins to the game accounts.
+- To make the owner (needed for `/admin`):
 
   ```bash
   cd gaming-web-backend
@@ -70,7 +76,7 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
   the result. A team belongs to a game: Team Liquid in Valorant and in League of Legends are two teams. Follows made
   before there were other games are moved to Mobile Legends when the backend starts.
 - **Phone notifications** (Settings > Notifications & app) arrive even when the site is closed, but only for news that
-  can't wait: a followed team goes live or has a result, or a followed admin goes live. Everything else stays in the bell.
+  can't wait: a followed team goes live or has a result, or a followed game goes live. Everything else stays in the bell.
   To switch them on, run `npm run push-keys` in `gaming-web-backend`: it adds `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` to
   `.env` without printing them. Copy both to the host. Keep the private one secret, and keep the same pair: new keys
   stop every phone that signed up before. Logging out, resetting the password and deleting the account stop them too.
@@ -79,7 +85,7 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
   a small "Get the app" card at the bottom; Settings > Notifications & app has the button too.
 - **Pick'em** (`/pickem`, and on every match page): people guess who wins a match, and can change their guess until it
   starts. Every right pick is 1 point. The leaderboard counts this month (UTC) or all time; draws, canceled and deleted
-  matches count for nobody, and a corrected score corrects the points. Admins can play but are not ranked, because they
+  matches count for nobody, and a corrected score corrects the points. The owner can play but is not ranked, because they
   can enter results. Suspended accounts are left out.
 - **Share pictures:** the Share button on a match page and "Share my rank" on the leaderboard draw a 1080 × 1350 picture
   in the browser (`src/share/cards.js`). Phones open their own share menu (Instagram, WhatsApp, TikTok...); computers
@@ -123,8 +129,8 @@ stopped covering it in 2020. When one game fails, the others are still updated. 
 admin corrects are no longer overwritten, and deleted matches stay away. PandaScore's terms require the text
 "Source: PandaScore" wherever this data is shown.
 
-**Daily post:** after 08:00 Jakarta time the backend writes one post from those matches and updates it as results come in
-(`services/dailyPost.js`). The owner can switch it off under Dashboard → GamingWeb account; a post they edit is left alone, and one they
+**Daily post:** after 08:00 Jakarta time each game's account writes one post from its matches and updates it as results come in
+(`services/dailyPost.js`). The owner can switch them all off on any game's page in the dashboard; a post they edit is left alone, and one they
 delete stays away. It keeps getting results for a week.
 
 **Waking the backend:** `.github/workflows/daily-post.yml` wakes it six times a day and waits until `GET /status` says
@@ -157,33 +163,32 @@ Don't load demo data into a database used by a public site: the demo password is
 | POST | `/uploads` | Admin | Multipart: `image` → `{ url }`, for thumbnails and logos |
 | GET | `/status?wait=1` | – | How the automatic updates are doing: `ok`, time of the last one, last error, day of the last daily post, and whether emails can be sent. `wait=1` gives an update in progress up to 25 seconds to finish |
 | GET | `/admin/stats` | Admin | Site totals |
-| GET | `/admin/users?q=&filter=all\|admins\|suspended&page=` | Admin | Members, newest first |
+| GET | `/admin/users?q=&filter=all\|admins\|suspended&page=` | Admin | Members (not game accounts), newest first |
 | PATCH | `/admin/users/:id` | Admin | `{ usertype?, banned? }` (not yourself). Only the owner can change `usertype` |
 | DELETE | `/admin/users/:id` | Admin | Delete a member's account |
-| POST, DELETE | `/me/admin-request` | Bearer | `{ message }` asks to become an admin; DELETE takes it back. After a "no" they wait 14 days |
-| GET | `/admin/requests` | Owner | Members waiting for an answer |
-| PATCH | `/admin/requests/:id` | Owner | `{ approve }` (`:id` is the member) |
-| GET, PATCH | `/admin/official` | Owner | The GamingWeb account with its totals; PATCH takes the same fields as `/me` |
-| GET, POST | `/admin/official/notifications`, `…/read` | Owner | Its notifications, like `/notifications` |
+| GET | `/games` | – | Each game with its account, followers, posts, live and upcoming matches, live streams |
+| GET, PATCH | `/admin/games/:game` | Owner | A game's account with its totals; PATCH takes `userBio` and pictures like `/me` (the name stays) |
+| GET, POST | `/admin/games/:game/notifications`, `…/read` | Owner | Its notifications, like `/notifications` |
+| … | `/admin/official/…` | Owner | The same for the main game (Mobile Legends) |
 | GET, PATCH | `/admin/daily-post` | Owner | `{ on, lastDay }`; PATCH `{ on }` switches the automatic daily post |
 | GET | `/admin/comments` | Admin | Newest 50 comments on any post |
 | GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts |
-| PUT | `/users/:id/follow` | Bearer | Follow an admin (members can't be followed) → `{ following, followers }` |
+| PUT | `/users/:id/follow` | Bearer | Follow a game account (members can't be followed) → `{ following, followers }` |
 | DELETE | `/users/:id/follow` | Bearer | Unfollow → `{ following, followers }` |
 | GET | `/teams` | – | Teams with recent or planned matches, with their next match |
 | GET | `/teams/:game/:name` | – | One team: logo, followers, upcoming matches and latest results. Teams of matches without a game are under `Other` |
 | PUT, DELETE | `/teams/:game/:name/follow` | Bearer | Follow or unfollow a team → `{ following, followers }` |
-| GET | `/notifications` | Bearer | Your newest 50 → `{ items, unread, newest }`. Followers of an admin hear about new posts, scheduled streams and going live; followers of a team about its matches; authors about comments, likes and new followers. Kept for 30 days |
+| GET | `/notifications` | Bearer | Your newest 50 → `{ items, unread, newest }`. Followers of a game hear about new posts, scheduled streams and going live; followers of a team about its matches; authors about comments, likes and new followers. Kept for 30 days |
 | GET | `/notifications/unread` | Bearer | `{ unread }`, for the bell (the site asks once a minute) |
 | POST | `/notifications/read` | Bearer | `{ upTo }` (`newest` from the list) marks them read → `{ unread }` |
 | GET | `/posts?author=<id>` | optional | Posts, newest first. With a token, each has `likedByMe` / `savedByMe` |
 | GET | `/posts/:id` | optional | One post |
-| POST | `/posts` | Admin | Multipart: `caption`, `body?`, `game?`, `official?` (`1` posts as GamingWeb, owner only), up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |
+| POST | `/posts` | Admin | Multipart: `caption`, `game?` (the post comes from that game's account; Mobile Legends when empty), `body?`, up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |
 | POST | `/posts/:id/like` | Bearer | Toggle like |
 | POST | `/posts/:id/save` | Bearer | Toggle saved → `{ saved }` |
 | POST | `/posts/:id/share` | – | Count a share → `{ shares }` |
 | POST | `/posts/:id/comments` | Bearer | `{ comment }` (max 500 chars) |
-| PATCH | `/posts/:id` | Admin | Multipart: `caption?`, `body?`, `game?`, `keepImages?` (JSON list of current photos to keep), new `images` |
+| PATCH | `/posts/:id` | Admin | Multipart: `caption?`, `body?`, `game?` (moves it to that game's account), `keepImages?` (JSON list of current photos to keep), new `images` |
 | DELETE | `/posts/:id/comments/:commentId` | Bearer | Delete a comment (its author or an admin) |
 | DELETE | `/posts/:id` | Admin | Delete post and its uploaded images |
 | GET | `/streams?status=live\|upcoming\|ended&author=<id>` | – | Streams. `upcoming` leaves out ones more than 3 hours late; a stream left live for 12 hours is ended automatically |

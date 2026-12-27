@@ -8,6 +8,7 @@ import { CloseIcon, LogoutIcon, MenuIcon, SettingsIcon, ShieldIcon } from './ui/
 
 const NAV = [
   { to: '/', label: 'Home' },
+  { to: '/games', label: 'Games' },
   { to: '/live', label: 'Live' },
   { to: '/schedule', label: 'Schedule' },
   { to: '/results', label: 'Results' },
@@ -58,7 +59,7 @@ const Menu = () => {
           {user ? (
             <>
               {isAdmin && (
-                <Link to="/admin" title="Admin" className="btn btn-ghost btn-sm">
+                <Link to="/admin" title="Dashboard" className="btn btn-ghost btn-sm">
                   <ShieldIcon className="size-4" />
                   Dashboard
                 </Link>

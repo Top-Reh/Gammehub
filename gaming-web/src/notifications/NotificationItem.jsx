@@ -52,7 +52,8 @@ function Message({ n }) {
   }
 }
 
-const PAGES = { request: '/admin?tab=Requests', approved: '/settings/admin', declined: '/settings/admin' };
+// Older notifications about admin requests, from before game accounts: they open the dashboard or settings.
+const PAGES = { request: '/admin', approved: '/settings', declined: '/settings' };
 const linkTo = (n) => PAGES[n.type] ?? (n.match ? matchPath(n.match._id) : n.stream ? streamPath(n.stream._id) : n.post ? postPath(n.post._id) : profilePath(n.actor.username));
 
 export default function NotificationItem({ notification: n }) {
