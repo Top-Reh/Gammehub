@@ -8,6 +8,7 @@ import { currentMatches } from '../services/freshness.js';
 import { notifyMatch, removeNotifications } from '../services/notifications.js';
 import { SYNCED } from '../services/pandascore.js';
 import { contextOf } from '../services/matchContext.js';
+import { after } from '../services/paging.js';
 import { forgetPicks } from '../services/predictions.js';
 import { createMatchSchema, matchQuerySchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
 
@@ -25,7 +26,7 @@ router.param('id', (req, res, next, id) => {
 // So a game with many matches can't push the other games off the page.
 async function eachGame(filter, direction, limit) {
   const games = await Match.distinct('game', filter);
-  const lists = await Promise.all(games.map((game) => Match.find({ ...filter, game }).sort({ startTime: direction }).limit(limit)));
+  const lists = await Promise.all(games.map((game) => Match.find({ ...filter, game }).sort({ startTime: direction, _id: direction }).limit(limit)));
   return lists.flat().sort((a, b) => direction * (a.startTime - b.startTime));
 }
 
@@ -36,10 +37,11 @@ router.get('/', validate({ query: matchQuerySchema }), async (req, res) => {
   res.json(await eachGame({ ...VISIBLE, ...filter }, 1, 50));
 });
 
-// GET /matches/results?game=&limit= — finished matches, most recent first: `limit` of each game.
+// GET /matches/results?game=&cursor=&limit= — finished matches, most recent first: `limit` of each game.
+// With a game, the cursor of the last match loads the next page (services/paging.js).
 router.get('/results', validate({ query: resultsQuerySchema }), async (req, res) => {
-  const { game, limit } = req.valid.query;
-  const filter = { ...VISIBLE, status: 'finished' };
+  const { game, cursor, limit } = req.valid.query;
+  const filter = { ...VISIBLE, status: 'finished', ...after(cursor, 'startTime') };
   if (game) filter.game = game;
   res.json(await eachGame(filter, -1, limit));
 });

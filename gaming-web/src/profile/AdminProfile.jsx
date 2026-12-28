@@ -12,6 +12,8 @@ import MembersTab from './admin/MembersTab';
 import CommentsTab from './admin/CommentsTab';
 import PostActions from './admin/PostActions';
 import useFetch from '../useFetch';
+import usePaged from '../usePaged';
+import LoadMore from '../ui/LoadMore';
 import { api, errorMessage } from '../api';
 import { CalendarIcon, PencilIcon, PlusIcon, TrashIcon } from '../ui/Icons';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -79,19 +81,18 @@ export default function AdminProfile() {
   // null = closed, 'new' = schedule a stream, or the stream being edited.
   const [scheduleModal, setScheduleModal] = useState(null);
   const [needsLink, setNeedsLink] = useState(false); // the stream was about to go live without a link
-  const [posts, setPosts] = useState([]);
+  // Every post, 12 at a time while scrolling.
+  const postList = usePaged('/posts', { limit: 12, timeField: 'postedTime' });
+  const posts = postList.items;
+  const setPosts = postList.setItems;
   const [streams, setStreams] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api.get('/posts'), api.get('/streams')])
-      .then(([postRes, streamRes]) => {
-        if (cancelled) return;
-        setPosts(postRes.data);
-        setStreams(streamRes.data);
-      })
-      .catch((err) => !cancelled && setError(errorMessage(err, 'Unable to load posts and streams.')));
+    api.get('/streams')
+      .then(({ data }) => !cancelled && setStreams(data))
+      .catch((err) => !cancelled && setError(errorMessage(err, 'Unable to load streams.')));
     return () => {
       cancelled = true;
     };
@@ -205,20 +206,24 @@ export default function AdminProfile() {
         tabs={tabs}
         active={active}
         onChange={setActive}
-        counts={{ Posts: posts.length, Schedule: streams.length, Notifications: unread || null }}
+        counts={{ Posts: site?.posts ?? null, Schedule: streams.length, Notifications: unread || null }}
       />
 
       {active === 'Posts' && (
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.length === 0 && <EmptyState>No posts yet.</EmptyState>}
-          {posts.map((p) => (
-            <PostCard
-              key={p._id}
-              post={p}
-              actions={<PostActions post={p} onEdit={setPostModal} onDelete={deletePost} />}
-            />
-          ))}
-        </div>
+        <>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {postList.loading && <div role="status" aria-label="Loading posts" className="skeleton h-48 sm:col-span-2 lg:col-span-3" />}
+            {!postList.loading && posts.length === 0 && <EmptyState>{postList.error || 'No posts yet.'}</EmptyState>}
+            {posts.map((p) => (
+              <PostCard
+                key={p._id}
+                post={p}
+                actions={<PostActions post={p} onEdit={setPostModal} onDelete={deletePost} />}
+              />
+            ))}
+          </div>
+          <LoadMore list={postList} label="More posts" />
+        </>
       )}
 
       {active === 'Schedule' && (

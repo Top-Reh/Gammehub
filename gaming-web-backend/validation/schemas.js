@@ -145,8 +145,15 @@ export const adminUpdateUserSchema = z
 export const dailyPostSchema = z.object({ on: z.boolean({ error: 'on must be true or false' }) });
 
 // --- posts
+// A page of a list: `cursor` is "<milliseconds>_<id>" of the last item the client has (services/paging.js).
+const cursor = str('Cursor').regex(/^\d{1,15}_[a-f0-9]{24}$/i, 'Invalid cursor').optional();
+const pageLimit = (max, fallback) => z.coerce.number({ error: 'Limit must be a number' }).int().min(1).max(max).optional().default(fallback);
+
 export const postQuerySchema = z.object({
-  author: objectId('Author id').optional()
+  author: objectId('Author id').optional(),
+  game: editText('Game', 100),
+  cursor,
+  limit: pageLimit(50, 10)
 });
 
 export const createPostSchema = z.object({
@@ -252,7 +259,8 @@ export const matchQuerySchema = z.object({ overdue: z.literal('1', { error: 'ove
 // GET /matches/results
 export const resultsQuerySchema = z.object({
   game: editText('Game', 100),
-  limit: z.coerce.number({ error: 'Limit must be a number' }).int().min(1).max(100).optional().default(60)
+  cursor,
+  limit: pageLimit(100, 60)
 });
 
 // --- pick'em

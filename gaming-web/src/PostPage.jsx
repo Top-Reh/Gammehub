@@ -109,7 +109,7 @@ function MorePostRow({ post }) {
 
 // "More posts" next to the post, posts about the same game first.
 function MorePosts({ current }) {
-  const { data: posts } = useFetch('/posts');
+  const { data: posts } = useFetch('/posts', { params: { limit: 12 } });
   const sameGame = (p) => Number(Boolean(current.game) && p.game === current.game);
   const others = posts
     .filter((p) => p._id !== current._id)

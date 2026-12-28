@@ -7,6 +7,7 @@ import { MAX_IMAGES, releaseUploads, saveUploads, uploadImages } from '../middle
 import { check, validate } from '../middleware/validate.js';
 import { notifyComment, notifyLike, notifyPost, removeNotifications } from '../services/notifications.js';
 import { accountForGame } from '../services/official.js';
+import { after } from '../services/paging.js';
 import { commentSchema, createPostSchema, postQuerySchema, updatePostSchema } from '../validation/schemas.js';
 
 const router = Router();
@@ -27,11 +28,20 @@ const serializePost = (post, user) => ({
   savedByMe: Boolean(user) && user.savedPosts.some((id) => id.equals(post._id))
 });
 
-// GET /posts?author=<userId>
+// In lists, a post carries only its latest comments and how many there are; its own page has them all.
+const LIST_COMMENTS = 2;
+const listed = (post, user) => {
+  const full = serializePost(post, user);
+  return { ...full, comments: full.comments.slice(-LIST_COMMENTS), commentCount: full.comments.length };
+};
+
+// GET /posts?author=<userId>&game=&cursor=&limit= — newest first, `limit` (10) at a time. For the next page, send
+// the cursor of the last post (services/paging.js); fewer than `limit` posts means there are no more.
 router.get('/', validate({ query: postQuerySchema }), optionalAuth, async (req, res) => {
-  const { author } = req.valid.query;
-  const posts = await Post.find(author ? { author } : {}).sort({ postedTime: -1 }).limit(50);
-  res.json(posts.map((post) => serializePost(post, req.user)));
+  const { author, game, cursor, limit } = req.valid.query;
+  const filter = { ...(author && { author }), ...(game && { game }), ...after(cursor, 'postedTime') };
+  const posts = await Post.find(filter).sort({ postedTime: -1, _id: -1 }).limit(limit);
+  res.json(posts.map((post) => listed(post, req.user)));
 });
 
 // GET /posts/:id — one post, for its own page.

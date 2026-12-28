@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from './auth/useAuth';
-import useFetch from './useFetch';
+import usePaged from './usePaged';
+import LoadMore from './ui/LoadMore';
+import { useGames } from './gamehub/useGames';
 import SectionStatus from './SectionStatus';
 import SectionHeader from './ui/SectionHeader';
 import GameTag from './ui/GameTag';
@@ -10,7 +12,7 @@ import PostMatches from './post/PostMatches';
 import PostMedia from './post/PostMedia';
 import usePostActions from './post/usePostActions';
 import { Comment, CommentForm, ExpandableText, PostActions, PostAuthor } from './post/PostParts';
-import { ALL_GAMES, gameChips, gameStyle, matchesGame } from './games';
+import { ALL_GAMES, gameStyle } from './games';
 import { postPath } from './paths';
 
 const COMMENTS_PREVIEW = 2;
@@ -22,6 +24,8 @@ function FeedPost({ post, onChange }) {
   const commentInput = useRef(null);
   const images = post.images ?? [];
   const comments = post.comments ?? [];
+  // Lists carry only the latest comments, and how many there are in all.
+  const commentTotal = post.commentCount ?? comments.length;
 
   return (
     <article
@@ -61,9 +65,9 @@ function FeedPost({ post, onChange }) {
           <>
             <div className="flex items-center justify-between gap-3">
               <p className="eyebrow">Latest comments</p>
-              {comments.length > COMMENTS_PREVIEW && (
+              {commentTotal > COMMENTS_PREVIEW && (
                 <Link to={postPath(post._id)} className="text-xs font-medium text-muted hover:text-brand">
-                  View all {comments.length} comments
+                  View all {commentTotal} comments
                 </Link>
               )}
             </div>
@@ -93,16 +97,18 @@ function PostSkeleton() {
   );
 }
 
-// Feed of all posts, with a filter per game when posts are tagged.
+// Feed of all posts, 10 at a time: more load while scrolling down. A filter per game asks the server for that game's posts.
 const PostFeed = ({ title = 'Latest posts' }) => {
   const { user } = useAuth();
-  // Reload when the user logs in or out so likedByMe/savedByMe are right.
-  const { data: posts, loading, error, reload, setData: setPosts } = useFetch('/posts', { reloadKey: user?._id ?? null });
-  const replacePost = (updated) => setPosts((list) => list.map((p) => (p._id === updated._id ? updated : p)));
+  const { games: siteGames } = useGames();
   const [game, setGame] = useState(ALL_GAMES);
+  // Reload when the user logs in or out so likedByMe/savedByMe are right.
+  const list = usePaged('/posts', { params: game === ALL_GAMES ? {} : { game }, timeField: 'postedTime', reloadKey: user?._id ?? null });
+  const { items: posts, loading, error, reload } = list;
+  const replacePost = (updated) => list.setItems((items) => items.map((p) => (p._id === updated._id ? { ...updated, commentCount: undefined } : p)));
 
-  const games = gameChips(posts);
-  const shown = posts.filter((p) => matchesGame(p, game));
+  const games = [[ALL_GAMES, null], ...siteGames.filter((g) => g.posts > 0).map((g) => [g.game, g.posts])];
+  const shown = posts;
 
   return (
     <section aria-label={title}>
@@ -124,6 +130,7 @@ const PostFeed = ({ title = 'Latest posts' }) => {
         {shown.map((post) => (
           <FeedPost key={post._id} post={post} onChange={replacePost} />
         ))}
+        <LoadMore list={list} label="More posts" skeleton={<PostSkeleton />} end={posts.length > 3 ? <p className="py-4 text-center text-sm text-subtle">You're all caught up.</p> : null} />
       </div>
     </section>
   );

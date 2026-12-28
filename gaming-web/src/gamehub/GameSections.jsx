@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import useFetch from '../useFetch';
+import usePaged from '../usePaged';
+import LoadMore from '../ui/LoadMore';
 import SectionStatus from '../SectionStatus';
 import StreamList from '../StreamList';
 import GameGroups, { GroupSkeleton } from '../match/GameGroups';
@@ -156,19 +158,24 @@ export function GameTournaments({ game }) {
   );
 }
 
+// The account's posts: `limit` of them, or all, loading 12 at a time while scrolling.
 export function GamePosts({ account, limit }) {
-  const { data: posts, loading, error, reload } = useFetch('/posts', { params: { author: account._id } });
-  const shown = limit ? posts.slice(0, limit) : posts;
-  if (loading && posts.length === 0) return <Loading label="Loading posts" className="h-48" />;
+  const list = usePaged('/posts', { params: { author: account._id }, limit: limit ?? 12, timeField: 'postedTime' });
+  const { items: posts, loading, error, reload } = list;
+  const shown = posts;
+  if (loading) return <Loading label="Loading posts" className="h-48" />;
   return (
-    <div className={`grid gap-4 ${limit ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
-      <SectionStatus error={error} isEmpty={posts.length === 0} emptyText={`${account.username} hasn't posted yet.`} onRetry={reload} />
-      {shown.map((p) => (
-        <Link key={p._id} to={postPath(p._id)} aria-label={`${p.caption} by ${p.username}`} className="block rounded-2xl transition hover:-translate-y-0.5 hover:ring-1 hover:ring-brand/50">
-          <PostCard post={p} />
-        </Link>
-      ))}
-    </div>
+    <>
+      <div className={`grid gap-4 ${limit ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+        <SectionStatus error={error} isEmpty={posts.length === 0} emptyText={`${account.username} hasn't posted yet.`} onRetry={reload} />
+        {shown.map((p) => (
+          <Link key={p._id} to={postPath(p._id)} aria-label={`${p.caption} by ${p.username}`} className="block rounded-2xl transition hover:-translate-y-0.5 hover:ring-1 hover:ring-brand/50">
+            <PostCard post={p} />
+          </Link>
+        ))}
+      </div>
+      {!limit && <LoadMore list={list} label="More posts" />}
+    </>
   );
 }
 

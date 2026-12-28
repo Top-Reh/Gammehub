@@ -74,6 +74,9 @@ const postSchema = new mongoose.Schema({
 });
 
 // One automatic post a day for each game.
+// The feed and each account's posts, newest first, a page at a time.
+postSchema.index({ postedTime: -1, _id: -1 });
+postSchema.index({ author: 1, postedTime: -1, _id: -1 });
 postSchema.index({ game: 1, 'auto.day': 1 }, { unique: true, partialFilterExpression: { 'auto.day': { $type: 'string' } } });
 
 // Every way of loading a post brings its matches along.

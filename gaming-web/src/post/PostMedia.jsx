@@ -47,7 +47,8 @@ export default function PostMedia({ images, alt, onDoubleTap, fit = 'cover', cla
             key={`${src}-${i}`}
             src={mediaUrl(src)}
             alt={many ? `${alt} (${i + 1} of ${images.length})` : alt}
-            loading={i === 0 ? 'eager' : 'lazy'}
+            loading="lazy"
+            decoding="async"
             draggable={false}
             className={`${frame} w-full shrink-0 snap-center ${fit === 'cover' ? 'object-cover' : 'object-contain'}`}
           />

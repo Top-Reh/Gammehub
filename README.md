@@ -98,6 +98,15 @@ Usernames are 3–30 letters, numbers, `.`, `_` or `-`; passwords are 8 characte
 Passwords are stored as bcrypt hashes. Login returns a JWT (valid 7 days) that the frontend
 keeps in `localStorage` and sends as `Authorization: Bearer <token>`.
 
+## Loading as you scroll
+
+Long lists load a page at a time, so the site stays light as it grows: the home feed and every account's posts
+(10–12 at a time), one game's results (20 at a time) and the teams list (24 cards at a time, drawn from one small
+list). The next page comes when the bottom of the list is about a screen away (`src/usePaged.js`, `src/ui/LoadMore.jsx`,
+with a button for keyboards). For the next page the site sends `cursor=<milliseconds>_<id>` of the last item it has
+(`services/paging.js`); fewer items than `limit` means the list is complete. Pictures in lists load only near the
+screen, and every page except the home page downloads its code the first time it is opened.
+
 ## Security
 
 - **Headers:** `helmet` sets standard security headers.
@@ -183,8 +192,8 @@ Don't load demo data into a database used by a public site: the demo password is
 | GET | `/notifications` | Bearer | Your newest 50 → `{ items, unread, newest }`. Followers of a game hear about new posts, scheduled streams and going live; followers of a team about its matches; authors about comments, likes and new followers. Kept for 30 days |
 | GET | `/notifications/unread` | Bearer | `{ unread }`, for the bell (the site asks once a minute) |
 | POST | `/notifications/read` | Bearer | `{ upTo }` (`newest` from the list) marks them read → `{ unread }` |
-| GET | `/posts?author=<id>` | optional | Posts, newest first. With a token, each has `likedByMe` / `savedByMe` |
-| GET | `/posts/:id` | optional | One post |
+| GET | `/posts?author=<id>&game=&cursor=&limit=` | optional | Posts, newest first, `limit` at a time (1–50, default 10). Each carries its last 2 `comments` and `commentCount`. With a token, each has `likedByMe` / `savedByMe`. See "Loading as you scroll" |
+| GET | `/posts/:id` | optional | One post, with all its comments |
 | POST | `/posts` | Admin | Multipart: `caption`, `game?` (the post comes from that game's account; Mobile Legends when empty), `body?`, up to 4 `images` (JPG/PNG/GIF/WEBP, 5 MB each) |
 | POST | `/posts/:id/like` | Bearer | Toggle like |
 | POST | `/posts/:id/save` | Bearer | Toggle saved → `{ saved }` |
@@ -199,7 +208,7 @@ Don't load demo data into a database used by a public site: the demo password is
 | PATCH | `/streams/:id` | Admin | Edit any of the fields above, and/or `status`: upcoming → live → ended (or upcoming → ended). Going live needs a `url` |
 | DELETE | `/streams/:id` | Admin | Delete stream |
 | GET | `/matches?overdue=1` | – | Upcoming and live matches, soonest first, up to 50 of each game. Upcoming ones more than 3 hours past their start, and ones live for over 12 hours, are only listed with `overdue=1` |
-| GET | `/matches/results?game=&limit=` | – | Finished matches with scores, most recent first: up to `limit` of each game (1–100, default 60) |
+| GET | `/matches/results?game=&cursor=&limit=` | – | Finished matches with scores, most recent first: up to `limit` of each game (1–100, default 60). With a game, `cursor` loads the next page |
 | GET | `/matches/:id` | – | One match. Matches from PandaScore also have `maps`: each game of the series that started, `{ number, winner: 'a'\|'b'\|'', minutes }` |
 | GET | `/matches/:id/context` | – | `{ form: { a, b }, meetings: { list, a, b } }`: each team's last 5 results in the same game, and the last 5 meetings of the two with how many each won (from team A's side). Only matches before this one count |
 | POST | `/matches` | Admin | `{ teamA, teamB, startTime, teamALogo?, teamBLogo?, game?, competition?, thumbnail?, status?, scoreA?, scoreB? }` |

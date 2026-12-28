@@ -15,8 +15,8 @@ export const GroupSkeleton = ({ rows = 3 }) => (
 //   [PUBGM] PUBG Mobile          3 matches
 //     ONIC   2 : 3   RRQ
 //     ...
-// `perGame` caps the rows in each group (with a "+N more" note).
-export default function GameGroups({ matches, perGame, moreLink }) {
+// `perGame` caps the rows in each group (with a "+N more" note). `footer(game)` adds something under every group.
+export default function GameGroups({ matches, perGame, moreLink, footer }) {
   const groups = groupByGame(matches);
   return (
     <div className="space-y-5">
@@ -43,6 +43,7 @@ export default function GameGroups({ matches, perGame, moreLink }) {
                 {moreLink(game, hidden)}
               </div>
             )}
+            {footer && <div className="border-t border-line px-4 py-2 text-right sm:px-5">{footer(game)}</div>}
           </section>
         );
       })}

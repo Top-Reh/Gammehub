@@ -17,6 +17,8 @@ import { ProfileForm } from '../settings/ProfileSettings';
 import { GameBadge } from '../ui/GameTag';
 import { CalendarIcon, PlusIcon, VerifiedIcon } from '../ui/Icons';
 import useFetch from '../useFetch';
+import usePaged from '../usePaged';
+import LoadMore from '../ui/LoadMore';
 import { gamePath, useGames } from './useGames';
 import Wallpaper from './Wallpaper';
 
@@ -122,12 +124,12 @@ function Account({ game, path, data, setData, reload }) {
   const [postModal, setPostModal] = useState(null); // null = closed, 'new', or the post being edited
   const [streamModal, setStreamModal] = useState(false);
   const [error, setError] = useState('');
-  const posts = useFetch('/posts', { params: { author: account._id } });
+  const posts = usePaged('/posts', { params: { author: account._id }, limit: 12, timeField: 'postedTime' });
   const onRead = useCallback((unread) => setData((d) => ({ ...d, unread })), [setData]);
   const missing = [!account.profilePictureUrl && 'logo', !account.coverPictureUrl && 'wallpaper'].filter(Boolean);
 
   const refresh = () => {
-    posts.reload();
+    posts.restart();
     reload();
     games.reload();
   };
@@ -168,12 +170,13 @@ function Account({ game, path, data, setData, reload }) {
         <>
           <DailyPostSwitch />
           <div className="mt-5 space-y-4">
-            <SectionStatus loading={posts.loading} loadingText="Loading posts…" error={posts.error} isEmpty={posts.data.length === 0} emptyText="No posts yet." onRetry={posts.reload} />
+            <SectionStatus loading={posts.loading} loadingText="Loading posts…" error={posts.items.length ? '' : posts.error} isEmpty={!posts.loading && posts.items.length === 0} emptyText="No posts yet." onRetry={posts.reload} />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {posts.data.map((p) => (
+              {posts.items.map((p) => (
                 <PostCard key={p._id} post={p} actions={<PostActions post={p} onEdit={setPostModal} onDelete={deletePost} />} />
               ))}
             </div>
+            <LoadMore list={posts} label="More posts" />
           </div>
         </>
       )}
@@ -186,7 +189,7 @@ function Account({ game, path, data, setData, reload }) {
             path={path}
             onSaved={(saved) => {
               setData((d) => ({ ...d, account: { ...d.account, ...saved } }));
-              posts.reload();
+              posts.restart();
               games.reload();
             }}
           />

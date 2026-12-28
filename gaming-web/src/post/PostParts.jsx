@@ -35,7 +35,7 @@ export function PostAuthor({ post, size = 'size-10' }) {
 // without it the comment button opens the post page.
 export function PostActions({ post, actions, onComment }) {
   const { toggleLike, toggleSave, share, copied } = actions;
-  const comments = post.comments?.length ?? 0;
+  const comments = post.commentCount ?? post.comments?.length ?? 0; // lists carry only the latest comments
   const commentInner = (
     <>
       <CommentIcon className="size-4" />

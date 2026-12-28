@@ -7,7 +7,7 @@ import GameTag from '../../ui/GameTag';
 export default function PostCard({ post, actions }) {
   // Only the post's own images; post.thumbnail is the author's avatar, not a cover.
   const cover = post.images?.[0];
-  const commentCount = Array.isArray(post.comments) ? post.comments.length : post.comments ?? 0;
+  const commentCount = post.commentCount ?? (Array.isArray(post.comments) ? post.comments.length : post.comments ?? 0);
 
   return (
     <article className="hud flex h-full flex-col overflow-hidden">

@@ -1,40 +1,54 @@
 import './App.css'
+import { Suspense } from 'react'
+import lazyPage from './lazyPage'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import Menu from './Menu'
 import Home from './Home'
-import LivePage from './LivePage'
-import Schedule from './Schedule'
-import LoginPage from './LoginPage'
-import SignupPage from './SignupPage'
-import NotFound from './NotFound'
-import UserProfile from './profile/UserProfile'
-import AdminProfile from './profile/AdminProfile'
-import ManageGame from './gamehub/ManageGame'
-import PublicProfile from './profile/PublicProfile'
-import StreamPage from './StreamPage'
-import MatchPage from './MatchPage'
-import PostPage from './PostPage'
-import ResultsPage from './ResultsPage'
-import TeamPage from './team/TeamPage'
-import OldTeamPage from './team/OldTeamPage'
-import PrivacyPage from './legal/PrivacyPage'
-import TermsPage from './legal/TermsPage'
 import InstallBanner from './app/InstallBanner'
-import TeamsPage from './team/TeamsPage'
-import PickemPage from './pickem/PickemPage'
 import GamesProvider from './gamehub/GamesProvider'
-import GamePage from './gamehub/GamePage'
-import GamesPage from './gamehub/GamesPage'
-import ForgotPasswordPage from './password/ForgotPasswordPage'
-import ResetPasswordPage from './password/ResetPasswordPage'
-import SettingsPage from './settings/SettingsPage'
-import NotificationsPage from './notifications/NotificationsPage'
 import NotificationsProvider from './notifications/NotificationsProvider'
 import { AuthProvider } from './auth/AuthProvider'
 import ProtectedRoute from './auth/ProtectedRoute'
 import Logo from './ui/Logo'
 import ScrollToTop from './ui/ScrollToTop'
 import { BASE_PATH } from './paths'
+
+// Pages other than the home page are downloaded the first time they are opened, so the first visit stays light.
+const LivePage = lazyPage(() => import('./LivePage'))
+const Schedule = lazyPage(() => import('./Schedule'))
+const LoginPage = lazyPage(() => import('./LoginPage'))
+const SignupPage = lazyPage(() => import('./SignupPage'))
+const NotFound = lazyPage(() => import('./NotFound'))
+const UserProfile = lazyPage(() => import('./profile/UserProfile'))
+const AdminProfile = lazyPage(() => import('./profile/AdminProfile'))
+const ManageGame = lazyPage(() => import('./gamehub/ManageGame'))
+const PublicProfile = lazyPage(() => import('./profile/PublicProfile'))
+const StreamPage = lazyPage(() => import('./StreamPage'))
+const MatchPage = lazyPage(() => import('./MatchPage'))
+const PostPage = lazyPage(() => import('./PostPage'))
+const ResultsPage = lazyPage(() => import('./ResultsPage'))
+const TeamPage = lazyPage(() => import('./team/TeamPage'))
+const OldTeamPage = lazyPage(() => import('./team/OldTeamPage'))
+const PrivacyPage = lazyPage(() => import('./legal/PrivacyPage'))
+const TermsPage = lazyPage(() => import('./legal/TermsPage'))
+const TeamsPage = lazyPage(() => import('./team/TeamsPage'))
+const PickemPage = lazyPage(() => import('./pickem/PickemPage'))
+const GamePage = lazyPage(() => import('./gamehub/GamePage'))
+const GamesPage = lazyPage(() => import('./gamehub/GamesPage'))
+const ForgotPasswordPage = lazyPage(() => import('./password/ForgotPasswordPage'))
+const ResetPasswordPage = lazyPage(() => import('./password/ResetPasswordPage'))
+const SettingsPage = lazyPage(() => import('./settings/SettingsPage'))
+const NotificationsPage = lazyPage(() => import('./notifications/NotificationsPage'))
+
+// Shown for the moment a page's code is downloading.
+function PageLoading() {
+  return (
+    <div className="container-page py-10" role="status" aria-label="Loading page">
+      <div className="skeleton h-10 w-56" />
+      <div className="skeleton mt-6 h-64" />
+    </div>
+  )
+}
 
 function Footer() {
   return (
@@ -69,6 +83,7 @@ function App() {
       <div className="flex min-h-screen flex-col">
         <Menu />
         <main className="flex-1">
+          <Suspense fallback={<PageLoading />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/live" element={<LivePage />} />
@@ -99,6 +114,7 @@ function App() {
             <Route path="/signin" element={<Navigate to="/signup" replace />} /> {/* old URL */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </main>
         <Footer />
         <InstallBanner />
