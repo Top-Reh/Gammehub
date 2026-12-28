@@ -27,7 +27,7 @@ const TABS = [
 const Stat = ({ value, label, live }) => (
   <div className="min-w-0">
     <p className={`font-display text-xl font-bold tabular-nums sm:text-2xl ${live ? 'text-live' : ''}`}>{value}</p>
-    <p className="text-xs uppercase tracking-wider text-muted">{label}</p>
+    <p className="truncate text-[0.65rem] uppercase tracking-wide text-muted sm:text-xs sm:tracking-wider">{label}</p>
   </div>
 );
 
@@ -70,7 +70,6 @@ function Banner({ item, followers, onFollowers }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FollowButton profile={{ ...account, usertype: 'game', official: true }} onFollowers={onFollowers} />
-          {!user && <Link to="/signup" className="btn btn-primary">Sign up to follow</Link>}
           {user?.owner && <Link to={`/admin/games/${encodeURIComponent(game)}`} className="btn btn-ghost">Manage</Link>}
         </div>
       </div>
