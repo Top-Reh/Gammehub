@@ -12,7 +12,7 @@ const STATUS = { not_started: 'upcoming', postponed: 'upcoming', running: 'live'
 
 // Fields that follow PandaScore, unless an admin changed them by hand (see `edited` on the match).
 export const SYNCED = [
-  'teamA', 'teamB', 'teamALogo', 'teamBLogo', 'competition', 'stage', 'bestOf', 'startTime', 'status', 'scoreA', 'scoreB', 'streams'
+  'teamA', 'teamB', 'teamALogo', 'teamBLogo', 'competition', 'stage', 'bestOf', 'startTime', 'status', 'scoreA', 'scoreB', 'streams', 'maps'
 ];
 
 const httpUrl = (value) => {
@@ -46,6 +46,13 @@ export function toMatch(m) {
     .slice(0, 4)
     .map((s) => ({ url: s.raw_url, language: s.language ?? '', official: Boolean(s.official) }));
 
+  // The games of the series that have started, in order. A game "won" by forfeit counts like any other.
+  const winnerOf = (game) => (game.winner?.id === a.id ? 'a' : game.winner?.id === b.id ? 'b' : '');
+  const maps = (m.games ?? [])
+    .filter((g) => g.status === 'finished' || g.status === 'running')
+    .sort((x, y) => x.position - y.position)
+    .map((g) => ({ number: g.position, winner: g.status === 'finished' ? winnerOf(g) : '', minutes: g.status === 'finished' && g.length > 0 ? Math.round(g.length / 60) : null }));
+
   return {
     teamA: a.name.trim(),
     teamB: b.name.trim(),
@@ -58,7 +65,8 @@ export function toMatch(m) {
     status,
     scoreA: score(a),
     scoreB: score(b),
-    streams
+    streams,
+    maps
   };
 }
 
@@ -88,7 +96,10 @@ async function saveMatch(item, saved, game) {
   const edited = saved.edited ?? [];
   const changes = {};
   for (const key of SYNCED) {
-    const now = key === 'streams' ? (saved.streams ?? []).map(({ url, language, official }) => ({ url, language, official })) : saved[key];
+    const now =
+      key === 'streams' ? (saved.streams ?? []).map(({ url, language, official }) => ({ url, language, official }))
+        : key === 'maps' ? (saved.maps ?? []).map(({ number, winner, minutes }) => ({ number, winner, minutes }))
+          : saved[key];
     if (!edited.includes(key) && plain(now) !== plain(fields[key])) changes[key] = fields[key];
   }
   if (saved.canceled) changes.canceled = false;

@@ -87,6 +87,8 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
   starts. Every right pick is 1 point. The leaderboard counts this month (UTC) or all time; draws, canceled and deleted
   matches count for nobody, and a corrected score corrects the points. The owner can play but is not ranked, because they
   can enter results. Suspended accounts are left out.
+- **Match pages** show the score, who won each game or map and how long it took (hidden when an admin corrected the
+  score so they no longer add up), each team's recent form and head to head, all worked out from the matches on the site.
 - **Share pictures:** the Share button on a match page and "Share my rank" on the leaderboard draw a 1080 × 1350 picture
   in the browser (`src/share/cards.js`). Phones open their own share menu (Instagram, WhatsApp, TikTok...); computers
   save the picture. Nothing extra runs on the server.
@@ -198,7 +200,8 @@ Don't load demo data into a database used by a public site: the demo password is
 | DELETE | `/streams/:id` | Admin | Delete stream |
 | GET | `/matches?overdue=1` | – | Upcoming and live matches, soonest first, up to 50 of each game. Upcoming ones more than 3 hours past their start, and ones live for over 12 hours, are only listed with `overdue=1` |
 | GET | `/matches/results?game=&limit=` | – | Finished matches with scores, most recent first: up to `limit` of each game (1–100, default 60) |
-| GET | `/matches/:id` | – | One match |
+| GET | `/matches/:id` | – | One match. Matches from PandaScore also have `maps`: each game of the series that started, `{ number, winner: 'a'\|'b'\|'', minutes }` |
+| GET | `/matches/:id/context` | – | `{ form: { a, b }, meetings: { list, a, b } }`: each team's last 5 results in the same game, and the last 5 meetings of the two with how many each won (from team A's side). Only matches before this one count |
 | POST | `/matches` | Admin | `{ teamA, teamB, startTime, teamALogo?, teamBLogo?, game?, competition?, thumbnail?, status?, scoreA?, scoreB? }` |
 | PATCH | `/matches/:id` | Admin | Enter the score (`scoreA`, `scoreB`: 0–99 or `null`), set `status`, or fix any detail. Admins can also do this on the match page |
 | DELETE | `/matches/:id` | Admin | Delete match |

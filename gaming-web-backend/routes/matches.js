@@ -7,6 +7,7 @@ import { validate } from '../middleware/validate.js';
 import { currentMatches } from '../services/freshness.js';
 import { notifyMatch, removeNotifications } from '../services/notifications.js';
 import { SYNCED } from '../services/pandascore.js';
+import { contextOf } from '../services/matchContext.js';
 import { forgetPicks } from '../services/predictions.js';
 import { createMatchSchema, matchQuerySchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
 
@@ -50,6 +51,15 @@ router.get('/:id', async (req, res) => {
     return res.status(404).json({ message: 'Match not found' });
   }
   res.json(match);
+});
+
+// GET /matches/:id/context — each team's last 5 results and their last 5 meetings (services/matchContext.js).
+router.get('/:id/context', async (req, res) => {
+  const match = await Match.findOne({ ...VISIBLE, _id: req.params.id }).lean();
+  if (!match) {
+    return res.status(404).json({ message: 'Match not found' });
+  }
+  res.json(await contextOf(match));
 });
 
 // POST /matches — admins only.

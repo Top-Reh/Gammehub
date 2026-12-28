@@ -21,6 +21,12 @@ const matchSchema = new mongoose.Schema({
   bestOf: { type: Number, default: null },
   // Where to watch, official broadcasts first.
   streams: [{ _id: false, url: String, language: String, official: Boolean }],
+  // Each game (or map) of the series that has started: its number, who won it ('a', 'b' or '' while it runs),
+  // and how long it took in minutes (null while it runs). From PandaScore only.
+  maps: {
+    type: [{ _id: false, number: Number, winner: String, minutes: Number }],
+    default: undefined
+  },
 
   // Only on matches that were brought in automatically (services/pandascore.js):
   source: String, // shown on the site, e.g. "PandaScore"

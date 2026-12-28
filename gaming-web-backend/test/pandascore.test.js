@@ -81,6 +81,23 @@ describe('matches from PandaScore', () => {
     assert.deepEqual([m.status, m.scoreA, m.scoreB], ['finished', 3, 1]);
   });
 
+  it('keeps who won each game, and how long it took', async () => {
+    const game = (position, status, winner, length) => ({ position, status, winner: winner && { id: winner, type: 'Team' }, length });
+    const games = [game(2, 'running', null, null), game(1, 'finished', 2, 1130), game(3, 'not_started', null, null)];
+    const { maps } = toMatch(theirs({ status: 'running', games }));
+    assert.deepEqual(maps, [{ number: 1, winner: 'b', minutes: 19 }, { number: 2, winner: '', minutes: null }]);
+    assert.deepEqual(toMatch(theirs()).maps, []);
+
+    await importMatches([theirs({ id: 78, status: 'running', games })]);
+    const saved = await Match.findOne({ externalId: '78' }).lean();
+    assert.deepEqual(saved.maps, maps);
+    games[0] = game(2, 'finished', 1, 1500);
+    await importMatches([theirs({ id: 78, status: 'running', games })]);
+    assert.deepEqual((await Match.findOne({ externalId: '78' }).lean()).maps.map((m) => m.winner), ['b', 'a']);
+    assert.deepEqual((await request(app).get(`/matches/${saved._id}`)).body.maps[1], { number: 2, winner: 'a', minutes: 25 });
+    await Match.deleteOne({ externalId: '78' });
+  });
+
   it('keeps what an admin corrected and still updates the rest', async () => {
     const [m] = await results();
     // The dashboard form sends every field; only the changed one counts as corrected.
