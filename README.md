@@ -187,7 +187,7 @@ Don't load demo data into a database used by a public site: the demo password is
 | PUT | `/users/:id/follow` | Bearer | Follow a game account (members can't be followed) → `{ following, followers }` |
 | DELETE | `/users/:id/follow` | Bearer | Unfollow → `{ following, followers }` |
 | GET | `/teams` | – | Teams with recent or planned matches, with their next match |
-| GET | `/teams/:game/:name` | – | One team: logo, followers, upcoming matches and latest results. Teams of matches without a game are under `Other` |
+| GET | `/teams/:game/:name` | – | One team: logo, followers, upcoming matches, latest results and `stats`: `record` (with `winRate` in %), `maps` won and lost, current `streak`, last 10 results as `form`, the 5 most played `rivals` and `competitions` with the record in each, and `since` (first result). From every finished match with a score in that game. Teams of matches without a game are under `Other` |
 | PUT, DELETE | `/teams/:game/:name/follow` | Bearer | Follow or unfollow a team → `{ following, followers }` |
 | GET | `/notifications` | Bearer | Your newest 50 → `{ items, unread, newest }`. Followers of a game hear about new posts, scheduled streams and going live; followers of a team about its matches; authors about comments, likes and new followers. Kept for 30 days |
 | GET | `/notifications/unread` | Bearer | `{ unread }`, for the bell (the site asks once a minute) |

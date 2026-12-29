@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import Userdata from '../models/Userdata.js';
 import { requireAuth } from '../middleware/auth.js';
+import { statsOf } from '../services/teamStats.js';
 import { fansOf, findTeam, listTeams, matchesOf } from '../services/teams.js';
 
 const router = Router();
@@ -23,10 +24,10 @@ router.get('/', async (req, res) => {
   res.json(await listTeams());
 });
 
-// GET /teams/:game/:name — one team with its matches.
+// GET /teams/:game/:name — one team with its matches and its numbers (services/teamStats.js).
 router.get('/:game/:name', loadTeam, async (req, res) => {
-  const [matches, followers] = await Promise.all([matchesOf(req.team), Userdata.countDocuments(fansOf(req.team))]);
-  res.json({ ...req.team, followers, ...matches });
+  const [matches, followers, stats] = await Promise.all([matchesOf(req.team), Userdata.countDocuments(fansOf(req.team)), statsOf(req.team)]);
+  res.json({ ...req.team, followers, ...matches, stats });
 });
 
 // PUT /teams/:game/:name/follow — from now on you are notified about this team's matches.

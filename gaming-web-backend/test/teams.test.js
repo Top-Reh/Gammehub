@@ -199,3 +199,35 @@ describe('teams in several games', () => {
     assert.deepEqual(two.teams, [{ game: 'Valorant', name: 'Fnatic' }, { game: ML, name: 'Echo' }]);
   });
 });
+
+describe('team numbers', () => {
+  it('counts wins, games, the current streak, rivals and tournaments', async () => {
+    await match('ONIC', 'RRQ', -100, done(1, 2, { competition: 'MPL' }));
+    await match('EVOS', 'ONIC', -90, done(0, 2, { competition: 'MPL' }));
+    await match('ONIC', 'RRQ', -80, done(2, 2, { competition: 'Cup' }));
+    await match('ONIC', 'RRQ', -70, done(3, 1, { competition: 'MPL', teamBLogo: 'https://cdn.example/rrq.png' }));
+    await match('ONIC', 'Geek', -60, done(2, 0, { competition: 'MPL' }));
+    await match('ONIC', 'Aura', -50, done(2, 1, { competition: 'MPL', game: 'Valorant' })); // another game's ONIC
+    await match('ONIC', 'Alter Ego', -40, { status: 'finished' }); // no score
+    await match('ONIC', 'Bigetron', 24); // upcoming
+
+    const { stats } = (await request(app).get(teamUrl('ONIC'))).body;
+    assert.deepEqual(stats.record, { played: 5, wins: 3, losses: 1, draws: 1, winRate: 60 });
+    assert.deepEqual(stats.maps, { won: 10, lost: 5 });
+    assert.deepEqual(stats.streak, { result: 'W', count: 2 });
+    assert.deepEqual(stats.form.map((m) => `${m.result} ${m.opponent} ${m.score.join('-')}`), [
+      'W Geek 2-0', 'W RRQ 3-1', 'D RRQ 2-2', 'W EVOS 2-0', 'L RRQ 1-2'
+    ]);
+    assert.deepEqual(stats.rivals[0], { name: 'RRQ', logo: 'https://cdn.example/rrq.png', played: 3, wins: 1, losses: 1, draws: 1, last: stats.rivals[0].last });
+    assert.deepEqual(stats.competitions.map((c) => [c.name, c.played, c.wins]), [['MPL', 4, 3], ['Cup', 1, 0]]);
+    assert.ok(Math.abs(new Date(stats.since) - inHours(-100)) < 5000, 'since = the oldest result');
+  });
+
+  it('has empty numbers for a team without results', async () => {
+    await match('Newbies', 'RRQ', 24);
+    const { stats } = (await request(app).get(teamUrl('Newbies'))).body;
+    assert.deepEqual(stats.record, { played: 0, wins: 0, losses: 0, draws: 0, winRate: null });
+    assert.equal(stats.streak, null);
+    assert.deepEqual([stats.form, stats.rivals, stats.competitions, stats.since], [[], [], [], null]);
+  });
+});
