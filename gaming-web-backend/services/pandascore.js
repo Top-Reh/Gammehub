@@ -12,7 +12,8 @@ const STATUS = { not_started: 'upcoming', postponed: 'upcoming', running: 'live'
 
 // Fields that follow PandaScore, unless an admin changed them by hand (see `edited` on the match).
 export const SYNCED = [
-  'teamA', 'teamB', 'teamALogo', 'teamBLogo', 'competition', 'stage', 'bestOf', 'startTime', 'status', 'scoreA', 'scoreB', 'streams', 'maps'
+  'teamA', 'teamB', 'teamALogo', 'teamBLogo', 'competition', 'stage', 'bestOf', 'startTime', 'status', 'scoreA', 'scoreB', 'streams', 'maps',
+  'leagueLogo', 'tier', 'prizePool', 'region'
 ];
 
 const httpUrl = (value) => {
@@ -23,7 +24,10 @@ const httpUrl = (value) => {
   }
 };
 
-// A team's logo: the one for dark backgrounds if there is one, because the site is dark. Originals can be
+// Text from their data, or '' when it is missing or not text.
+const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+
+// A team's (or league's) logo: the one for dark backgrounds if there is one, because the site is dark. Originals can be
 // 900 pixels wide; "thumb_" is their 200-pixel version (https://developers.pandascore.co/docs/image-optimization).
 const logoOf = (team) => {
   const url = httpUrl(team.dark_mode_image_url) || httpUrl(team.image_url);
@@ -66,7 +70,11 @@ export function toMatch(m) {
     scoreA: score(a),
     scoreB: score(b),
     streams,
-    maps
+    maps,
+    leagueLogo: logoOf(m.league ?? {}),
+    tier: text(m.tournament?.tier, 1).toLowerCase(),
+    prizePool: text(m.tournament?.prizepool, 80),
+    region: text(m.tournament?.region, 10)
   };
 }
 

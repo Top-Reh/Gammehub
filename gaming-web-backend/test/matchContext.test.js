@@ -48,6 +48,18 @@ describe('match context', () => {
     assert.deepEqual((await context(early._id)).form.a, []);
   });
 
+  it("gives each team's whole record in the match's game, for the comparison", async () => {
+    const next = await Match.findOne({ teamA: 'ONIC', teamB: 'RRQ', status: 'upcoming' });
+    const { stats } = await context(next._id);
+    // ONIC in Mobile Legends: W EVOS, W RRQ, L Aura, L RRQ, D Geek, W Bigetron, W RRQ 3-2, W RRQ 1-0 (30 days ago).
+    assert.deepEqual([stats.a.played, stats.a.wins, stats.a.losses, stats.a.draws, stats.a.winRate], [8, 5, 2, 1, 63]);
+    assert.deepEqual(stats.a.streak, { result: 'W', count: 2 });
+    // RRQ: L 1-2, W 2-1, L 2-3, L 0-1.
+    assert.deepEqual(stats.b.maps, { won: 5, lost: 7 });
+    assert.equal(stats.b.played, 4);
+    assert.deepEqual(stats.b.streak, { result: 'L', count: 1 });
+  });
+
   it('answers 404 for a missing or deleted match', async () => {
     const gone = await played('A', 'B', 1, 0, 1, { hidden: true });
     assert.equal((await request(app).get(`/matches/${gone._id}/context`)).status, 404);

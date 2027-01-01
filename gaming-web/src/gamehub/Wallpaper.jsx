@@ -1,12 +1,15 @@
 import { mediaUrl } from '../api';
 import { gameStyle } from '../games';
+import { useDisplaySettings } from '../settings/display';
 import { useGames } from './useGames';
 
 // The game's wallpaper behind the top of a page, dimmed so the page stays readable.
-// Put it first inside an element with "relative isolate". Without a wallpaper: a glow in the game's colour.
+// Put it first inside an element with "relative isolate". Without a wallpaper, or with Settings >
+// Display > Data saver on: a glow in the game's colour.
 export default function Wallpaper({ game, className = 'h-[36rem]' }) {
   const { find } = useGames();
-  const src = find(game)?.account.coverPictureUrl;
+  const { dataSaver } = useDisplaySettings();
+  const src = dataSaver ? '' : find(game)?.account.coverPictureUrl;
   const color = gameStyle(game).color;
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden ${className}`}>

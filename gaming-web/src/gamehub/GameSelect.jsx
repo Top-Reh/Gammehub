@@ -1,3 +1,4 @@
+import { mediaUrl } from '../api';
 import { GAME_OPTIONS, gameStyle } from '../games';
 import { GameBadge } from '../ui/GameTag';
 import { useGames } from './useGames';
@@ -25,7 +26,7 @@ export default function GameSelect({ name, value, onChange, label = 'Post as' })
             >
               <input type="radio" name={name} value={game} checked={on} onChange={() => onChange(game)} className="sr-only" />
               {account?.profilePictureUrl
-                ? <img src={account.profilePictureUrl} alt="" className="size-7 shrink-0 rounded-md object-contain" />
+                ? <img src={mediaUrl(account.profilePictureUrl)} alt="" className="size-7 shrink-0 rounded-md object-contain" />
                 : <GameBadge game={game} />}
               <span className="min-w-0 truncate font-display text-sm font-semibold">{game}</span>
             </label>

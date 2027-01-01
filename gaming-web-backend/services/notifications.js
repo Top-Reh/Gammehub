@@ -21,10 +21,14 @@ const quietly = (fn) => async (...args) => {
 const put = ({ recipient, key, ...fields }) =>
   Notification.updateOne({ recipient, key }, { $set: { ...fields, read: false, createdAt: new Date() } }, { upsert: true });
 
-// Returns the ids of the followers.
+// Which switch in Settings > Notifications covers a kind of news. A switch that was never turned off is on.
+const SWITCH = { post: 'gamePosts', schedule: 'gameStreams', live: 'gameStreams' };
+const wants = (type) => (SWITCH[type] ? { [`notify.${SWITCH[type]}`]: { $ne: false } } : {});
+
+// Returns the ids of the followers who want this news.
 const notifyFollowers = async (author, fields) => {
   if (!author) return []; // old sample content has no account behind it
-  const followers = await Userdata.find({ following: author }, '_id').lean();
+  const followers = await Userdata.find({ following: author, ...wants(fields.type) }, '_id').lean();
   if (followers.length === 0) return [];
   await Notification.insertMany(
     followers.map(({ _id }) => ({ ...fields, recipient: _id, actor: author })),
@@ -51,11 +55,12 @@ export const notifyStreamStatus = quietly(async (stream) => {
 
 // --- to people who follow one of the teams. A match has one line, which goes back to the top, unread,
 // when the match goes live and when it ends. Call it for a new match and when the status changed.
-// What the phone shows; nothing for a match that is only planned.
-const matchMessage = ({ teamA, teamB, status, scoreA, scoreB, competition, game }) => {
+// What the phone shows; nothing for a match that is only planned. `hideScores`: spoiler-free, no winner or score.
+const matchMessage = ({ teamA, teamB, status, scoreA, scoreB, competition, game }, { hideScores = false } = {}) => {
   const where = competition || game || '';
   if (status === 'live') return { title: `${teamA} vs ${teamB} is live`, body: where };
   if (status !== 'finished') return null;
+  if (hideScores) return { title: `${teamA} vs ${teamB} has ended`, body: [where, 'Open it to see the result'].filter(Boolean).join(' · ') };
   const scored = scoreA != null && scoreB != null && scoreA !== scoreB;
   const [won, lost] = scoreA > scoreB ? [teamA, teamB] : [teamB, teamA];
   return {
@@ -68,7 +73,9 @@ export const notifyMatch = quietly(async (match) => {
   const { _id, game, teamA, teamB, status, startTime } = match;
   // The result of an old match that is only added now is not news.
   if (Date.now() - new Date(startTime) > MATCH_NEWS_DAYS * 24 * 60 * 60 * 1000) return;
-  const fans = await Userdata.find({ teams: { $elemMatch: { game: game ?? '', name: { $in: [teamA, teamB] } } } }, '_id').lean();
+  // A planned or started match is "match starts" news, an ended one a result.
+  const wanted = { [`notify.${status === 'finished' ? 'teamResult' : 'teamStart'}`]: { $ne: false } };
+  const fans = await Userdata.find({ teams: { $elemMatch: { game: game ?? '', name: { $in: [teamA, teamB] } } }, ...wanted }, '_id hideScores').lean();
   if (fans.length === 0) return;
   const key = `match:${_id}`;
   // Only people who don't have this news yet get it on their phone.
@@ -87,9 +94,12 @@ export const notifyMatch = quietly(async (match) => {
   ).catch((error) => {
     if (error.code !== 11000) throw error; // 11000: those who were told already; the others got their line
   });
-  const message = matchMessage(match);
-  const fresh = fans.filter((f) => !told.has(String(f._id))).map((f) => f._id);
-  if (message) void pushTo(fresh, { ...message, path: `/matches/${_id}`, tag: key });
+  const fresh = fans.filter((f) => !told.has(String(f._id)));
+  for (const hideScores of [false, true]) {
+    const message = matchMessage(match, { hideScores });
+    const to = fresh.filter((f) => Boolean(f.hideScores) === hideScores).map((f) => f._id);
+    if (message && to.length) void pushTo(to, { ...message, path: `/matches/${_id}`, tag: key });
+  }
 });
 
 // --- to the author of a post

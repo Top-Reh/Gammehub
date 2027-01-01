@@ -19,6 +19,12 @@ const matchSchema = new mongoose.Schema({
   scoreB: { type: Number, min: 0, default: null },
   stage: { type: String, default: '' }, // e.g. "Playoffs"
   bestOf: { type: Number, default: null },
+  // About the event, from PandaScore: the league's logo, how big the event is ('s' biggest, then 'a' to 'd'),
+  // its prize money as they write it ("1,000,000 United States Dollar") and its region ("ASIA", "WEU"...).
+  leagueLogo: { type: String, default: '' },
+  tier: { type: String, default: '' },
+  prizePool: { type: String, default: '' },
+  region: { type: String, default: '' },
   // Where to watch, official broadcasts first.
   streams: [{ _id: false, url: String, language: String, official: Boolean }],
   // Each game (or map) of the series that has started: its number, who won it ('a', 'b' or '' while it runs),

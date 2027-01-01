@@ -5,13 +5,14 @@ import { mediaUrl } from '../api';
 import { useAuth } from '../auth/useAuth';
 import { gameStyle } from '../games';
 import { compactNumber } from '../format';
-import OpenMatches from '../pickem/OpenMatches';
 import FollowButton from '../ui/FollowButton';
 import { GameBadge } from '../ui/GameTag';
-import { VerifiedIcon } from '../ui/Icons';
+import VerifiedTick from '../ui/VerifiedTick';
 import { GameMatches, GamePosts, GameResults, GameStreams, GameTeams, GameTournaments } from './GameSections';
 import { useGames } from './useGames';
+import SpoilerNote from '../match/SpoilerNote';
 import Wallpaper from './Wallpaper';
+import { useDisplaySettings } from '../settings/display';
 
 const TABS = [
   ['overview', 'Overview'],
@@ -19,7 +20,6 @@ const TABS = [
   ['results', 'Results'],
   ['tournaments', 'Tournaments'],
   ['teams', 'Teams'],
-  ['pickem', "Pick'em"],
   ['posts', 'Posts'],
   ['streams', 'Streams']
 ];
@@ -36,10 +36,11 @@ function Banner({ item, followers, onFollowers }) {
   const { game, account, live, upcoming, posts } = item;
   const { color } = gameStyle(game);
   const { user } = useAuth();
+  const { dataSaver } = useDisplaySettings();
   return (
     <section className="overflow-hidden rounded-3xl border border-line bg-surface/70 backdrop-blur" style={{ '--game': color }}>
       <div className="relative h-36 overflow-hidden sm:h-56">
-        {account.coverPictureUrl ? (
+        {account.coverPictureUrl && !dataSaver ? (
           <img src={mediaUrl(account.coverPictureUrl)} alt="" className="absolute inset-0 size-full object-cover" />
         ) : (
           <div className="absolute inset-0" style={{ background: `radial-gradient(80% 120% at 80% 0%, color-mix(in srgb, ${color} 45%, transparent), transparent 70%), repeating-linear-gradient(135deg, transparent 0 22px, rgba(255,255,255,0.03) 22px 23px), var(--color-surface-2)` }} />
@@ -60,10 +61,7 @@ function Banner({ item, followers, onFollowers }) {
             <p className="text-xs font-semibold uppercase tracking-widest text-[var(--game)]">Esports</p>
             <h1 className="flex items-center gap-2 font-display text-3xl font-bold leading-tight sm:text-4xl">
               {game}
-              <span title="Verified game account" className="shrink-0 text-brand">
-                <VerifiedIcon className="size-6" />
-                <span className="sr-only">Verified game account</span>
-              </span>
+              <VerifiedTick className="size-6" />
             </h1>
             <p className="mt-1 max-w-xl text-sm text-muted">{account.userBio}</p>
           </div>
@@ -92,11 +90,6 @@ function Overview({ item }) {
         <GameResults game={game} limit={5} title="Latest results" link="?tab=results" />
       </div>
       <aside className="min-w-0 space-y-8">
-        <Link to="?tab=pickem" className="hud group block p-5">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand">Pick'em</p>
-          <p className="mt-2 font-display text-lg font-semibold group-hover:text-brand">Who wins the next {game} matches?</p>
-          <p className="mt-1 text-sm text-muted">Pick the winners and climb the leaderboard.</p>
-        </Link>
         <GameTeams game={game} limit={5} title="Teams" />
         <div>
           <h2 className="mb-4 font-display text-xl font-semibold tracking-wide">Latest posts</h2>
@@ -120,7 +113,7 @@ function NotFound({ game }) {
 }
 
 // /games/:game — everything about one game, inspired by esports apps: its account's banner,
-// then its matches, results, tournaments, teams, Pick'em, posts and streams. ?tab= is kept in the address.
+// then its matches, results, tournaments, teams, posts and streams. ?tab= is kept in the address.
 export default function GamePage() {
   const { game } = useParams();
   const { find, loading } = useGames();
@@ -157,13 +150,13 @@ export default function GamePage() {
           ))}
         </div>
 
+        <SpoilerNote className="mt-4" />
         <div role="tabpanel" aria-label={TABS.find(([id]) => id === tab)[1]} className="mt-6">
           {tab === 'overview' && <Overview item={item} />}
           {tab === 'matches' && <GameMatches game={game} title="" />}
           {tab === 'results' && <GameResults game={game} title="" />}
           {tab === 'tournaments' && <GameTournaments game={game} />}
           {tab === 'teams' && <GameTeams game={game} />}
-          {tab === 'pickem' && <div className="mx-auto max-w-3xl"><OpenMatches game={game} /></div>}
           {tab === 'posts' && <GamePosts account={item.account} />}
           {tab === 'streams' && <GameStreams account={item.account} />}
         </div>

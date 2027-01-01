@@ -9,6 +9,9 @@ import StatStrip from './components/StatStrip';
 import Tabs from './components/Tabs';
 import PostCard from './components/PostCard';
 import FollowButton from '../ui/FollowButton';
+import Avatar from '../Avatar';
+import ReportButton from '../safety/ReportButton';
+import { LockIcon } from '../ui/Icons';
 import { postPath } from '../paths';
 import { gamePath } from '../gamehub/useGames';
 import { MAIN_GAME } from '../games';
@@ -77,6 +80,7 @@ function ProfileView({ profile, onFollowers }) {
         }}
       >
         <FollowButton profile={profile} onFollowers={onFollowers} />
+        {!isMe && !isAdmin && <ReportButton kind="user" target={{ user: profile._id }} about={profile.username} label="Report" icon title={`Report ${profile.username}`} className="btn btn-ghost" />}
         {isMe && (
           <>
             <Link to="/settings" className="btn btn-primary">Edit profile</Link>
@@ -94,11 +98,31 @@ function ProfileView({ profile, onFollowers }) {
       ) : (
         <div className="mt-8">
           <EmptyState>
-            {profile.username} is part of the community: they follow games, like, comment and make picks.
+            {profile.username} is part of the community: they follow games and teams, like and comment.
           </EmptyState>
         </div>
       )}
     </>
+  );
+}
+
+// Someone who chose Settings > Privacy > "Private profile": only their name and picture.
+function PrivateProfile({ profile }) {
+  const { user } = useAuth();
+  const isMe = user?._id === profile._id;
+  return (
+    <div className="card flex flex-col items-center px-6 py-12 text-center">
+      <Avatar src={profile.profilePictureUrl} name={profile.username} className="size-24 rounded-2xl text-3xl" />
+      <h1 className="mt-4 font-display text-2xl font-semibold">{profile.username}</h1>
+      <p className="mt-2 inline-flex items-center gap-2 text-sm text-muted"><LockIcon className="size-4" /> This profile is private.</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        {isMe ? (
+          <Link to="/settings/privacy" className="btn btn-ghost">Privacy settings</Link>
+        ) : (
+          <ReportButton kind="user" target={{ user: profile._id }} about={profile.username} label="Report" icon title={`Report ${profile.username}`} className="btn btn-ghost" />
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -132,6 +156,7 @@ function Profile({ username }) {
         </div>
       ) : (
         profile.official && profile.game ? <Navigate to={gamePath(profile.game)} replace /> :
+        profile.private ? <PrivateProfile profile={profile} /> :
         <ProfileView key={profile._id} profile={profile} onFollowers={(followers) => setData((p) => ({ ...p, followers }))} />
       )}
     </div>

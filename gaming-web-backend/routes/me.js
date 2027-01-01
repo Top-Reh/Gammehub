@@ -4,13 +4,14 @@ import Userdata from '../models/Userdata.js';
 import { requireAuth, signToken } from '../middleware/auth.js';
 import { releaseUploads, saveUploads, uploadProfileImages } from '../middleware/upload.js';
 import { check, validate } from '../middleware/validate.js';
-import { deleteAccount, duplicateField, loadProfile, syncAuthor } from '../services/accounts.js';
+import { deleteAccount, duplicateField, exportData, loadProfile, loginsOf, syncAuthor } from '../services/accounts.js';
 import { forgetResetLink } from '../services/passwordReset.js';
 import { isReservedName } from '../services/official.js';
 import {
   changeEmailSchema,
   changePasswordSchema,
   deleteAccountSchema,
+  preferencesSchema,
   updateProfileSchema
 } from '../validation/schemas.js';
 
@@ -110,6 +111,31 @@ export default function meRoutes({ upload: uploadLimiter, password: passwordLimi
   // POST /me/logout-others
   router.post('/logout-others', async (req, res) => {
     res.json(await newSession(req.user));
+  });
+
+  // GET /me/logins — the last sign-ins: [{ at, device }], newest first.
+  router.get('/logins', async (req, res) => {
+    res.set('Cache-Control', 'no-store').json({ logins: await loginsOf(req.user._id) });
+  });
+
+  // PUT /me/preferences { notify?: { teamStart?, teamResult?, gamePosts?, gameStreams? }, hideScores?, privateProfile? }
+  router.put('/preferences', validate({ body: preferencesSchema }), async (req, res) => {
+    const { notify, hideScores, privateProfile } = req.valid.body;
+    const set = {};
+    for (const [key, on] of Object.entries(notify ?? {})) if (on !== undefined) set[`notify.${key}`] = on;
+    if (hideScores !== undefined) set.hideScores = hideScores;
+    if (privateProfile !== undefined) set.privateProfile = privateProfile;
+    await Userdata.updateOne({ _id: req.user._id }, { $set: set });
+    res.json(await loadProfile(req.user._id));
+  });
+
+  // GET /me/export — everything kept about the account, as a file to download.
+  router.get('/export', async (req, res) => {
+    const name = req.user.username.replace(/[^\w.-]+/g, '-');
+    res
+      .set('Cache-Control', 'no-store')
+      .set('Content-Disposition', `attachment; filename="gamingweb-${name}.json"`)
+      .json(await exportData(req.user._id));
   });
 
   // DELETE /me { currentPassword }

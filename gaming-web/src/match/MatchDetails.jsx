@@ -96,6 +96,71 @@ export function RecentForm({ match, form }) {
   );
 }
 
+// One line of the comparison: team A's number, what it is, team B's number. The better one is
+// coloured, and `bar` (0 to 100) draws a bar under each.
+function CompareRow({ label, a, b, barA, barB }) {
+  const better = barA == null || barB == null || barA === barB ? null : barA > barB ? 'a' : 'b';
+  const side = (text, bar, team) => (
+    <div className="min-w-0">
+      <p className={`font-display text-lg font-bold tabular-nums ${team === 'a' ? 'text-right' : ''} ${better === team ? 'text-brand' : 'text-ink'}`}>{text}</p>
+      {bar != null && (
+        <div className={`mt-1 flex h-1.5 overflow-hidden rounded-full bg-surface-2 ${team === 'a' ? 'justify-end' : ''}`}>
+          <span className={`block h-full rounded-full ${better === team ? 'bg-brand' : 'bg-muted/60'}`} style={{ width: `${Math.max(bar, 2)}%` }} />
+        </div>
+      )}
+    </div>
+  );
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)] items-center gap-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)]">
+      {side(a, barA, 'a')}
+      <p className="text-center text-[0.7rem] font-semibold uppercase tracking-wider text-muted">{label}</p>
+      {side(b, barB, 'b')}
+    </div>
+  );
+}
+
+const STREAK = { W: 'Won', L: 'Lost', D: 'Drew' };
+const streakText = (s) => (s ? `${STREAK[s.result]} ${s.count}` : '–');
+const gamesRate = (maps) => (maps.won + maps.lost ? Math.round((100 * maps.won) / (maps.won + maps.lost)) : null);
+
+// Both teams side by side: win rate, matches, record, games won and current streak.
+export function TeamCompare({ match, stats }) {
+  const { a, b } = stats;
+  if (!a.played && !b.played) return null;
+  const word = mapWord(match.game).toLowerCase();
+  const rec = (s) => (s.played ? `${s.wins}–${s.losses}${s.draws ? `–${s.draws}` : ''}` : '–');
+  return (
+    <section aria-labelledby="team-compare" className="card p-5 sm:p-6">
+      <h2 id="team-compare" className="font-display text-lg font-semibold">Team comparison</h2>
+      <p className="text-xs text-muted">All their {match.game || ''} matches on GamingWeb</p>
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)]">
+        <div className="flex min-w-0 items-center justify-end gap-2">
+          <span className="truncate text-sm font-semibold">{match.teamA}</span>
+          <Avatar whole src={match.teamALogo} name={match.teamA} className="size-8 rounded-md bg-white/5 p-0.5 text-xs" />
+        </div>
+        <span className="text-center text-xs font-bold text-subtle">VS</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <Avatar whole src={match.teamBLogo} name={match.teamB} className="size-8 rounded-md bg-white/5 p-0.5 text-xs" />
+          <span className="truncate text-sm font-semibold">{match.teamB}</span>
+        </div>
+      </div>
+      <div className="mt-2 divide-y divide-line">
+        <CompareRow label="Win rate" a={a.played ? `${a.winRate}%` : '–'} b={b.played ? `${b.winRate}%` : '–'} barA={a.played ? a.winRate : null} barB={b.played ? b.winRate : null} />
+        <CompareRow label="Matches" a={a.played} b={b.played} />
+        <CompareRow label="Won–lost" a={rec(a)} b={rec(b)} />
+        <CompareRow
+          label={`${word}s won`}
+          a={a.played ? `${a.maps.won}–${a.maps.lost}` : '–'}
+          b={b.played ? `${b.maps.won}–${b.maps.lost}` : '–'}
+          barA={gamesRate(a.maps)}
+          barB={gamesRate(b.maps)}
+        />
+        <CompareRow label="Streak" a={streakText(a.streak)} b={streakText(b.streak)} />
+      </div>
+    </section>
+  );
+}
+
 // ONIC 3 – 1 RRQ, and the meetings themselves (seen from team A).
 export function HeadToHead({ match, meetings }) {
   const { list, a, b } = meetings;

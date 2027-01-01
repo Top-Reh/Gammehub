@@ -1,4 +1,4 @@
-// Pictures to share on Instagram, TikTok, WhatsApp...: a match card and a leaderboard card.
+// A picture of a match to share on Instagram, TikTok, WhatsApp...
 // Drawn in the browser on a 1080 × 1350 canvas (Instagram's portrait size), in the site's colours.
 import { mediaUrl } from '../api';
 import { gameStyle } from '../games';
@@ -180,8 +180,8 @@ const newCanvas = () => {
 const when = (iso) =>
   new Date(iso).toLocaleString('en', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-// A match: both teams, the score (or VS and the time), and the sharer's pick if they made one.
-export async function matchCard(match, { pick } = {}) {
+// A match: both teams, and the score (or VS and the time).
+export async function matchCard(match) {
   await fontsReady();
   const [logoA, logoB] = await Promise.all([picture(match.teamALogo), picture(match.teamBLogo)]);
   const [canvas, ctx] = newCanvas();
@@ -246,77 +246,14 @@ export async function matchCard(match, { pick } = {}) {
     ctx.fillText(fitText(ctx, `${winner === 'a' ? match.teamA : match.teamB} win${match.bestOf ? ` · Best of ${match.bestOf}` : ''}`, W - 180, 58, 34), W / 2, y);
   } else if (!finished) {
     ctx.fillStyle = C.ink;
-    ctx.fillText(fitText(ctx, 'Who wins? Make your pick', W - 180, 54, 34, 600), W / 2, y);
+    ctx.fillText(fitText(ctx, match.status === 'live' ? 'Watch it live' : 'Who will win?', W - 180, 54, 34, 600), W / 2, y);
   }
-  if (pick) {
-    const name = pick === 'a' ? match.teamA : match.teamB;
-    const result = winner ? (winner === pick ? '  ✓ right' : '  ✗ wrong') : '';
-    ctx.fillStyle = winner ? (winner === pick ? C.brand : C.muted) : C.ink;
-    ctx.fillText(fitText(ctx, `My pick: ${name}${result}`, W - 180, 40, 28, 600), W / 2, y + 80);
+  if (match.bestOf && !winner) {
+    ctx.fillStyle = C.muted;
+    ctx.fillText(fitText(ctx, `Best of ${match.bestOf}`, W - 180, 40, 28, 600), W / 2, y + 80);
   }
 
   footer(ctx, match.source ? `Data: ${match.source}` : '');
-  return toBlob(canvas);
-}
-
-// Someone's place on the Pick'em leaderboard.
-export async function rankCard({ row, people, periodLabel }) {
-  await fontsReady();
-  const avatar = await picture(row.user.profilePictureUrl);
-  const [canvas, ctx] = newCanvas();
-  background(ctx, C.brand);
-  header(ctx, '');
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = C.muted;
-  ctx.font = font(600, 40);
-  ctx.fillText(`PICK'EM · ${periodLabel.toUpperCase()}`, W / 2, 250);
-
-  // avatar circle
-  const r = 110;
-  const cy = 450;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(W / 2, cy, r, 0, Math.PI * 2);
-  ctx.closePath();
-  ctx.fillStyle = C.surface;
-  ctx.fill();
-  ctx.clip();
-  if (avatar) {
-    const s = Math.max((2 * r) / avatar.naturalWidth, (2 * r) / avatar.naturalHeight);
-    ctx.drawImage(avatar, W / 2 - (avatar.naturalWidth * s) / 2, cy - (avatar.naturalHeight * s) / 2, avatar.naturalWidth * s, avatar.naturalHeight * s);
-  } else {
-    ctx.fillStyle = C.brand;
-    ctx.font = font(700, 110);
-    ctx.fillText(row.user.username.charAt(0).toUpperCase(), W / 2, cy + 6);
-  }
-  ctx.restore();
-  ctx.strokeStyle = C.brand;
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.arc(W / 2, cy, r + 4, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.fillStyle = C.ink;
-  ctx.fillText(fitText(ctx, row.user.username, W - 200, 60, 34), W / 2, 640);
-
-  ctx.fillStyle = C.brand;
-  ctx.font = font(700, 230);
-  ctx.fillText(`#${row.rank}`, W / 2, 830);
-  ctx.fillStyle = C.muted;
-  ctx.font = font(500, 38, SANS);
-  ctx.fillText(`of ${people} ${people === 1 ? 'player' : 'players'}`, W / 2, 960);
-
-  const accuracy = row.picks ? Math.round((100 * row.points) / row.picks) : 0;
-  ctx.fillStyle = C.ink;
-  ctx.font = font(600, 46);
-  ctx.fillText(`${row.points} ${row.points === 1 ? 'point' : 'points'} · ${accuracy}% right`, W / 2, 1050);
-  ctx.fillStyle = C.brand;
-  ctx.font = font(700, 44);
-  ctx.fillText('Can you beat me?', W / 2, 1130);
-
-  footer(ctx, 'Guess the winners, climb the board');
   return toBlob(canvas);
 }
 

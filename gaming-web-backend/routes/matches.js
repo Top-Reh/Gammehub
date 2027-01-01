@@ -9,7 +9,6 @@ import { notifyMatch, removeNotifications } from '../services/notifications.js';
 import { SYNCED } from '../services/pandascore.js';
 import { contextOf } from '../services/matchContext.js';
 import { after } from '../services/paging.js';
-import { forgetPicks } from '../services/predictions.js';
 import { createMatchSchema, matchQuerySchema, resultsQuerySchema, updateMatchSchema } from '../validation/schemas.js';
 
 const router = Router();
@@ -55,7 +54,8 @@ router.get('/:id', async (req, res) => {
   res.json(match);
 });
 
-// GET /matches/:id/context — each team's last 5 results and their last 5 meetings (services/matchContext.js).
+// GET /matches/:id/context — each team's last 5 results, their last 5 meetings and each team's record
+// (services/matchContext.js).
 router.get('/:id/context', async (req, res) => {
   const match = await Match.findOne({ ...VISIBLE, _id: req.params.id }).lean();
   if (!match) {
@@ -101,8 +101,7 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     (await Match.findOneAndUpdate({ ...VISIBLE, _id: id, externalId: { $type: 'string' } }, { hidden: true })) ??
     (await Match.findOneAndDelete({ _id: id, externalId: { $exists: false } }));
   if (!match) return res.status(404).json({ message: 'Match not found' });
-  // Picks for a hidden match stay, so they come back if it does; they don't count meanwhile.
-  await Promise.all([releaseUploads(imagesOf(match)), removeNotifications({ match: match._id }), match.externalId ? null : forgetPicks({ match: match._id })]);
+  await Promise.all([releaseUploads(imagesOf(match)), removeNotifications({ match: match._id })]);
   res.status(204).end();
 });
 

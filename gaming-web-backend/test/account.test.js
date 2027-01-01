@@ -203,6 +203,10 @@ describe('admin tools', () => {
 describe('deleting accounts', () => {
   it('needs the password and is refused for admins', async () => {
     const del = (who, currentPassword) => request(app).delete('/me').set(bearer(who.token)).send({ currentPassword });
+    // Guesses from the old Pick'em game are still in the database.
+    const { default: mongoose } = await import('mongoose');
+    const picks = mongoose.connection.collection('predictions');
+    await picks.insertMany([{ user: new mongoose.Types.ObjectId(fan.user._id), pick: 'a' }, { user: new mongoose.Types.ObjectId(other.user._id), pick: 'b' }]);
     assert.equal((await del(fan, 'wrong')).status, 403);
     assert.equal((await del(admin, PASSWORD)).status, 409);
     assert.equal((await del(fan, 'brand-new-pass')).status, 204);
@@ -210,6 +214,7 @@ describe('deleting accounts', () => {
     const after = (await request(app).get(`/posts/${post._id}`)).body;
     assert.equal(after.likes, 0);
     assert.deepEqual(after.comments.map((c) => c.username), ['other']);
+    assert.deepEqual((await picks.find().toArray()).map((p) => p.pick), ['b'], 'their old picks go with them');
   });
 
   it('admins can remove members', async () => {

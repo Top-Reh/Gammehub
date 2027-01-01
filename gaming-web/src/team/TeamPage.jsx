@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router-dom';
 import Avatar from '../Avatar';
 import GameGroups from '../match/GameGroups';
 import { FormDots } from '../match/MatchDetails';
+import SpoilerNote from '../match/SpoilerNote';
+import { useScoresHidden } from '../match/spoilers';
 import { gameStyle } from '../games';
 import SectionStatus from '../SectionStatus';
 import FollowTeamButton from '../ui/FollowTeamButton';
@@ -15,7 +17,7 @@ import { Competitions, NextMatch, Rivals, StatTiles, Streak } from './TeamStats'
 const NO_STATS = { record: { played: 0 }, maps: {}, streak: null, form: [], rivals: [], competitions: [], since: null };
 
 // The banner: logo, name, game, followers, the last 10 results and the current streak.
-function Banner({ team, onFollowers }) {
+function Banner({ team, onFollowers, hidden }) {
   const { game, name, logo, followers, stats } = team;
   const color = game ? gameStyle(game).color : 'var(--color-brand)';
   return (
@@ -30,11 +32,11 @@ function Banner({ team, onFollowers }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {game ? <GameTag game={game} /> : <p className="text-xs font-semibold uppercase tracking-widest text-brand">Team</p>}
-            <Streak streak={stats.streak} />
+            {!hidden && <Streak streak={stats.streak} />}
           </div>
           <h1 className="mt-1 break-words font-display text-3xl font-bold sm:text-4xl">{name}</h1>
           <p className="mt-1 text-sm text-muted">{followers} {followers === 1 ? 'follower' : 'followers'}</p>
-          {stats.form.length > 0 && (
+          {!hidden && stats.form.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-xs text-subtle">Form</span>
               <FormDots list={stats.form} />
@@ -50,11 +52,12 @@ function Banner({ team, onFollowers }) {
 function TeamView({ team, onFollowers }) {
   const { game, upcoming, results, stats } = team;
   const [next, ...later] = upcoming;
+  const hidden = useScoresHidden();
 
   return (
     <>
-      <Banner team={team} onFollowers={onFollowers} />
-      <StatTiles game={game} stats={stats} />
+      <Banner team={team} onFollowers={onFollowers} hidden={hidden} />
+      {hidden ? <SpoilerNote className="mt-6" /> : <StatTiles game={game} stats={stats} />}
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-10">
@@ -75,7 +78,7 @@ function TeamView({ team, onFollowers }) {
           </section>
         </div>
         <aside className="min-w-0 space-y-6">
-          {stats.rivals.length > 0 && <Rivals game={game} rivals={stats.rivals} />}
+          {!hidden && stats.rivals.length > 0 && <Rivals game={game} rivals={stats.rivals} />}
           {stats.competitions.length > 0 && <Competitions competitions={stats.competitions} />}
         </aside>
       </div>

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { GAME_OPTIONS, gameStyle } from '../games';
+import { officialArt } from '../gamehub/officialArt';
+import { discard } from '../images';
 import ImagePicker from '../ui/ImagePicker';
 import { saveProfile } from './profileApi';
 import SettingsCard from './SettingsCard';
@@ -16,6 +18,30 @@ const formFrom = (user) => ({
   avatar: user.profilePictureUrl ?? '',
   cover: user.coverPictureUrl ?? ''
 });
+
+// The official art of a game's page, and a button to go back to it after uploading other pictures.
+function OfficialArt({ game, form, onUse }) {
+  const art = officialArt(game);
+  if (!art) return null;
+  const own = Boolean(form.avatar || form.cover);
+  return (
+    <div className="rounded-xl border border-line bg-bg/40 p-4">
+      <div className="flex items-center gap-3">
+        <img src={art.profile} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+        <img src={art.wallpaper} alt="" className="hidden h-12 shrink-0 rounded-lg object-cover sm:block sm:aspect-video" />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">Official {game} art</p>
+          <p className="text-xs text-muted">From {art.from}, © {art.owner}. It is shown when this page has no picture of its own.</p>
+        </div>
+      </div>
+      {own ? (
+        <button type="button" onClick={onUse} className="btn btn-ghost btn-sm mt-3">Use the official pictures</button>
+      ) : (
+        <p className="mt-3 text-xs font-medium text-brand">This page shows the official pictures.</p>
+      )}
+    </div>
+  );
+}
 
 // The logged-in person's own profile.
 export default function ProfileSettings() {
@@ -73,8 +99,9 @@ export function ProfileForm({ user, path, onSaved, nameHint, game }) {
     >
       {game ? (
         <>
-          <ImagePicker id="cover" label="Wallpaper" shape="cover" hint="Shown behind the game's page and on its tile. Use a wide picture (about 1920 × 1080) from the game's official media kit." value={form.cover} onChange={(v) => set('cover', v)} />
-          <ImagePicker id="avatar" label="Logo" shape="avatar" maxSide={512} hint="The game's logo, best on a see-through background (PNG)." value={form.avatar} onChange={(v) => set('avatar', v)} />
+          <OfficialArt game={game} form={form} onUse={() => { discard(form.avatar); discard(form.cover); set('avatar', ''); set('cover', ''); }} />
+          <ImagePicker id="cover" label="Wallpaper" shape="cover" hint={`Shown behind the game's page and on its tile. Use a wide picture (about 1920 × 1080).${officialArt(game) ? ' Leave it empty to show the official art.' : ''}`} value={form.cover} onChange={(v) => set('cover', v)} />
+          <ImagePicker id="avatar" label="Picture" shape="avatar" maxSide={512} hint={`Shown next to the game's posts.${officialArt(game) ? ' Leave it empty to show the official art.' : ''} Please use artwork, not the game's logo: Riot Games does not allow its logos on fan sites.`} value={form.avatar} onChange={(v) => set('avatar', v)} />
         </>
       ) : (
         <>

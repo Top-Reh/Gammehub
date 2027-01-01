@@ -10,6 +10,7 @@ import CreateScheduleModal from './components/CreateScheduleModal';
 import MatchesTab from './admin/MatchesTab';
 import MembersTab from './admin/MembersTab';
 import CommentsTab from './admin/CommentsTab';
+import ReportsTab from './admin/ReportsTab';
 import PostActions from './admin/PostActions';
 import useFetch from '../useFetch';
 import usePaged from '../usePaged';
@@ -22,7 +23,7 @@ import { gameStyle } from '../games';
 import { useGames } from '../gamehub/useGames';
 import { GameBadge } from '../ui/GameTag';
 
-const TABS = ['Posts', 'Schedule', 'Matches', 'Members', 'Comments', 'Notifications'];
+const TABS = ['Posts', 'Schedule', 'Matches', 'Members', 'Reports', 'Comments', 'Notifications'];
 
 const EmptyState = ({ children }) => (
   <p className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-muted sm:col-span-2 lg:col-span-3">
@@ -206,7 +207,7 @@ export default function AdminProfile() {
         tabs={tabs}
         active={active}
         onChange={setActive}
-        counts={{ Posts: site?.posts ?? null, Schedule: streams.length, Notifications: unread || null }}
+        counts={{ Posts: site?.posts ?? null, Schedule: streams.length, Reports: site?.openReports || null, Notifications: unread || null }}
       />
 
       {active === 'Posts' && (
@@ -237,6 +238,7 @@ export default function AdminProfile() {
 
       {active === 'Matches' && <MatchesTab onChange={reloadSite} />}
       {active === 'Members' && <MembersTab onChange={reloadSite} />}
+      {active === 'Reports' && <ReportsTab onChange={reloadSite} />}
       {active === 'Comments' && <CommentsTab onChange={reloadSite} />}
       {active === 'Notifications' && <NotificationPanel />}
 

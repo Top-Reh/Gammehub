@@ -4,8 +4,9 @@ import { errorMessage } from './api';
 import { useAuth } from './auth/useAuth';
 import AuthLayout, { AuthLink } from './ui/AuthLayout';
 import useFetch from './useFetch';
+import { officialArt } from './gamehub/officialArt';
 
-const IMAGE = 'https://images.unsplash.com/photo-1732631486871-267980e49951?q=80&w=1200&auto=format&fit=crop';
+const IMAGE = officialArt('Valorant').wallpaper;
 
 function LoginPage() {
 

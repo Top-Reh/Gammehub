@@ -5,6 +5,7 @@ import SectionStatus from './SectionStatus';
 import GameChips from './ui/GameChips';
 import LoadMore from './ui/LoadMore';
 import GameGroups, { GroupSkeleton } from './match/GameGroups';
+import SpoilerNote from './match/SpoilerNote';
 import { ALL_GAMES, gameChips } from './games';
 
 const PER_GAME = 10;
@@ -47,6 +48,7 @@ export default function ResultsPage() {
         </p>
       </header>
 
+      <SpoilerNote className="mb-6" />
       {games.length > 2 && (
         <div className="sticky top-16 z-20 -mx-4 mb-8 bg-bg/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
           <GameChips games={games} active={game} onChange={choose} />

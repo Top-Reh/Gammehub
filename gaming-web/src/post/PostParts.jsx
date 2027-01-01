@@ -1,28 +1,28 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Avatar from '../Avatar';
+import { useAuth } from '../auth/useAuth';
+import { useAuthorPicture } from '../gamehub/useGames';
+import ReportButton from '../safety/ReportButton';
 import UserLink from '../ui/UserLink';
-import { BoltIcon, BookmarkIcon, CommentIcon, SendIcon, ShareIcon, TrashIcon, VerifiedIcon } from '../ui/Icons';
+import VerifiedTick from '../ui/VerifiedTick';
+import { BoltIcon, BookmarkIcon, CommentIcon, SendIcon, ShareIcon, TrashIcon } from '../ui/Icons';
 import { compactNumber, timeAgo } from '../format';
 import { postPath } from '../paths';
 
-// Avatar + name (with the verified tick) + time. Posts come from the games' accounts, so posts with an
-// account behind them are verified.
+// Avatar + name (with the verified tick) + time. Posts come from the games' accounts, which the
+// GamingWeb team runs, so posts with an account behind them get the tick.
 export function PostAuthor({ post, size = 'size-10' }) {
+  const picture = useAuthorPicture(post.author, post.thumbnail);
   return (
     <div className="flex min-w-0 items-center gap-3">
       <UserLink username={post.username} author={post.author} className="shrink-0" aria-label={`${post.username}'s profile`}>
-        <Avatar src={post.thumbnail} name={post.username} className={`${size} rounded-lg text-sm ring-1 ring-brand/40`} />
+        <Avatar src={picture} name={post.username} className={`${size} rounded-lg text-sm ring-1 ring-brand/40`} />
       </UserLink>
       <div className="min-w-0 leading-tight">
         <p className="flex items-center gap-1 text-sm">
           <UserLink username={post.username} author={post.author} className="truncate font-semibold">{post.username}</UserLink>
-          {post.author && (
-            <span title="Verified game account" className="text-brand">
-              <VerifiedIcon className="size-4" />
-              <span className="sr-only">Verified game account</span>
-            </span>
-          )}
+          {post.author && <VerifiedTick />}
         </p>
         <p className="mt-0.5 text-xs text-subtle">{timeAgo(post.postedTime)}{post.automatic && ' · Written automatically'}</p>
       </div>
@@ -97,7 +97,10 @@ export function ExpandableText({ text, lines = 'line-clamp-2', className = '' })
 }
 
 // One comment: avatar, name, time and text. `compact` is the smaller feed version.
-export function Comment({ comment, compact = false, onDelete }) {
+// With `postId`, anyone but its writer can report it.
+export function Comment({ comment, compact = false, onDelete, postId }) {
+  const { user } = useAuth();
+  const reportable = postId && comment.author && comment.author !== user?._id;
   return (
     <li className="group flex gap-3">
       <UserLink username={comment.username} author={comment.author} className="shrink-0" aria-label={`${comment.username}'s profile`}>
@@ -110,6 +113,17 @@ export function Comment({ comment, compact = false, onDelete }) {
         </p>
         <p className={`mt-0.5 break-words text-ink/90 ${compact ? 'line-clamp-2' : ''}`}>{comment.comment}</p>
       </div>
+      {reportable && (
+        <ReportButton
+          kind="comment"
+          target={{ post: postId, comment: comment._id }}
+          about={`${comment.username}: ${comment.comment}`}
+          label=""
+          icon
+          title={`Report ${comment.username}'s comment`}
+          className="self-start rounded-md p-1.5 text-subtle transition hover:bg-surface-2 hover:text-danger sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+        />
+      )}
       {onDelete && (
         <button
           type="button"

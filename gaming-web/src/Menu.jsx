@@ -12,8 +12,7 @@ const NAV = [
   { to: '/live', label: 'Live' },
   { to: '/schedule', label: 'Schedule' },
   { to: '/results', label: 'Results' },
-  { to: '/teams', label: 'Teams' },
-  { to: '/pickem', label: "Pick'em" }
+  { to: '/teams', label: 'Teams' }
 ];
 
 const navClass = ({ isActive }) =>
@@ -105,6 +104,7 @@ const Menu = () => {
                 {item.label}
               </NavLink>
             ))}
+            <NavLink to="/safety" className={navClass} onClick={close}>Safety center</NavLink>
             <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
               {user ? (
                 <>

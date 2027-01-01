@@ -98,6 +98,14 @@ describe('matches from PandaScore', () => {
     await Match.deleteOne({ externalId: '78' });
   });
 
+  it("keeps the league's logo and the event's tier, prize money and region", () => {
+    const cdn = 'https://cdn-api.pandascore.co/images/league/image/1';
+    const m = toMatch(theirs({ league: { name: 'MPL Indonesia', image_url: `${cdn}/mpl.png` }, tournament: { name: 'Playoffs', tier: 'S', prizepool: '300,000 United States Dollar', region: 'ASIA' } }));
+    assert.deepEqual([m.leagueLogo, m.tier, m.prizePool, m.region], [`${cdn}/thumb_mpl.png`, 's', '300,000 United States Dollar', 'ASIA']);
+    const odd = toMatch(theirs({ league: { name: 'X', image_url: 'javascript:alert(1)' }, tournament: { name: 'Groups', tier: { $gt: '' }, prizepool: 5, region: null } }));
+    assert.deepEqual([odd.leagueLogo, odd.tier, odd.prizePool, odd.region], ['', '', '', '']);
+  });
+
   it('keeps what an admin corrected and still updates the rest', async () => {
     const [m] = await results();
     // The dashboard form sends every field; only the changed one counts as corrected.

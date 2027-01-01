@@ -4,6 +4,7 @@ import { useAuth } from '../auth/useAuth';
 import { BellIcon, BoltIcon, CalendarIcon, CommentIcon, ImageIcon, PlayIcon, PlusIcon, ShieldIcon, TrophyIcon } from '../ui/Icons';
 import { formatWhen, timeAgo } from '../format';
 import { hasScore, winnerOf } from '../match/score';
+import { useScoresHidden } from '../match/spoilers';
 import { matchPath, postPath, profilePath, streamPath } from '../paths';
 import { follows } from '../team/following';
 
@@ -15,7 +16,9 @@ const Title = ({ children }) => <span className="font-medium">“{children}”</
 
 // A match as it is now: planned, being played, or its result.
 function MatchNews({ match: m }) {
-  const winner = winnerOf(m);
+  const hidden = useScoresHidden();
+  const winner = hidden ? null : winnerOf(m);
+  if (hidden && m.status === 'finished') return <><span className="font-semibold">{m.teamA} vs {m.teamB}</span> has ended. Open it to see the result</>;
   if (winner) {
     const [first, second] = winner === 'a' ? [m.teamA, m.teamB] : [m.teamB, m.teamA];
     return <><span className="font-semibold">{first}</span> beat {second} {Math.max(m.scoreA, m.scoreB)}–{Math.min(m.scoreA, m.scoreB)}</>;

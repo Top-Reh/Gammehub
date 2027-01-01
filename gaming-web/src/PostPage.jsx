@@ -66,7 +66,7 @@ function PostView({ post, onChange }) {
           <ul className="mt-6 space-y-5" aria-label="Comments">
             {/* newest first */}
             {[...comments].reverse().map((c) => (
-              <Comment key={c._id} comment={c} onDelete={actions.canDelete(c) ? () => actions.deleteComment(c._id) : undefined} />
+              <Comment key={c._id} comment={c} postId={post._id} onDelete={actions.canDelete(c) ? () => actions.deleteComment(c._id) : undefined} />
             ))}
           </ul>
         )}

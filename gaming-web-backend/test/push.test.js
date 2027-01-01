@@ -115,6 +115,33 @@ describe('what is sent to the phone', () => {
     assert.deepEqual(sent.map((x) => [x.message.title, x.message.body]), [['Mobile Legends is live', 'Grand finals watch party']]);
   });
 
+  it('keeps to the switches in Settings > Notifications, and hides scores for spoiler-free fans', async () => {
+    await as(other, 'put', '/teams/Mobile%20Legends/ONIC/follow');
+    assert.equal((await as(fan, 'put', '/me/preferences', { notify: { teamStart: false } })).status, 200);
+    assert.equal((await as(other, 'put', '/me/preferences', { hideScores: true })).status, 200);
+    await addPhone(fan, 1);
+    await addPhone(other, 2);
+    const match = theirs({ id: 902, status: 'running' });
+    await importMatches([match]);
+    await settle();
+    assert.deepEqual(sent.map((s) => [s.endpoint, s.message.title]), [[phone(2).endpoint, 'ONIC vs RRQ is live']], 'the fan switched match starts off');
+
+    sent = [];
+    await importMatches([{ ...match, status: 'finished', results: [{ team_id: 1, score: 3 }, { team_id: 2, score: 0 }] }]);
+    await settle();
+    const got = Object.fromEntries(sent.map((s) => [s.endpoint, s.message]));
+    assert.equal(got[phone(1).endpoint].title, 'ONIC beat RRQ 3–0');
+    assert.equal(got[phone(2).endpoint].title, 'ONIC vs RRQ has ended', 'no winner or score');
+    assert.doesNotMatch(got[phone(2).endpoint].body, /3|beat/);
+
+    // Bell lines follow the same switches.
+    const { default: Notification } = await import('../models/Notification.js');
+    const { _id } = await Match.findOne({ externalId: '902' });
+    assert.equal(await Notification.countDocuments({ match: _id, recipient: fan.user._id }), 1, 'only the result');
+    await as(fan, 'put', '/me/preferences', { notify: { teamStart: true } });
+    await as(other, 'delete', '/teams/Mobile%20Legends/ONIC/follow');
+  });
+
   it('forgets a phone the push service says is gone, and phones of a deleted account', async () => {
     await as(fan, 'put', '/push/subscription', { ...phone(1), endpoint: 'https://fcm.googleapis.com/fcm/send/gone' });
     await addPhone(fan, 2);

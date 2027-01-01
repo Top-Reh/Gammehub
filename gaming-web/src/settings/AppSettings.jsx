@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { errorMessage } from '../api';
+import { errorMessage, TOKEN_KEY } from '../api';
 import { install, permission, phoneSubscription, pushWorks, turnOffPush, turnOnPush } from '../app/pwa';
 import useInstall from '../app/useInstall';
 import useFetch from '../useFetch';
@@ -13,7 +13,8 @@ const Card = ({ title, children }) => (
 
 const HOW_TO_IPHONE = <>In Safari, tap <b className="text-ink">Share</b>, then <b className="text-ink">Add to Home Screen</b>.</>;
 
-function PhoneNotifications() {
+// On this phone or computer: turn phone notifications on or off.
+export function PhoneNotifications() {
   const { data, loading } = useFetch('/push', { initial: null });
   const { installed, iphone } = useInstall();
   const [on, setOn] = useState(null); // null until we know
@@ -57,7 +58,7 @@ function PhoneNotifications() {
 
   return (
     <Card title="Phone notifications">
-      <p>Get a notification when a team you follow goes live or has a result, and when a game you follow starts a stream. Everything else stays in the bell.</p>
+      <p>Get what you chose above as a notification on this phone or computer, even when GamingWeb is closed.</p>
       <p role="status" className="text-ink">{text}</p>
       {button}
       {error && <p role="alert" className="text-danger">{error}</p>}
@@ -83,12 +84,50 @@ function InstallApp() {
   );
 }
 
-// Settings > Notifications & app
+// Forgets what this browser keeps for GamingWeb (display settings, closed banners…), but not the login.
+function ThisDevice() {
+  const [asked, setAsked] = useState(false);
+  const clear = () => {
+    try {
+      for (const key of Object.keys(localStorage)) if (key !== TOKEN_KEY) localStorage.removeItem(key);
+      sessionStorage.clear();
+    } catch {
+      // storage is blocked: nothing was kept
+    }
+    window.location.reload();
+  };
+  return (
+    <Card title="This device">
+      <p>GamingWeb keeps a few small things in this browser: your login, your display settings and which banners you closed. It never keeps your password.</p>
+      {asked ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-ink">Forget this device's settings? You stay logged in.</span>
+          <button type="button" onClick={clear} className="btn btn-primary btn-sm">Yes, clear them</button>
+          <button type="button" onClick={() => setAsked(false)} className="btn btn-ghost btn-sm">Cancel</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAsked(true)} className="btn btn-ghost">Clear this device's settings</button>
+      )}
+    </Card>
+  );
+}
+
+function Updates() {
+  return (
+    <Card title="Updates">
+      <p>GamingWeb updates itself: there is nothing to download. If something looks old, reload the page.</p>
+      <button type="button" onClick={() => window.location.reload()} className="btn btn-ghost">Reload GamingWeb</button>
+    </Card>
+  );
+}
+
+// Settings > App
 export default function AppSettings() {
   return (
     <>
-      <PhoneNotifications />
       <InstallApp />
+      <ThisDevice />
+      <Updates />
     </>
   );
 }

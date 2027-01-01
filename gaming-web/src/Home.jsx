@@ -9,7 +9,8 @@ import PostFeed from './PostFeed'
 import SectionHeader from './ui/SectionHeader'
 import { mediaUrl } from './api'
 import { compactNumber, formatWhen } from './format'
-import { CalendarIcon, EyeIcon, TrophyIcon } from './ui/Icons'
+import { ArrowRightIcon, CalendarIcon, CheckIcon, EyeIcon, LockIcon, PlayIcon, ShieldIcon } from './ui/Icons'
+import SpoilerNote from './match/SpoilerNote'
 import { useAuth } from './auth/useAuth'
 import Countdown from './ui/Countdown'
 import GameTiles from './gamehub/GameTiles'
@@ -47,20 +48,50 @@ function NextUp({ matches }) {
 }
 
 // The top of the home page, after esports apps: the site's name, then a tile for every game.
+// The logo is only in the menu bar above.
 function SiteHeader() {
   return (
     <section aria-label="GamingWeb Esports" className="space-y-5">
-      <div className="flex items-center gap-4">
-        <svg viewBox="0 0 32 32" className="size-12 shrink-0 sm:size-14" aria-hidden="true">
-          <path d="M16 2 28.1 9v14L16 30 3.9 23V9Z" className="fill-brand" />
-          <path d="M13 11v10l8-5Z" className="fill-brand-ink" />
-        </svg>
-        <div className="min-w-0">
-          <p className="font-display text-2xl font-bold leading-tight sm:text-4xl">GamingWeb Esports</p>
-          <p className="text-sm text-muted sm:text-base">Esports matches, results, streams and predictions, all in one place.</p>
-        </div>
+      <div className="min-w-0">
+        <p className="font-display text-2xl font-bold leading-tight sm:text-4xl">GamingWeb Esports</p>
+        <p className="text-sm text-muted sm:text-base">Esports matches, results and official streams, all in one place.</p>
       </div>
       <GameTiles />
+    </section>
+  )
+}
+
+const PROMISES = [
+  [ShieldIcon, 'Free and safe', 'Nothing to buy. We never ask for your game account or its password.'],
+  [PlayIcon, 'Official streams', 'Watch links go straight to the official channels, and say where they lead.'],
+  [CheckIcon, 'Real results', 'Scores and schedules come from PandaScore and update on their own.'],
+  [LockIcon, 'Your data stays yours', 'No ads, no trackers. Passwords are stored scrambled.']
+]
+
+// Why people can trust the site, right under the hero.
+function TrustStrip() {
+  return (
+    <section aria-labelledby="trust" className="rounded-2xl border border-line bg-surface/80 p-5 backdrop-blur sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="trust" className="font-display text-sm font-bold uppercase tracking-widest">Safe, free and official</h2>
+        <Link to="/safety" className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+          Safety center <ArrowRightIcon className="size-4" />
+        </Link>
+      </div>
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {PROMISES.map(([icon, title, text]) => {
+          const Icon = icon
+          return (
+            <li key={title} className="flex gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand"><Icon className="size-5" /></span>
+              <span>
+                <span className="block text-sm font-semibold text-ink">{title}</span>
+                <span className="block text-xs text-muted">{text}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
@@ -140,9 +171,11 @@ const Home = () => {
     <div className="container-page space-y-16 py-8 sm:py-10">
       <SiteHeader />
       <Hero live={live} matches={matches} />
+      <TrustStrip />
 
       <StreamSection status="live" state={live} limit={4} link="/live" showCount hideEmpty />
 
+      <SpoilerNote className="-mb-10" />
       <div className="grid grid-cols-1 gap-10 empty:hidden lg:grid-cols-2 lg:[&>:only-child]:col-span-2">
         <MatchList title="Upcoming matches" initial={3} link="/schedule" hideEmpty />
         <LatestResults perGame={3} hideEmpty />
@@ -152,11 +185,6 @@ const Home = () => {
         <PostFeed />
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <StreamList status="upcoming" layout="list" limit={5} title="Coming up" link="/schedule" linkText="All" hideEmpty />
-          <Link to="/pickem" className="hud group block p-5">
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-brand"><TrophyIcon className="size-4" /> Pick'em</p>
-            <p className="mt-2 font-display text-lg font-semibold group-hover:text-brand">Who wins? Make your picks</p>
-            <p className="mt-1 text-sm text-muted">Guess the winners of upcoming matches, earn points and climb the leaderboard.</p>
-          </Link>
           {!user && (
             <div className="card p-5">
               <SectionHeader title="Join the community" as="h3" />

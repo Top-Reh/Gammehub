@@ -42,6 +42,20 @@
   }
 }
 
+/* Settings > Display (settings/display.js): text size, and less motion. Sizes are in rem,
+   so the whole page grows with the root font size. */
+html[data-text="small"] { font-size: 93.75%; }
+html[data-text="large"] { font-size: 112.5%; }
+html[data-text="larger"] { font-size: 125%; }
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Hide scrollbar but keep scrolling */
 .hide-scrollbar {
   -ms-overflow-style: none;

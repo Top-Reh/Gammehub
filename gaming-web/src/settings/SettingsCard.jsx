@@ -1,3 +1,16 @@
+// A box on the settings page without a save button: switches save as soon as they change.
+export function SettingsBox({ title, about, status, children }) {
+  return (
+    <section aria-label={title} className="hud p-5 sm:p-6">
+      <h2 className="font-display text-lg font-semibold">{title}</h2>
+      {about && <div className="mt-1 text-sm text-muted">{about}</div>}
+      {children && <div className="mt-3">{children}</div>}
+      {status?.error && <p role="alert" className="mt-3 text-sm text-danger">{status.error}</p>}
+      {status?.done && <p role="status" className="mt-3 text-sm text-brand">{status.done}</p>}
+    </section>
+  );
+}
+
 // One box on the settings page. It is a form: `onSubmit` runs on the button or Enter.
 export default function SettingsCard({ title, about, onSubmit, button, busy, disabled, error, done, danger = false, children }) {
   return (

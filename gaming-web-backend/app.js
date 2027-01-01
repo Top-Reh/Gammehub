@@ -14,7 +14,7 @@ import officialRoutes from './routes/official.js';
 import passwordRoutes from './routes/password.js';
 import teamRoutes from './routes/teams.js';
 import pushRoutes from './routes/push.js';
-import predictionRoutes from './routes/predictions.js';
+import reportRoutes from './routes/reports.js';
 import gameRoutes from './routes/games.js';
 import { updateStatus } from './services/autoUpdate.js';
 import { requireAdmin, requireAuth } from './middleware/auth.js';
@@ -34,7 +34,8 @@ export const DEFAULT_LIMITS = {
   images: { windowMs: MINUTE, limit: 1000 }, // viewing uploaded images
   upload: { windowMs: 10 * MINUTE, limit: 40 }, // profile saves and single image uploads
   password: { windowMs: 15 * MINUTE, limit: 10 }, // wrong "current password" on the settings page, or wrong reset links
-  forgot: { windowMs: 60 * MINUTE, limit: 5 } // asking for a "forgot password" email
+  forgot: { windowMs: 60 * MINUTE, limit: 5 }, // asking for a "forgot password" email
+  report: { windowMs: 60 * MINUTE, limit: 20 } // reports and "report a problem"
 };
 
 const limiter = ({ windowMs, limit }, message, extra = {}) =>
@@ -127,7 +128,7 @@ export function createApp({ corsOrigins = null, limits = {}, trustProxy = false 
   app.use('/streams', streamRoutes);
   app.use('/matches', matchRoutes);
   app.use('/teams', teamRoutes);
-  app.use('/predictions', predictionRoutes);
+  app.use('/reports', reportRoutes({ limiter: limiter(rate.report, 'Too many reports, please try again later') }));
   app.use('/games', gameRoutes);
   app.use('/users', userRoutes);
 

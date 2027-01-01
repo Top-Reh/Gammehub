@@ -1,8 +1,12 @@
 import { startTransition, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth/useAuth';
-import SettingsCard from './SettingsCard';
+import { formatLongDate, formatWhen, timeAgo } from '../format';
+import { DeviceIcon } from '../ui/Icons';
+import useFetch from '../useFetch';
+import StrengthMeter from '../password/StrengthMeter';
+import SettingsCard, { SettingsBox } from './SettingsCard';
 import useSave from './useSave';
 
 const Field = ({ id, label, value, onChange, hint, ...input }) => (
@@ -66,8 +70,29 @@ function DeleteAccount() {
   );
 }
 
+// Username, when the account was made, and what kind of account it is.
+function AccountInfo() {
+  const { user } = useAuth();
+  const kind = user.owner ? 'Owner' : user.usertype === 'admin' ? 'Admin' : 'Member';
+  const rows = [['Username', user.username], ['Account', kind], ['Member since', user.createdAt ? formatLongDate(user.createdAt) : '–']];
+  return (
+    <SettingsBox title="Your account">
+      <dl className="divide-y divide-line">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4 py-2.5 text-sm">
+            <dt className="text-muted">{label}</dt>
+            <dd className="min-w-0 truncate font-medium text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-xs text-muted">Change your name and pictures in <Link to="/settings/profile" className="text-brand hover:underline">Profile</Link>. Download your data in <Link to="/settings/privacy" className="text-brand hover:underline">Privacy</Link>.</p>
+    </SettingsBox>
+  );
+}
+
 export const AccountSettings = () => (
   <>
+    <AccountInfo />
     <EmailForm />
     <DeleteAccount />
   </>
@@ -95,7 +120,10 @@ function PasswordForm() {
       {/* lets password managers know which account this is */}
       <input type="text" name="username" autoComplete="username" value={user.username} readOnly hidden />
       <Field id="current-password" label="Current password" type="password" autoComplete="current-password" value={form.current} onChange={set('current')} />
-      <Field id="new-password" label="New password" type="password" autoComplete="new-password" hint="At least 8 characters." value={form.next} onChange={set('next')} />
+      <div>
+        <Field id="new-password" label="New password" type="password" autoComplete="new-password" hint="At least 8 characters. Don't reuse your game account's password." value={form.next} onChange={set('next')} />
+        <StrengthMeter password={form.next} username={user.username} email={user.email} />
+      </div>
       <Field id="repeat-password" label="Repeat new password" type="password" autoComplete="new-password" value={form.repeat} onChange={set('repeat')} />
     </SettingsCard>
   );
@@ -116,9 +144,64 @@ function Devices() {
   );
 }
 
+// The last sign-ins: which browser and when. Nothing else is kept about them.
+function RecentSignIns() {
+  const { data, loading, error, reload } = useFetch('/me/logins', { initial: null });
+  const logins = data?.logins ?? [];
+  return (
+    <SettingsBox
+      title="Recent sign-ins"
+      about="The last times someone logged in to your account. Don't recognise one? Change your password, then log out other devices."
+    >
+      {loading && !data ? (
+        <div role="status" aria-label="Loading sign-ins" className="skeleton h-24" />
+      ) : error ? (
+        <p role="alert" className="text-sm text-danger">{error} <button type="button" onClick={reload} className="font-semibold underline">Try again</button></p>
+      ) : logins.length === 0 ? (
+        <p className="text-sm text-muted">No sign-ins are recorded yet. They show here from your next log in.</p>
+      ) : (
+        <ul aria-label="Recent sign-ins" className="divide-y divide-line">
+          {logins.map((l, i) => (
+            <li key={`${l.at}-${i}`} className="flex items-center gap-3 py-2.5">
+              <DeviceIcon className="size-5 shrink-0 text-subtle" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-ink">{l.device}</span>
+                <span className="block text-xs text-muted" title={new Date(l.at).toLocaleString()}>{formatWhen(l.at)} · {timeAgo(l.at)}</span>
+              </span>
+              {i === 0 && <span className="chip">Latest</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </SettingsBox>
+  );
+}
+
+const TIPS = [
+  'Use a password only for GamingWeb, never the one of your game account or your email.',
+  'GamingWeb will never ask for your password in a message, comment or email.',
+  'Log in only at https://top-reh.github.io/Gammehub. Check the address first.',
+  'On a shared computer, log out when you are done.'
+];
+
+function SecurityTips() {
+  return (
+    <SettingsBox title="Stay safe">
+      <ul className="space-y-2 text-sm text-muted">
+        {TIPS.map((tip) => (
+          <li key={tip} className="flex gap-2"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" /> {tip}</li>
+        ))}
+      </ul>
+      <Link to="/safety" className="btn btn-ghost btn-sm mt-4">Safety center</Link>
+    </SettingsBox>
+  );
+}
+
 export const SecuritySettings = () => (
   <>
     <PasswordForm />
+    <RecentSignIns />
     <Devices />
+    <SecurityTips />
   </>
 );

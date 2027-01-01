@@ -15,7 +15,7 @@ const SECTIONS = [
         'anything illegal, sexual, or that shares someone else\'s private information',
         'content that pretends to be another person, team or organisation'
       ],
-      'GamingWeb may remove such content and block accounts that break these rules.'
+      'GamingWeb may remove such content and block accounts that break these rules. Use the flag next to a comment or on a profile to report it.'
     ]
   },
   {
@@ -28,7 +28,10 @@ const SECTIONS = [
   },
   {
     title: 'Names and logos',
-    body: ['Game names, team names and logos belong to their owners. GamingWeb is a fan site and is not part of, or endorsed by, Moonton, Riot Games, or any team or league.']
+    body: [
+      'Game names, team names, logos and game artwork belong to their owners. GamingWeb is a fan site and is not part of, or endorsed by, Moonton, Riot Games, or any team or league.',
+      'GamingWeb was created under Riot Games\' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.'
+    ]
   },
   {
     title: 'The service',
@@ -50,7 +53,7 @@ export default function TermsPage() {
     <LegalPage
       kicker="The rules"
       title="Terms of use"
-      updated="25 December 2026"
+      updated="1 January 2027"
       intro="Simple rules so GamingWeb stays a good place for every fan."
       sections={SECTIONS}
       other={{ path: '/privacy', label: 'privacy page' }}

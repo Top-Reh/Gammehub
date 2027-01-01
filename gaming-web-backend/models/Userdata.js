@@ -80,6 +80,22 @@ const userSchema = new mongoose.Schema({
   // Teams someone follows: the game, and the name exactly as it is written in that game's matches.
   // Teams such as Team Liquid play several games, and each of those is its own team here.
   teams: [{ _id: false, game: String, name: String }],
+  // Settings > Notifications: what someone is told about. A switch that was never turned off is on.
+  notify: {
+    type: new mongoose.Schema({ teamStart: Boolean, teamResult: Boolean, gamePosts: Boolean, gameStreams: Boolean }, { _id: false }),
+    default: undefined
+  },
+  // Spoiler-free: scores stay hidden on the site and in notifications until they ask to see them.
+  hideScores: Boolean,
+  // Others only see the name and picture.
+  privateProfile: Boolean,
+  // The last sign-ins, newest first: when, and which browser on which system ("Chrome on Windows").
+  // Never the internet address. Only the person themselves can see them (GET /me/logins).
+  logins: {
+    type: [{ _id: false, at: Date, device: String }],
+    default: undefined,
+    select: false
+  },
   // A "forgot password" link that was sent (services/passwordReset.js). Only a hash of its secret is kept.
   passwordReset: {
     type: new mongoose.Schema({ hash: String, expires: Date, sentAt: Date }, { _id: false }),
@@ -94,6 +110,7 @@ const userSchema = new mongoose.Schema({
       delete ret.password;
       delete ret.tokenVersion;
       delete ret.passwordReset;
+      delete ret.logins;
       if (ret.bot) ret.official = true;
       delete ret.bot;
       delete ret.__v;

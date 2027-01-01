@@ -19,9 +19,13 @@ router.get('/:username', async (req, res) => {
     return res.status(404).json({ message: 'User not found' });
   }
 
-  const user = await Userdata.findOne({ username }, 'username profilePictureUrl coverPictureUrl userBio favoriteGames following createdAt bot game');
+  const user = await Userdata.findOne({ username }, 'username profilePictureUrl coverPictureUrl userBio favoriteGames following createdAt bot game privateProfile');
   if (!user) {
     return res.status(404).json({ message: 'User not found' });
+  }
+  // A private profile (Settings > Privacy & data): only the name and picture.
+  if (user.privateProfile && !user.bot) {
+    return res.json({ _id: user._id, username: user.username, usertype: 'user', official: false, private: true, profilePictureUrl: user.profilePictureUrl || '' });
   }
 
   const [followers, posts] = await Promise.all([

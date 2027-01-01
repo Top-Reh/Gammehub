@@ -3,6 +3,7 @@ import Avatar from '../Avatar';
 import { matchPath } from '../paths';
 import { formatTime, formatWhen, timeAgo } from '../format';
 import { hasScore, winnerOf } from './score';
+import { hasSpoiler, useScoresHidden } from './spoilers';
 
 // One side of a row. `side` is 'a' (name then logo, right-aligned) or 'b'.
 function Side({ name, logo, side, state }) {
@@ -36,7 +37,14 @@ function Line({ name, logo, score, state, live }) {
 }
 
 // The middle of a row: "2 : 3" when there is a score, otherwise the start time.
-function Center({ match }) {
+function Center({ match, hidden }) {
+  if (hidden) {
+    return (
+      <span title="Scores are hidden (Settings > Notifications)" className="min-w-16 rounded-md border border-dashed border-line bg-bg px-2.5 py-1 text-center font-display text-sm font-semibold text-subtle">
+        ? : ?
+      </span>
+    );
+  }
   if (!hasScore(match)) {
     return (
       <span className="min-w-16 rounded-md border border-line bg-bg px-2.5 py-1 text-center font-display text-sm font-semibold tabular-nums">
@@ -77,9 +85,10 @@ function Meta({ match }) {
 
 // A match as one scoreboard row: ONIC [2 : 3] RRQ. Links to the match page.
 export default function MatchRow({ match }) {
-  const winner = winnerOf(match);
+  const hidden = useScoresHidden() && hasSpoiler(match);
+  const winner = hidden ? null : winnerOf(match);
   const stateOf = (team) => (!winner ? null : winner === team ? 'won' : 'lost');
-  const score = hasScore(match) ? `, ${match.scoreA}–${match.scoreB}` : '';
+  const score = hidden ? ', score hidden' : hasScore(match) ? `, ${match.scoreA}–${match.scoreB}` : '';
   const when = match.status === 'finished' ? 'final' : match.status === 'live' ? 'live now' : formatWhen(match.startTime);
 
   return (
@@ -92,13 +101,13 @@ export default function MatchRow({ match }) {
         <Meta match={match} />
         {/* phones: one team per line, score on the right */}
         <div className="space-y-1.5 sm:hidden">
-          <Line name={match.teamA} logo={match.teamALogo} score={match.scoreA} state={stateOf('a')} live={match.status === 'live'} />
-          <Line name={match.teamB} logo={match.teamBLogo} score={match.scoreB} state={stateOf('b')} live={match.status === 'live'} />
+          <Line name={match.teamA} logo={match.teamALogo} score={hidden ? null : match.scoreA} state={stateOf('a')} live={match.status === 'live'} />
+          <Line name={match.teamB} logo={match.teamBLogo} score={hidden ? null : match.scoreB} state={stateOf('b')} live={match.status === 'live'} />
         </div>
         {/* wider screens: ONIC [2 : 3] RRQ */}
         <div className="hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:grid">
           <Side name={match.teamA} logo={match.teamALogo} side="a" state={stateOf('a')} />
-          <Center match={match} />
+          <Center match={match} hidden={hidden} />
           <Side name={match.teamB} logo={match.teamBLogo} side="b" state={stateOf('b')} />
         </div>
       </Link>

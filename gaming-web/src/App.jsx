@@ -8,9 +8,14 @@ import InstallBanner from './app/InstallBanner'
 import GamesProvider from './gamehub/GamesProvider'
 import NotificationsProvider from './notifications/NotificationsProvider'
 import { AuthProvider } from './auth/AuthProvider'
+import { useAuth } from './auth/useAuth'
 import ProtectedRoute from './auth/ProtectedRoute'
 import Logo from './ui/Logo'
 import ScrollToTop from './ui/ScrollToTop'
+import { CheckIcon, ExternalIcon } from './ui/Icons'
+import ReportButton from './safety/ReportButton'
+import { SOURCE_CODE } from './safety/site'
+import { RIOT_NOTICE } from './gamehub/officialArt'
 import { BASE_PATH } from './paths'
 
 // Pages other than the home page are downloaded the first time they are opened, so the first visit stays light.
@@ -32,13 +37,14 @@ const OldTeamPage = lazyPage(() => import('./team/OldTeamPage'))
 const PrivacyPage = lazyPage(() => import('./legal/PrivacyPage'))
 const TermsPage = lazyPage(() => import('./legal/TermsPage'))
 const TeamsPage = lazyPage(() => import('./team/TeamsPage'))
-const PickemPage = lazyPage(() => import('./pickem/PickemPage'))
 const GamePage = lazyPage(() => import('./gamehub/GamePage'))
 const GamesPage = lazyPage(() => import('./gamehub/GamesPage'))
 const ForgotPasswordPage = lazyPage(() => import('./password/ForgotPasswordPage'))
 const ResetPasswordPage = lazyPage(() => import('./password/ResetPasswordPage'))
 const SettingsPage = lazyPage(() => import('./settings/SettingsPage'))
 const NotificationsPage = lazyPage(() => import('./notifications/NotificationsPage'))
+const SafetyPage = lazyPage(() => import('./safety/SafetyPage'))
+const AboutPage = lazyPage(() => import('./safety/AboutPage'))
 
 // Shown for the moment a page's code is downloading.
 function PageLoading() {
@@ -50,23 +56,75 @@ function PageLoading() {
   )
 }
 
+const FooterColumn = ({ title, children }) => (
+  <div>
+    <h2 className="font-display text-xs font-bold uppercase tracking-widest text-ink">{title}</h2>
+    <ul className="mt-3 space-y-2">{children}</ul>
+  </div>
+)
+
+const FooterLink = ({ to, children }) => (
+  <li><Link to={to} className="hover:text-ink">{children}</Link></li>
+)
+
+const PROMISES = ['Free, nothing to buy', 'No ads or trackers', 'Never asks for your game password']
+
+// Links, what GamingWeb promises, and who owns what: it is a fan site, not the game makers'.
 function Footer() {
+  const { user } = useAuth()
+  const year = new Date().getFullYear()
   return (
-    <footer className="mt-16 border-t border-line">
-      <div className="container-page flex flex-col items-center justify-between gap-4 py-8 text-sm text-muted lg:flex-row">
-        <Logo />
-        <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
-          <Link to="/games" className="hover:text-ink">Games</Link>
-          <Link to="/live" className="hover:text-ink">Live</Link>
-          <Link to="/schedule" className="hover:text-ink">Schedule</Link>
-          <Link to="/results" className="hover:text-ink">Results</Link>
-          <Link to="/teams" className="hover:text-ink">Teams</Link>
-          <Link to="/pickem" className="hover:text-ink">Pick'em</Link>
-          <Link to="/signup" className="hover:text-ink">Join</Link>
-          <Link to="/privacy" className="hover:text-ink">Privacy</Link>
-          <Link to="/terms" className="hover:text-ink">Terms</Link>
+    <footer className="mt-16 border-t border-line bg-surface/40">
+      <div className="container-page grid gap-10 py-10 text-sm text-muted md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div>
+          <Logo />
+          <p className="mt-3 max-w-xs">Esports schedules, results, team stats and official streams, free for every fan.</p>
+          <ul className="mt-4 space-y-1.5">
+            {PROMISES.map((p) => (
+              <li key={p} className="flex items-center gap-2 text-xs text-ink/80"><CheckIcon className="size-3.5 shrink-0 text-brand" /> {p}</li>
+            ))}
+          </ul>
+        </div>
+        <nav aria-label="Explore">
+          <FooterColumn title="Explore">
+            <FooterLink to="/games">Games</FooterLink>
+            <FooterLink to="/live">Live</FooterLink>
+            <FooterLink to="/schedule">Schedule</FooterLink>
+            <FooterLink to="/results">Results</FooterLink>
+            <FooterLink to="/teams">Teams</FooterLink>
+          </FooterColumn>
         </nav>
-        <p>© 2026 Top Reh. All rights reserved.</p>
+        <nav aria-label="Help and safety">
+          <FooterColumn title="Help & safety">
+            <FooterLink to="/safety">Safety center</FooterLink>
+            <li><ReportButton kind="problem" label="Report a problem" className="hover:text-ink" /></li>
+            <FooterLink to="/settings">Settings</FooterLink>
+            {!user && <FooterLink to="/signup">Create account</FooterLink>}
+          </FooterColumn>
+        </nav>
+        <nav aria-label="About">
+          <FooterColumn title="About">
+            <FooterLink to="/about">About GamingWeb</FooterLink>
+            <FooterLink to="/privacy">Privacy</FooterLink>
+            <FooterLink to="/terms">Terms</FooterLink>
+            <li>
+              <a href={SOURCE_CODE} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-ink">
+                Code on GitHub <ExternalIcon className="size-3.5" />
+              </a>
+            </li>
+          </FooterColumn>
+        </nav>
+      </div>
+      <div className="border-t border-line">
+        <div className="container-page space-y-2 py-6 text-xs text-subtle">
+          <p>
+            GamingWeb is an independent fan site. It is not run by, or connected to, Moonton, Riot Games or any team or league.
+            Game names, team names and logos belong to their owners. Game artwork © Moonton and © Riot Games, from their official websites.
+            Match data from <a href="https://pandascore.co" target="_blank" rel="noopener noreferrer" className="hover:text-ink">PandaScore</a>.
+          </p>
+          <p>{RIOT_NOTICE}</p>
+          <p>© {year > 2026 ? `2026–${year}` : 2026} Top Reh.</p>
+        </div>
       </div>
     </footer>
   )
@@ -90,7 +148,7 @@ function App() {
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/results" element={<ResultsPage />} />
             <Route path="/teams" element={<TeamsPage />} />
-            <Route path="/pickem" element={<PickemPage />} />
+            <Route path="/pickem" element={<Navigate to="/schedule" replace />} /> {/* Pick'em was removed */}
             <Route path="/games" element={<GamesPage />} />
             <Route path="/games/:game" element={<GamePage />} />
             <Route path="/admin/games/:game" element={<ProtectedRoute adminOnly><ManageGame /></ProtectedRoute>} />
@@ -98,6 +156,8 @@ function App() {
             <Route path="/teams/:name" element={<OldTeamPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
+            <Route path="/safety" element={<SafetyPage />} />
+            <Route path="/about" element={<AboutPage />} />
             <Route path="/user" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminProfile /></ProtectedRoute>} />
             <Route path="/admin/official" element={<ProtectedRoute adminOnly><ManageGame /></ProtectedRoute>} />

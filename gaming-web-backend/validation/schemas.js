@@ -263,19 +263,39 @@ export const resultsQuerySchema = z.object({
   limit: pageLimit(100, 60)
 });
 
-// --- pick'em
-// PUT /predictions/:matchId
-export const pickSchema = z.object({ pick: z.enum(['a', 'b'], { error: 'Pick a or b' }) });
+// --- settings
+// PUT /me/preferences — only the switches that are sent change.
+const onOff = (label) => z.boolean({ error: `${label} must be true or false` }).optional();
+export const preferencesSchema = z
+  .strictObject(
+    {
+      // What someone hears about: their teams' matches starting and ending, and the games' posts and streams.
+      notify: z
+        .strictObject(
+          { teamStart: onOff('Match starts'), teamResult: onOff('Results'), gamePosts: onOff('New posts'), gameStreams: onOff('Streams') },
+          { error: 'Notify must be a list of switches' }
+        )
+        .optional(),
+      hideScores: onOff('Hide scores'),
+      privateProfile: onOff('Private profile')
+    },
+    { error: 'Unknown setting' }
+  )
+  .refine((v) => Object.values(v).some((x) => x !== undefined), 'Nothing to update');
 
-// GET /predictions?matches=id,id,...
-export const crowdQuerySchema = z.object({
-  matches: str('Matches')
-    .transform((v) => [...new Set(v.split(',').map((s) => s.trim()).filter(Boolean))])
-    .refine((ids) => ids.length > 0 && ids.length <= 100, 'Give 1 to 100 match ids')
-    .refine((ids) => ids.every((id) => mongoose.isValidObjectId(id) && /^[a-f0-9]{24}$/i.test(id)), 'Invalid match id')
+// --- reports: a comment or a person someone thinks is a scam, or a problem with the site.
+export const REPORT_REASONS = ['scam', 'spam', 'rude', 'other'];
+const reason = z.enum(REPORT_REASONS, { error: 'Choose why you are reporting this' });
+export const reportSchema = z.discriminatedUnion(
+  'kind',
+  [
+    z.object({ kind: z.literal('comment'), post: objectId('Post id'), comment: objectId('Comment id'), reason, message: optionalText('Message', 500) }),
+    z.object({ kind: z.literal('user'), user: objectId('User id'), reason, message: optionalText('Message', 500) }),
+    z.object({ kind: z.literal('problem'), message: requiredText('Message', 1000), page: optionalText('Page', 300) })
+  ],
+  { error: 'Choose what you are reporting' }
+);
+export const reportsQuerySchema = z.object({
+  status: z.enum(['open', 'done'], { error: 'Status must be open or done' }).optional().default('open')
 });
-
-// GET /predictions/leaderboard
-export const leaderboardQuerySchema = z.object({
-  period: z.enum(['month', 'all'], { error: 'Period must be month or all' }).optional().default('month')
-});
+export const updateReportSchema = z.object({ status: z.enum(['open', 'done'], { error: 'Status must be open or done' }) });

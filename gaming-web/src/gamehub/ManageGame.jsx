@@ -15,10 +15,12 @@ import Tabs from '../profile/components/Tabs';
 import SectionStatus from '../SectionStatus';
 import { ProfileForm } from '../settings/ProfileSettings';
 import { GameBadge } from '../ui/GameTag';
-import { CalendarIcon, PlusIcon, VerifiedIcon } from '../ui/Icons';
+import { CalendarIcon, PlusIcon } from '../ui/Icons';
+import VerifiedTick from '../ui/VerifiedTick';
 import useFetch from '../useFetch';
 import usePaged from '../usePaged';
 import LoadMore from '../ui/LoadMore';
+import { officialArt, withOfficialArt } from './officialArt';
 import { gamePath, useGames } from './useGames';
 import Wallpaper from './Wallpaper';
 
@@ -78,8 +80,9 @@ function Dashboard({ game }) {
 }
 
 // The account's banner, like its public page, with the owner's buttons.
-function Banner({ game, account, children }) {
+function Banner({ game, account: saved, children }) {
   const { color } = gameStyle(game);
+  const { account } = withOfficialArt({ game, account: saved });
   return (
     <section className="overflow-hidden rounded-3xl border border-line bg-surface/70 backdrop-blur" style={{ '--game': color }}>
       <div className="relative h-28 overflow-hidden sm:h-40">
@@ -104,10 +107,7 @@ function Banner({ game, account, children }) {
             <p className="text-xs font-semibold uppercase tracking-widest text-[var(--game)]">Manage</p>
             <h1 className="flex items-center gap-2 font-display text-2xl font-bold sm:text-3xl">
               {game}
-              <span title="Verified game account" className="shrink-0 text-brand">
-                <VerifiedIcon className="size-5" />
-                <span className="sr-only">Verified game account</span>
-              </span>
+              <VerifiedTick className="size-5" />
             </h1>
           </div>
         </div>
@@ -126,7 +126,7 @@ function Account({ game, path, data, setData, reload }) {
   const [error, setError] = useState('');
   const posts = usePaged('/posts', { params: { author: account._id }, limit: 12, timeField: 'postedTime' });
   const onRead = useCallback((unread) => setData((d) => ({ ...d, unread })), [setData]);
-  const missing = [!account.profilePictureUrl && 'logo', !account.coverPictureUrl && 'wallpaper'].filter(Boolean);
+  const missing = officialArt(game) ? [] : [!account.profilePictureUrl && 'picture', !account.coverPictureUrl && 'wallpaper'].filter(Boolean);
 
   const refresh = () => {
     posts.restart();

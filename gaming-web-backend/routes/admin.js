@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import Match, { VISIBLE } from '../models/Match.js';
 import Post from '../models/Post.js';
+import Report from '../models/Report.js';
 import Stream from '../models/Stream.js';
 import Userdata from '../models/Userdata.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
@@ -11,7 +12,7 @@ import { dailyPostState, switchDailyPost } from '../services/dailyPost.js';
 import { endForgottenStreams } from '../services/freshness.js';
 import { notifyAdminDecision } from '../services/notifications.js';
 import { isOwner, requireOwner } from '../services/official.js';
-import { adminUpdateUserSchema, adminUsersQuerySchema, dailyPostSchema } from '../validation/schemas.js';
+import { adminUpdateUserSchema, adminUsersQuerySchema, dailyPostSchema, reportsQuerySchema, updateReportSchema } from '../validation/schemas.js';
 
 const router = Router();
 const PAGE_SIZE = 20;
@@ -31,7 +32,7 @@ router.param('id', (req, res, next, id) => {
 // GET /admin/stats — numbers for the whole site.
 router.get('/stats', async (req, res) => {
   await endForgottenStreams();
-  const [members, newMembers, posts, totals, live, upcomingMatches, finishedMatches] = await Promise.all([
+  const [members, newMembers, posts, totals, live, upcomingMatches, finishedMatches, openReports] = await Promise.all([
     Userdata.countDocuments({ bot: { $ne: true } }),
     Userdata.countDocuments({ bot: { $ne: true }, createdAt: { $gte: new Date(Date.now() - WEEK) } }),
     Post.countDocuments(),
@@ -40,10 +41,31 @@ router.get('/stats', async (req, res) => {
     ]),
     Stream.countDocuments({ status: 'live' }),
     Match.countDocuments({ ...VISIBLE, status: { $ne: 'finished' } }),
-    Match.countDocuments({ ...VISIBLE, status: 'finished' })
+    Match.countDocuments({ ...VISIBLE, status: 'finished' }),
+    Report.countDocuments({ status: 'open' })
   ]);
   const { likes = 0, comments = 0 } = totals[0] ?? {};
-  res.json({ members, newMembers, posts, likes, comments, live, upcomingMatches, finishedMatches });
+  res.json({ members, newMembers, posts, likes, comments, live, upcomingMatches, finishedMatches, openReports });
+});
+
+// GET /admin/reports?status=open|done — what people reported, newest first (routes/reports.js).
+router.get('/reports', validate({ query: reportsQuerySchema }), async (req, res) => {
+  const reports = await Report.find({ status: req.valid.query.status })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(100)
+    .populate('reporter', 'username')
+    .populate('user', 'username profilePictureUrl banned')
+    .populate('post', 'caption')
+    .lean();
+  res.set('Cache-Control', 'no-store').json(reports);
+});
+
+// PATCH /admin/reports/:reportId { status } — done once it is dealt with, or open again.
+router.patch('/reports/:reportId', validate({ body: updateReportSchema }), async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.reportId)) return res.status(400).json({ message: 'Invalid report id' });
+  const report = await Report.findByIdAndUpdate(req.params.reportId, { status: req.valid.body.status }, { returnDocument: 'after' });
+  if (!report) return res.status(404).json({ message: 'Report not found' });
+  res.json(report);
 });
 
 // GET /admin/daily-post, PATCH /admin/daily-post { on } — the post each game's account writes every day. Owner only.

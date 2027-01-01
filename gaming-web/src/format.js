@@ -1,4 +1,5 @@
 // Small display helpers shared across pages.
+import { displaySettings } from './settings/display';
 
 export function timeAgo(iso) {
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -17,7 +18,14 @@ export const compactNumber = (n) =>
 
 export const formatDay = (iso) => new Date(iso).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 
-export const formatTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+// The clock chosen in Settings > Display: the device's own, 12-hour (7:00 PM) or 24-hour (19:00).
+export const clockOptions = () => ({ 12: { hour12: true }, 24: { hourCycle: 'h23' } })[displaySettings().clock] ?? {};
+
+export const formatTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', ...clockOptions() });
+
+// "GMT+6:30": the viewer's time zone, so times are never a guess.
+export const timeZoneName = (iso = new Date().toISOString()) =>
+  new Intl.DateTimeFormat([], { timeZoneName: 'short' }).formatToParts(new Date(iso)).find((p) => p.type === 'timeZoneName')?.value ?? '';
 
 // "Today 19:00", "Tomorrow 19:00", or "Wed, Dec 10 19:00"
 export function formatWhen(iso) {

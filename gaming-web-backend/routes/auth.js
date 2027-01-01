@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import Userdata from '../models/Userdata.js';
 import { signToken } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { duplicateField, loadProfile } from '../services/accounts.js';
+import { duplicateField, loadProfile, recordLogin } from '../services/accounts.js';
 import { isReservedName } from '../services/official.js';
 import { loginSchema, signupSchema } from '../validation/schemas.js';
 
@@ -38,6 +38,7 @@ export default function authRoutes({ login: loginLimiter, signup: signupLimiter 
       throw error;
     }
 
+    await recordLogin(newUser._id, req.get('user-agent'));
     res.status(201).json({ token: signToken(newUser), user: newUser });
   });
 
@@ -54,6 +55,7 @@ export default function authRoutes({ login: loginLimiter, signup: signupLimiter 
       return res.status(403).json({ message: 'This account has been suspended' });
     }
 
+    await recordLogin(user._id, req.get('user-agent'));
     res.json({ token: signToken(user), user: await loadProfile(user._id) });
   });
 

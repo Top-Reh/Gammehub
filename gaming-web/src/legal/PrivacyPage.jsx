@@ -9,7 +9,10 @@ const SECTIONS = [
     body: [[
       <>{b('Your account:')} username, email address and password. The password is stored only in a scrambled form that can't be turned back into the password.</>,
       <>{b('Your profile:')} pictures, bio and favourite games, if you add them.</>,
-      <>{b('What you do here:')} the games and teams you follow, posts you like or save, your comments and your Pick'em picks.</>,
+      <>{b('What you do here:')} the games and teams you follow, posts you like or save, and your comments.</>,
+      <>{b('Your settings:')} which notifications you want, whether scores are hidden, and whether your profile is private.</>,
+      <>{b('Sign-ins:')} the time and the kind of browser and system (for example "Chrome on Android") of your last 10 logins, so you can spot one that wasn't you. Nothing else about the device.</>,
+      <>{b('Reports:')} if you report a comment, a profile or a problem, what you wrote and a copy of the reported comment.</>,
       <>{b('Phone notifications:')} if you turn them on, an address from your browser's push service so we can send them.</>,
       <>{b('Technical data:')} your IP address passes through our server for a short time, to stop abuse such as too many login attempts.</>
     ]]
@@ -17,8 +20,9 @@ const SECTIONS = [
   {
     title: 'What other people can see',
     body: [
-      'Your username, profile pictures, bio, favourite games, the games and teams you follow, and your comments are public.',
-      'Your email address, the teams you follow, your saved posts and your notifications are private.'
+      'Your username, profile pictures, bio, favourite games, the games you follow, and your comments are public.',
+      'With a private profile (Settings > Privacy), only your username, picture and comments are shown.',
+      'Your email address, the teams you follow, your saved posts, your notifications, your settings, your sign-ins and your reports are private. The person you report is never told who reported them.'
     ]
   },
   {
@@ -46,14 +50,15 @@ const SECTIONS = [
   },
   {
     title: 'Your browser',
-    body: ['We keep your login in your browser\'s storage so you stay logged in, plus small settings such as a closed banner. Logging out removes the login.']
+    body: ['We keep your login in your browser\'s storage so you stay logged in, plus small settings such as the clock and text size you chose and a closed banner. Logging out removes the login, and Settings > App clears the rest.']
   },
   {
     title: 'Your choices',
     body: [[
       <>Change your profile and email in <Link to="/settings" className="text-brand hover:underline">Settings</Link>.</>,
-      'Turn phone notifications off in Settings > Notifications & app, or in your browser.',
-      <>Delete your account in Settings &gt; Account. This removes your account, likes, comments, notifications and phones. Posts on the games' pages stay.</>
+      'Choose what you are told about, and turn phone notifications off, in Settings > Notifications, or in your browser.',
+      'Download everything we keep about you in Settings > Privacy.',
+      <>Delete your account in Settings &gt; Account. This removes your account, likes, comments, notifications, phones, sign-ins and the problems you reported. Reports you made about others stay, without your name. Posts on the games' pages stay.</>
     ]]
   },
   {
@@ -72,7 +77,7 @@ export default function PrivacyPage() {
     <LegalPage
       kicker="Your data"
       title="Privacy"
-      updated="25 December 2026"
+      updated="1 January 2027"
       intro="GamingWeb keeps as little about you as it can, and only to run the site. Here is all of it, in plain words."
       sections={SECTIONS}
       other={{ path: '/terms', label: 'terms of use' }}

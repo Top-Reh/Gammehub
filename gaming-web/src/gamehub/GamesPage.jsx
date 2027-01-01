@@ -13,7 +13,7 @@ export default function GamesPage() {
       <header>
         <p className="text-sm font-medium text-brand">Esports</p>
         <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Games</h1>
-        <p className="mt-2 max-w-xl text-muted">Pick a game for its matches, results, tournaments, teams, Pick'em and streams.</p>
+        <p className="mt-2 max-w-xl text-muted">Pick a game for its matches, results, tournaments, teams and streams.</p>
       </header>
       <GameTiles title="Select game" />
       <ul aria-label="All games" className="grid grid-cols-1 gap-3 md:grid-cols-3">

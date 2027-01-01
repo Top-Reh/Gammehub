@@ -1,6 +1,6 @@
 # Gaming Web
 
-Esports community site: live streams, match schedules, posts, Pick'em, and a page for each game.
+Esports community site: live streams, match schedules and results, where to watch, team stats, posts, and a page for each game.
 
 - `gaming-web/` – React 19 + Vite + Tailwind frontend
 - `gaming-web-backend/` – Express 5 + MongoDB (Mongoose) API
@@ -43,15 +43,21 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
 ## Accounts
 
 - Sign up at `/signup`. Every new account is a normal `user`.
-- Everyone can change their name, photos, bio, email and password at `/settings`.
+- Everyone has `/settings`: profile, account (email, delete), security (password with a strength meter, the last 10
+  sign-ins with browser and system only, log out other devices), notifications (which news, "Hide scores" for no
+  spoilers, phone notifications), display (clock, text size, less motion, data saver: kept on the device only), privacy
+  (private profile, download my data as a file), following, the app, and help & safety. On phones `/settings` is the list
+  of sections.
 - **Game accounts:** each game (Mobile Legends, Valorant, League of Legends) has one account, named just after the game.
   It is what people follow, and every post and stream comes from one of them. Its public page is `/games/<game>`
-  (banner, matches, results, tournaments, teams, Pick'em, posts, streams); `/games` and the home page show the game
+  (banner, matches, results, tournaments, teams, posts, streams); `/games` and the home page show the game
   tiles. Member accounts can't be followed, and nobody can sign up with a game's name.
 - **The owner** runs the site and all game accounts from `/admin` (hidden: their own profile shows no posts). Under
-  Dashboard → a game (`/admin/games/<game>`) they post as it, schedule its streams, see its activity, and upload its
-  logo and wallpaper (the picture behind its page and tile; until then it gets a dark design in the game's colour).
-  Use pictures you may use, e.g. from the game's official media kit. When the backend starts it turns the old GamingWeb
+  Dashboard → a game (`/admin/games/<game>`) they post as it, schedule its streams, see its activity, and change its
+  picture and wallpaper. Without their own pictures, the three games show official artwork from the game makers' websites
+  (`gaming-web/public/games`, `src/gamehub/officialArt.js`); "Use the official pictures" in Page settings goes back to
+  it. Artwork only, never logos: Riot Games' fan-content rules don't allow its logos, and ask for the notice that is in
+  the footer. Reports of comments, profiles and problems are in Dashboard → Reports. When the backend starts it turns the old GamingWeb
   account into the Mobile Legends account and moves posts, streams and follows of admins to the game accounts.
 - To make the owner (needed for `/admin`):
 
@@ -75,23 +81,28 @@ The frontend calls `http://localhost:3000` by default. To use another backend, c
 - **Following a team** (on `/teams` or a match page) gives one notification per match, which changes from planned to live to
   the result. A team belongs to a game: Team Liquid in Valorant and in League of Legends are two teams. Follows made
   before there were other games are moved to Mobile Legends when the backend starts.
-- **Phone notifications** (Settings > Notifications & app) arrive even when the site is closed, but only for news that
+- **Phone notifications** (Settings > Notifications) arrive even when the site is closed, but only for news that
   can't wait: a followed team goes live or has a result, or a followed game goes live. Everything else stays in the bell.
+  The switches in Settings > Notifications count for both; people who hide scores get "A vs B has ended" without the result.
   To switch them on, run `npm run push-keys` in `gaming-web-backend`: it adds `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` to
   `.env` without printing them. Copy both to the host. Keep the private one secret, and keep the same pair: new keys
   stop every phone that signed up before. Logging out, resetting the password and deleting the account stop them too.
   On iPhones they work once the site is added to the Home Screen (iOS 16.4 or newer).
 - **The app:** the site can be installed on a phone or computer (`public/manifest.webmanifest`, `public/sw.js`). Phones see
-  a small "Get the app" card at the bottom; Settings > Notifications & app has the button too.
-- **Pick'em** (`/pickem`, and on every match page): people guess who wins a match, and can change their guess until it
-  starts. Every right pick is 1 point. The leaderboard counts this month (UTC) or all time; draws, canceled and deleted
-  matches count for nobody, and a corrected score corrects the points. The owner can play but is not ranked, because they
-  can enter results. Suspended accounts are left out.
-- **Match pages** show the score, who won each game or map and how long it took (hidden when an admin corrected the
-  score so they no longer add up), each team's recent form and head to head, all worked out from the matches on the site.
-- **Share pictures:** the Share button on a match page and "Share my rank" on the leaderboard draw a 1080 × 1350 picture
-  in the browser (`src/share/cards.js`). Phones open their own share menu (Instagram, WhatsApp, TikTok...); computers
-  save the picture. Nothing extra runs on the server.
+  a small "Get the app" card at the bottom; Settings > App has the button too.
+- **Match pages** show the score, the league's logo, tier, prize pool and region, who won each game or map and how long
+  it took (hidden when an admin corrected the score so they no longer add up), a team comparison (win rate, record, games
+  won, streak), each team's recent form and head to head, all worked out from the matches on the site. "Where to watch"
+  lists the official broadcast first (or the replay, after the match), other streams marked as not official, highlights
+  on the official YouTube channel, and the official website. When PandaScore lists no official stream, it offers the
+  game's or league's official channels, checked by hand (`src/match/watchGuide.js`). Upcoming matches can be added to
+  Google Calendar or any calendar app (.ics). (Pick'em was removed in January 2027; `/pickem` opens the schedule.)
+- **Share pictures:** the Share button on a match page draws a 1080 × 1350 picture in the browser
+  (`src/share/cards.js`). Phones open their own share menu (Instagram, WhatsApp, TikTok...); computers save the picture.
+  Nothing extra runs on the server.
+- **Safety:** `/safety` (Safety center: promises, how to spot a scam, the real address, what to do) and `/about` (who
+  makes the site, where data, streams and artwork come from). Everyone can report a comment, a profile or a problem with
+  the site (`POST /reports`); only admins see reports. Login and sign-up show the real address.
 - **Privacy and terms** are at `/privacy` and `/terms`; sign-up says that accounts are for people aged 13 and older.
 
 Usernames are 3–30 letters, numbers, `.`, `_` or `-`; passwords are 8 characters to 72 bytes.
@@ -112,7 +123,8 @@ screen, and every page except the home page downloads its code the first time it
 - **Headers:** `helmet` sets standard security headers.
 - **CORS:** only the sites in `CORS_ORIGINS` can call the API from a browser (any localhost port when unset).
 - **Rate limits per IP:** 300 requests/minute overall, 10 failed logins per 15 minutes,
-  5 signups per hour, 40 uploads per 10 minutes, 10 wrong current passwords per 15 minutes, 5 "forgot password" emails per hour. Limits are set in `DEFAULT_LIMITS` in `gaming-web-backend/app.js`.
+  5 signups per hour, 40 uploads per 10 minutes, 10 wrong current passwords per 15 minutes, 5 "forgot password" emails per hour,
+  20 reports per hour. Limits are set in `DEFAULT_LIMITS` in `gaming-web-backend/app.js`.
   Behind a proxy, set `TRUST_PROXY=1` or every visitor shares one limit.
 - **Validation:** every request body and query is checked with zod schemas
   (`gaming-web-backend/validation/schemas.js`). Errors are returned as
@@ -160,16 +172,15 @@ Don't load demo data into a database used by a public site: the demo password is
 | GET | `/push` | – | `{ publicKey }` for phone notifications; `''` when they are off on this server |
 | PUT | `/push/subscription` | Bearer | `{ endpoint, keys: { p256dh, auth } }` from the browser. Only push services of browser makers are accepted |
 | DELETE | `/push/subscription` | Bearer | `{ endpoint }`: this phone stops getting phone notifications |
-| GET | `/predictions?matches=id,id` | optional | `{ [matchId]: { a, b, mine } }`: how many picked each team, and your pick. 1–100 ids |
-| GET | `/predictions/leaderboard?period=month\|all` | optional | `{ period, from, people, rows: [{ rank, user, points, picks }], me }`: the top 50 and your own place |
-| GET | `/predictions/mine` | Bearer | `{ points, picks, open, items: [{ match, pick, result }] }`, result `right`, `wrong`, `open` or `void` |
-| PUT | `/predictions/:matchId` | Bearer | `{ pick: 'a' \| 'b' }` (teamA or teamB). 409 once the match has started |
-| DELETE | `/predictions/:matchId` | Bearer | Takes your pick back, until the match starts |
 | GET | `/me` | Bearer | Current user with saved/liked posts and following |
 | PATCH | `/me` | Bearer | Multipart: `username?`, `userBio?`, `favoriteGames?` (JSON list), `avatar?` / `cover?` files, or `avatarUrl?` / `coverUrl?` links (`''` removes) |
 | PUT | `/me/email` | Bearer | `{ email, currentPassword }` |
 | PUT | `/me/password` | Bearer | `{ currentPassword, newPassword }` → `{ token }`; other devices are logged out |
 | POST | `/me/logout-others` | Bearer | Logs out every other device → `{ token }` |
+| GET | `/me/logins` | Bearer | `{ logins: [{ at, device }] }`: the last 10 sign-ins, newest first. `device` is only "Browser on System" |
+| PUT | `/me/preferences` | Bearer | `{ notify?: { teamStart?, teamResult?, gamePosts?, gameStreams? }, hideScores?, privateProfile? }` (true/false) → the user |
+| GET | `/me/export` | Bearer | Everything kept about the account, as a JSON file to download (never the password) |
+| POST | `/reports` | Bearer | `{ kind: 'comment', post, comment, reason, message? }`, `{ kind: 'user', user, reason, message? }` or `{ kind: 'problem', message, page? }`. `reason`: `scam`, `spam`, `rude` or `other`. Reporting the same thing again updates the open report |
 | DELETE | `/me` | Bearer | `{ currentPassword }`. Deletes the account (not for admins) |
 | POST | `/uploads` | Admin | Multipart: `image` → `{ url }`, for thumbnails and logos |
 | GET | `/status?wait=1` | – | How the automatic updates are doing: `ok`, time of the last one, last error, day of the last daily post, and whether emails can be sent. `wait=1` gives an update in progress up to 25 seconds to finish |
@@ -183,7 +194,9 @@ Don't load demo data into a database used by a public site: the demo password is
 | … | `/admin/official/…` | Owner | The same for the main game (Mobile Legends) |
 | GET, PATCH | `/admin/daily-post` | Owner | `{ on, lastDay }`; PATCH `{ on }` switches the automatic daily post |
 | GET | `/admin/comments` | Admin | Newest 50 comments on any post |
-| GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts |
+| GET | `/admin/reports?status=open\|done` | Admin | Reports, newest first (100) |
+| PATCH | `/admin/reports/:id` | Admin | `{ status: 'open' \| 'done' }` |
+| GET | `/users/:username` | – | Public profile: bio, picture, type, join date, follower/following/post counts. A private profile only gives `{ _id, username, profilePictureUrl, private: true }` |
 | PUT | `/users/:id/follow` | Bearer | Follow a game account (members can't be followed) → `{ following, followers }` |
 | DELETE | `/users/:id/follow` | Bearer | Unfollow → `{ following, followers }` |
 | GET | `/teams` | – | Teams with recent or planned matches, with their next match |
@@ -209,8 +222,8 @@ Don't load demo data into a database used by a public site: the demo password is
 | DELETE | `/streams/:id` | Admin | Delete stream |
 | GET | `/matches?overdue=1` | – | Upcoming and live matches, soonest first, up to 50 of each game. Upcoming ones more than 3 hours past their start, and ones live for over 12 hours, are only listed with `overdue=1` |
 | GET | `/matches/results?game=&cursor=&limit=` | – | Finished matches with scores, most recent first: up to `limit` of each game (1–100, default 60). With a game, `cursor` loads the next page |
-| GET | `/matches/:id` | – | One match. Matches from PandaScore also have `maps`: each game of the series that started, `{ number, winner: 'a'\|'b'\|'', minutes }` |
-| GET | `/matches/:id/context` | – | `{ form: { a, b }, meetings: { list, a, b } }`: each team's last 5 results in the same game, and the last 5 meetings of the two with how many each won (from team A's side). Only matches before this one count |
+| GET | `/matches/:id` | – | One match. Matches from PandaScore also have `maps`: each game of the series that started, `{ number, winner: 'a'\|'b'\|'', minutes }`, and `leagueLogo`, `tier` (`s` biggest to `d`), `prizePool` and `region` |
+| GET | `/matches/:id/context` | – | `{ form: { a, b }, meetings: { list, a, b }, stats: { a, b } }`: each team's last 5 results in the same game, and the last 5 meetings of the two with how many each won (from team A's side); only matches before this one count. `stats` is each team's whole record in the game: `{ played, wins, losses, draws, winRate, maps, streak }` |
 | POST | `/matches` | Admin | `{ teamA, teamB, startTime, teamALogo?, teamBLogo?, game?, competition?, thumbnail?, status?, scoreA?, scoreB? }` |
 | PATCH | `/matches/:id` | Admin | Enter the score (`scoreA`, `scoreB`: 0–99 or `null`), set `status`, or fix any detail. Admins can also do this on the match page |
 | DELETE | `/matches/:id` | Admin | Delete match |

@@ -7,6 +7,7 @@ import StreamList from '../StreamList';
 import GameGroups, { GroupSkeleton } from '../match/GameGroups';
 import MatchRow from '../match/MatchRow';
 import MatchSource from '../match/MatchSource';
+import { useScoresHidden } from '../match/spoilers';
 import PostCard from '../profile/components/PostCard';
 import TeamCard from '../team/TeamCard';
 import { teamKey } from '../team/following';
@@ -119,6 +120,7 @@ export function GameTournaments({ game }) {
   const results = useGameResults(game, 100);
   const loading = (matches.loading && matches.data.length === 0) || (results.loading && results.data.length === 0);
   const list = tournamentsOf([...matches.data, ...results.data]);
+  const hidden = useScoresHidden();
   if (loading) return <Loading label="Loading tournaments" />;
   return (
     <div className="space-y-3">
@@ -145,7 +147,7 @@ export function GameTournaments({ game }) {
               )}
               {t.last && (
                 <Link to={matchPath(t.last._id)} className="flex justify-between gap-3 rounded-lg bg-bg/60 px-3 py-2 hover:bg-surface-2">
-                  <span className="truncate">{t.last.teamA} {t.last.scoreA ?? '–'} : {t.last.scoreB ?? '–'} {t.last.teamB}</span>
+                  <span className="truncate">{hidden ? `${t.last.teamA} vs ${t.last.teamB}` : `${t.last.teamA} ${t.last.scoreA ?? '–'} : ${t.last.scoreB ?? '–'} ${t.last.teamB}`}</span>
                   <span className="shrink-0 text-xs text-muted">Last result</span>
                 </Link>
               )}

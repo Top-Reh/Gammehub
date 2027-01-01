@@ -3,12 +3,14 @@ import Avatar from '../Avatar';
 import { mediaUrl } from '../api';
 import { gameStyle } from '../games';
 import { GameBadge } from '../ui/GameTag';
+import { useDisplaySettings } from '../settings/display';
 import { gamePath, useGames } from './useGames';
 
 // One tall tile: the game's wallpaper in grey, which comes to life on hover, its logo and name.
 function Tile({ item }) {
   const { game, account, live, upcoming } = item;
   const { color } = gameStyle(game);
+  const { dataSaver } = useDisplaySettings();
   return (
     <li className="min-w-0">
       <Link
@@ -17,7 +19,7 @@ function Tile({ item }) {
         className="group relative flex h-40 flex-col items-center justify-end overflow-hidden px-2 pb-4 text-center sm:h-56 sm:pb-6"
         style={{ '--game': color }}
       >
-        {account.coverPictureUrl ? (
+        {account.coverPictureUrl && !dataSaver ? (
           <img
             src={mediaUrl(account.coverPictureUrl)}
             alt=""
